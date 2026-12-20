@@ -1,0 +1,25 @@
+# Local PostgreSQL for development and tests.
+# Host port 5433, so it does not clash with the PostgreSQL already installed
+# on this PC (which uses 5432).
+name: rapid-tech-crm
+
+services:
+  db:
+    image: postgres:17
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: crm
+      POSTGRES_PASSWORD: crm
+      POSTGRES_DB: crm_dev
+    volumes:
+      - crm_pgdata:/var/lib/postgresql/data
+      - ./docker/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crm -d crm_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  crm_pgdata:
