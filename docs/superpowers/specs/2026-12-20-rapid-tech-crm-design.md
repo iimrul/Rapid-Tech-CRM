@@ -157,7 +157,10 @@ Three panels, as in the reference.
 
 ### 7.2 Look
 
-Taken from the reference screenshot, without its branding.
+Taken from the reference screenshot, without its branding. The screenshot is
+saved at `docs/reference/ui-reference.png`. It is someone else's artwork, kept
+as a private reference only: it stays out of version control and is never
+shipped with the app.
 
 - Neutral light-grey page; panels with large rounded corners.
 - The detail panel has a soft wash from lime-yellow through cream to a pale
@@ -202,11 +205,19 @@ A lead is a person or company that might become a client.
 - **List:** grouped by stage, filterable by owner and service; Won and Lost
   are hidden unless asked for.
 - **Detail tabs:** Summary, Tasks (follow-ups), Files, Activity.
-- **Winning a lead:** moving a lead to Won opens a prefilled "new client"
-  form (company, contact person, email, phone). Saving it creates the client
-  and its first contact, and links the lead to the client. The lead stays in
-  history as Won. Its files and comments remain on the lead and are reachable
-  from the client page through the link.
+- **Winning a lead:** moving a lead to Won asks whether this is a new client
+  or an existing one.
+  - New client: a prefilled form (company, contact person, email, phone).
+    Saving it creates the client and its first contact and links the lead to
+    the client.
+  - Existing client (repeat business): search for and pick the client. The
+    lead is linked to it, and the lead's contact person is offered as a new
+    contact for that client.
+  - The lead stays in history as Won. Its files and comments remain on the
+    lead and are reachable from the client page through the link.
+- **Reopening:** a Won or Lost lead can be moved back to an earlier stage. A
+  reopened Won lead keeps its client and its link; nothing is deleted, and
+  winning it again reuses the same client.
 
 ### 7.6 Clients
 
@@ -262,13 +273,22 @@ A task is something one person has to do.
   priority, project and client. My Work is the same list fixed to me.
 
 **Recurring tasks**
-- A task can repeat every N days, every N weeks, or every N months.
-- There is always exactly one open occurrence of a recurring task. The next
-  occurrence is created when the current one is completed, or on the day
-  after its due date if it is still open (the overdue one stays open).
+- A task can repeat every N days, every N weeks, or every N months. A
+  recurring task must have a due date.
+- A recurring task has exactly one open occurrence at a time. The next
+  occurrence is created at the moment the current one is marked done. A
+  missed occurrence stays open and overdue until someone completes it;
+  occurrences never pile up.
+- The next due date keeps the original rhythm: it is the previous due date
+  plus the interval, repeated until it lands on today or later. A weekly
+  Monday task stays on Mondays whether it was finished early or late; periods
+  that were missed entirely are skipped.
 - Each occurrence copies the title, description, assignee, priority and link.
   Comments and files belong to the occurrence they were added to.
-- Stopping the repeat on any occurrence stops future ones.
+- A completed occurrence can be reopened only while the next occurrence is
+  untouched (still To do, with no comments or files); reopening removes that
+  next occurrence. Otherwise reopening is refused with an explanation.
+- Stopping the repeat on the open occurrence stops future ones.
 
 ### 7.9 Comments
 
@@ -307,23 +327,40 @@ sent, payment recorded. Home shows the same events across the whole CRM.
 - **Invoice fields:** number, client, optional project, issue date, due date,
   line items (description, quantity, unit price), discount (an amount), tax (a
   percentage), notes.
-- **Numbers:** given automatically in order, with a prefix from Settings (for
-  example INV-0001). Numbers are never reused.
+- **Numbers:** a Draft has no number. The number is given at the moment the
+  invoice is first marked as Sent, taken in order from a "next invoice number"
+  kept in Settings, with the prefix from Settings (for example INV-0001).
+  Because Settings holds the next number, the business can continue from the
+  numbering it already uses. Deleting a draft therefore leaves no gap. A
+  number, once given, is never reused or changed.
 - **Totals:** subtotal, minus discount, plus tax, gives the total. Amount paid
   and balance due are worked out from the payments.
-- **Status:** Draft → Sent → Partly paid → Paid. Overdue is shown when the due
-  date has passed and a balance remains. An invoice can be Voided.
+- **Status:** Draft → Sent → Partly paid → Paid. Sent, Partly paid and Paid
+  are always worked out from the payments that exist, never set by hand.
+  Overdue is shown when the due date has passed and a balance remains. An
+  invoice can be Voided.
 - **PDF:** any invoice can be downloaded as a PDF showing the business's
   details and logo from Settings, the client's details, the line items, the
-  totals, payments received, balance due and payment instructions. Sending it
-  to the client is done by the admin outside the CRM; "Mark as sent" records
-  that it went.
+  totals, payments received, balance due and payment instructions. A Draft's
+  PDF shows "DRAFT" where the number would be. Sending it to the client is
+  done by the admin outside the CRM; "Mark as sent" records that it went.
 - **Payments:** date, amount, method (Cash, Bank transfer, Card, Mobile
   payment, Other), reference, note. Several part-payments are allowed. A
-  payment cannot exceed the balance due.
+  payment cannot exceed the balance due. A payment cannot be edited, but an
+  admin can delete one recorded by mistake (after a confirmation) and record
+  it again. Deleting a payment can move the invoice back from Paid to Partly
+  paid or to Sent.
 - **Editing rules:** a Draft can be edited freely or deleted. A Sent invoice
-  can be edited until the first payment is recorded; after that only its notes
+  can be edited while it has no payments; while it has any, only its notes
   can change. A Sent invoice cannot be deleted, only Voided.
+- **Voiding:** only an invoice with no payments can be voided; payments
+  recorded by mistake are deleted first. A voided invoice keeps its number,
+  stays in the list, and is left out of every total. Voiding cannot be undone.
+- **Money totals, wherever they appear:** "invoiced" is the sum of the totals
+  of Sent, Partly paid and Paid invoices; "paid" is the sum of their payments;
+  "outstanding" is invoiced minus paid; "overdue" is the balance of invoices
+  past their due date; "received this month" is the payments dated in the
+  current month. Drafts and voided invoices count toward none of them.
 - **List:** filterable by status and client, with totals for invoiced, paid,
   outstanding and overdue.
 
@@ -340,8 +377,9 @@ sent, payment recorded. Home shows the same events across the whole CRM.
 - **Team (admins):** list of people; add, change role, deactivate, reset
   password.
 - **Settings (admins):** business name, logo, address, phone, email, tax or
-  registration number; currency code and symbol; invoice prefix; default tax
-  percentage; payment instructions for the invoice; business time zone.
+  registration number; currency code and symbol; invoice prefix and next
+  invoice number; default tax percentage; payment instructions for the
+  invoice; business time zone.
 - **Profile (everyone):** name, password, morning email on or off.
 
 ## 8. Rules that matter
@@ -350,8 +388,9 @@ sent, payment recorded. Home shows the same events across the whole CRM.
 2. Money amounts are stored as whole numbers of the smallest currency unit, so
    totals never drift by rounding.
 3. One currency for the whole business, set in Settings.
-4. Invoice numbers are sequential and never reused, including for voided
-   invoices.
+4. Invoice numbers are given when an invoice is first marked as Sent, are
+   sequential, and are never reused, including for voided invoices. Two
+   invoices sent at the same moment must not get the same number.
 5. Dates such as due dates are plain dates. "Today" and "overdue" use the
    business time zone.
 6. People are deactivated, never deleted. Records keep the names of people who
@@ -360,8 +399,8 @@ sent, payment recorded. Home shows the same events across the whole CRM.
    its tasks, comments and files, after a confirmation that says so. A client
    with projects or invoices cannot be deleted.
 8. Every file download checks that the person is signed in.
-9. The daily job that creates recurring tasks and reminders can be run twice
-   on the same day without creating duplicates.
+9. The daily job that creates reminders and sends morning emails can be run
+   twice on the same day without creating duplicates.
 
 ## 9. Approaches considered
 
@@ -401,8 +440,10 @@ The owner chose A, with hosting decided when the app is ready.
   bucket (for hosts without one). Chosen by configuration.
 - **PDF:** generated on the server.
 - **Daily job:** one protected address in the app that, when called, creates
-  due recurring tasks, creates reminders and sends morning emails. The host's
-  scheduler calls it; on the owner's PC it is run by a command.
+  the due-tomorrow, due-today and overdue reminders and sends morning emails.
+  The host's scheduler calls it; on the owner's PC it is run by a command.
+  Recurring tasks do not need it: the next occurrence is created when the
+  current one is completed.
 - **Email:** optional, through any SMTP service set in configuration. With no
   email configured, the morning-email switch is hidden.
 - **Configuration:** secrets and host-specific values come from environment
@@ -474,3 +515,12 @@ These were not asked directly. Each is easy to change now and harder later.
 9. English only, light theme only.
 10. Sending an invoice to a client happens outside the CRM (download the PDF,
     send it yourself).
+11. A recurring task has one open copy at a time. The next one appears when
+    the current one is done; missed ones do not pile up.
+12. An invoice gets its number when it is marked as sent, not while it is a
+    draft. Settings has a "next invoice number" so numbering can continue from
+    what the business uses today.
+13. A payment recorded by mistake can be deleted by an admin. An invoice can
+    be voided only when it has no payments.
+14. Winning a lead can create a new client or link to an existing one. A won
+    or lost lead can be reopened.
