@@ -5,13 +5,16 @@ import { useState, useTransition, type ReactNode } from 'react';
 import { PillButton } from './pill-button';
 
 type ConfirmDialogProps = {
-  /** The button that opens the confirmation. It must be a single element. */
-  trigger: ReactNode;
+  /** The button that opens the confirmation. Leave out when `open` is controlled from outside. */
+  trigger?: ReactNode;
   title: string;
   description: string;
   confirmLabel: string;
   tone?: 'primary' | 'danger';
   onConfirm: () => void | Promise<void>;
+  /** Pass both to open the confirmation from somewhere else, such as a menu item. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 /** Asks before doing something that cannot be undone. */
@@ -22,9 +25,17 @@ export function ConfirmDialog({
   confirmLabel,
   tone = 'primary',
   onConfirm,
+  open,
+  onOpenChange,
 }: ConfirmDialogProps) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
   const [pending, startTransition] = useTransition();
+  const isOpen = open ?? ownOpen;
+
+  function setOpen(next: boolean) {
+    if (open === undefined) setOwnOpen(next);
+    onOpenChange?.(next);
+  }
 
   function confirm() {
     startTransition(async () => {
@@ -35,13 +46,13 @@ export function ConfirmDialog({
 
   return (
     <AlertDialog.Root
-      open={open}
+      open={isOpen}
       onOpenChange={(next) => {
         // Stay open while the action is running.
         if (!pending) setOpen(next);
       }}
     >
-      <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>
+      {trigger ? <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger> : null}
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-40 bg-ink/30" />
         <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 w-[min(92vw,26rem)] -translate-x-1/2 -translate-y-1/2 rounded-panel bg-card p-6 shadow-xl focus:outline-none">
