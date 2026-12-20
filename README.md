@@ -1,36 +1,109 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Rapid Tech CRM
 
-## Getting Started
+A private CRM for Rapid Tech: one place for the team to keep clients, and later projects, tasks, leads and invoices. Each person signs in with their own account; there is no public sign-up.
 
-First, run the development server:
+**What works so far (phase 1):** signing in, your profile, the Team screen (admins add people, set roles, reset passwords, deactivate), and Clients with their contacts.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+> This copy runs on your own PC. It is not yet set up to be reached from the internet — that is a later phase. Until then, do not open it up to the outside.
+
+## Start it on this PC
+
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), [Node.js 22](https://nodejs.org/) and [pnpm](https://pnpm.io/installation). Run the commands in a terminal opened in this folder.
+
+1. Open Docker Desktop and wait until it says it is running.
+2. Install what the app needs:
+
+   ```powershell
+   pnpm install
+   ```
+
+3. Start the database:
+
+   ```powershell
+   pnpm db:up
+   ```
+
+4. Create your settings file (first time only):
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   Then make a secret:
+
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+   ```
+
+   Open `.env` and put the line it printed after `BETTER_AUTH_SECRET=`, replacing what is there. Keep `.env` to yourself; it is never saved to git.
+
+5. Prepare the database (first time, and again after every update of the app):
+
+   ```powershell
+   pnpm db:migrate
+   ```
+
+6. Create your own admin account (first time only). It asks for your name, email and a password; the password is not shown while you type.
+
+   ```powershell
+   pnpm setup:admin
+   ```
+
+7. Start the app:
+
+   ```powershell
+   pnpm dev
+   ```
+
+8. Open <http://localhost:3000> and sign in.
+
+Everyone else gets an account from you: **Team → Add person**. You give them a temporary password yourself, and they choose their own the first time they sign in.
+
+## Stop it
+
+- Stop the app: press `Ctrl+C` in the terminal where `pnpm dev` is running.
+- Stop the database (your data is kept):
+
+  ```powershell
+  docker compose stop
+  ```
+
+To start again later: open Docker Desktop, then `pnpm db:up` and `pnpm dev`.
+
+## Good to know
+
+- **Someone forgot their password:** an admin opens Team, then the person's menu, then **Reset password**.
+- **The only admin is locked out:** run `pnpm setup:admin --force` to add another admin.
+- **Someone leaves:** deactivate them on the Team screen. Accounts are never deleted, so their name stays on what they worked on.
+- **Money** (invoices and payments, in a later phase) is for admins only. Members never see it.
+
+## Run the checks
+
+```powershell
+pnpm test
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```powershell
+pnpm e2e
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`pnpm test` checks the rules (who may do what, what is stored). `pnpm e2e` drives the real screens in a browser, at desktop and phone size; it takes several minutes. Both need the database running (`pnpm db:up`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The checks use two separate throwaway databases, `crm_test` and `crm_e2e`, which they empty as they go. They never touch `crm_dev`, where your real data lives.
 
-## Learn More
+Two more, used before saving changes to the code:
 
-To learn more about Next.js, take a look at the following resources:
+```powershell
+pnpm lint
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```powershell
+pnpm typecheck
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Where things are
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `docs/superpowers/specs/` — the design: what the CRM does and why.
+- `docs/superpowers/plans/` — the build plan for each phase.
+- `src/app/` — the screens. `src/server/` — the rules and data. `src/db/` and `drizzle/` — the database tables.
+- `tests/` and `e2e/` — the checks.
