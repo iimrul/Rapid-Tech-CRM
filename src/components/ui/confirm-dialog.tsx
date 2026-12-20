@@ -1,0 +1,68 @@
+'use client';
+
+import { AlertDialog } from 'radix-ui';
+import { useState, useTransition, type ReactNode } from 'react';
+import { PillButton } from './pill-button';
+
+type ConfirmDialogProps = {
+  /** The button that opens the confirmation. It must be a single element. */
+  trigger: ReactNode;
+  title: string;
+  description: string;
+  confirmLabel: string;
+  tone?: 'primary' | 'danger';
+  onConfirm: () => void | Promise<void>;
+};
+
+/** Asks before doing something that cannot be undone. */
+export function ConfirmDialog({
+  trigger,
+  title,
+  description,
+  confirmLabel,
+  tone = 'primary',
+  onConfirm,
+}: ConfirmDialogProps) {
+  const [open, setOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
+
+  function confirm() {
+    startTransition(async () => {
+      await onConfirm();
+      setOpen(false);
+    });
+  }
+
+  return (
+    <AlertDialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        // Stay open while the action is running.
+        if (!pending) setOpen(next);
+      }}
+    >
+      <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>
+      <AlertDialog.Portal>
+        <AlertDialog.Overlay className="fixed inset-0 z-40 bg-ink/30" />
+        <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 w-[min(92vw,26rem)] -translate-x-1/2 -translate-y-1/2 rounded-panel bg-card p-6 shadow-xl focus:outline-none">
+          <AlertDialog.Title className="text-xl font-medium">{title}</AlertDialog.Title>
+          <AlertDialog.Description className="mt-2 text-sm text-ink-soft">
+            {description}
+          </AlertDialog.Description>
+          <div className="mt-6 flex justify-end gap-2">
+            <AlertDialog.Cancel asChild>
+              <PillButton disabled={pending}>Cancel</PillButton>
+            </AlertDialog.Cancel>
+            <PillButton
+              variant={tone === 'danger' ? 'danger' : 'primary'}
+              disabled={pending}
+              onClick={confirm}
+            >
+              {confirmLabel}
+            </PillButton>
+          </div>
+        </AlertDialog.Content>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
+  );
+}

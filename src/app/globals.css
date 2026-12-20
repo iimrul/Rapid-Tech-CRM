@@ -1,26 +1,46 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* The look: light grey page, large rounded panels, a lime accent, near-black
+   pills and a lime-to-cream-to-pink wash behind the detail panel. Light theme
+   only. */
+@theme {
+  --color-page: #e3e3e5;
+  --color-panel: #f1f1f2;
+  --color-card: #ffffff;
+  --color-ink: #141414;
+  --color-ink-soft: #5e5e66;
+  --color-line: #d9d9dd;
+  --color-lime: #e6f86c;
+  --color-teal: #2e9e8f;
+  --color-teal-deep: #1d6f64;
+  --color-danger: #c43c3c;
+  --color-wash-lime: #eef9a6;
+  --color-wash-cream: #fbf6e6;
+  --color-wash-pink: #fadadb;
+
+  --radius-panel: 28px;
+  --radius-card: 20px;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* The detail panel's diagonal colour wash. */
+@utility bg-wash {
+  background-image: linear-gradient(
+    135deg,
+    var(--color-wash-lime) 0%,
+    var(--color-wash-cream) 42%,
+    var(--color-wash-pink) 100%
+  );
+}
+
+html {
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-page);
+  color: var(--color-ink);
 }

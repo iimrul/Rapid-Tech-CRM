@@ -1,0 +1,39 @@
+import Link from 'next/link';
+import { cn } from '@/lib/cn';
+
+export type TabSpec = { id: string; label: string; href: string };
+
+type TabsProps = {
+  tabs: TabSpec[];
+  activeId: string;
+  className?: string;
+};
+
+/** Link-based tabs: each tab is an address, so the server decides what to show. */
+export function Tabs({ tabs, activeId, className }: TabsProps) {
+  return (
+    <nav aria-label="Sections" className={className}>
+      <ul className="flex flex-wrap gap-2">
+        {tabs.map((tab) => {
+          const active = tab.id === activeId;
+          return (
+            <li key={tab.id}>
+              <Link
+                href={tab.href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'inline-flex h-9 items-center rounded-full px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+                  active
+                    ? 'bg-ink text-white'
+                    : 'border border-line bg-white/40 text-ink-soft hover:bg-white',
+                )}
+              >
+                {tab.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

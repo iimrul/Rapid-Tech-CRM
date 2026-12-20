@@ -1,0 +1,145 @@
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
+import { cn } from '@/lib/cn';
+
+// Small label above, value on an underline: the style of the reference's
+// Contact card.
+
+type FieldBase = {
+  label: string;
+  name: string;
+  /** Shown under the field, in red, and announced to screen readers. */
+  error?: string;
+  required?: boolean;
+  className?: string;
+};
+
+const controlClass =
+  'w-full border-b border-line bg-transparent py-1.5 text-sm text-ink outline-none transition-colors placeholder:text-ink-soft/60 focus:border-ink aria-invalid:border-danger';
+
+// The star is drawn by CSS so it stays out of the field's accessible name.
+const requiredMark = "after:ml-0.5 after:text-danger after:content-['*']";
+
+function FieldShell({
+  id,
+  label,
+  required,
+  error,
+  className,
+  children,
+}: {
+  id: string;
+  label: string;
+  required?: boolean;
+  error?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={cn('flex flex-col gap-1', className)}>
+      <label htmlFor={id} className={cn('text-xs text-ink-soft', required && requiredMark)}>
+        {label}
+      </label>
+      {children}
+      {error ? (
+        <p id={`${id}-error`} role="alert" className="text-xs text-danger">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function describe(id: string, error?: string) {
+  return {
+    'aria-invalid': error ? (true as const) : undefined,
+    'aria-describedby': error ? `${id}-error` : undefined,
+  };
+}
+
+type TextFieldProps = FieldBase &
+  Omit<InputHTMLAttributes<HTMLInputElement>, 'name' | 'className' | 'required' | 'id'>;
+
+export function TextField({ label, name, error, required, className, ...input }: TextFieldProps) {
+  const id = useId();
+  return (
+    <FieldShell id={id} label={label} required={required} error={error} className={className}>
+      <input
+        id={id}
+        name={name}
+        required={required}
+        className={controlClass}
+        {...describe(id, error)}
+        {...input}
+      />
+    </FieldShell>
+  );
+}
+
+type TextAreaFieldProps = FieldBase &
+  Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'name' | 'className' | 'required' | 'id'>;
+
+export function TextAreaField({
+  label,
+  name,
+  error,
+  required,
+  className,
+  rows = 3,
+  ...textarea
+}: TextAreaFieldProps) {
+  const id = useId();
+  return (
+    <FieldShell id={id} label={label} required={required} error={error} className={className}>
+      <textarea
+        id={id}
+        name={name}
+        required={required}
+        rows={rows}
+        className={cn(controlClass, 'resize-y')}
+        {...describe(id, error)}
+        {...textarea}
+      />
+    </FieldShell>
+  );
+}
+
+type SelectFieldProps = FieldBase &
+  Omit<SelectHTMLAttributes<HTMLSelectElement>, 'name' | 'className' | 'required' | 'id'> & {
+    options: { value: string; label: string }[];
+  };
+
+export function SelectField({
+  label,
+  name,
+  error,
+  required,
+  className,
+  options,
+  ...select
+}: SelectFieldProps) {
+  const id = useId();
+  return (
+    <FieldShell id={id} label={label} required={required} error={error} className={className}>
+      <select
+        id={id}
+        name={name}
+        required={required}
+        className={controlClass}
+        {...describe(id, error)}
+        {...select}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </FieldShell>
+  );
+}

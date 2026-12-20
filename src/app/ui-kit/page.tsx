@@ -1,0 +1,267 @@
+import {
+  Bell,
+  CalendarDays,
+  Inbox,
+  Mail,
+  Pencil,
+  Phone,
+  Plus,
+  Search,
+  Trash2,
+  Users,
+} from 'lucide-react';
+import { notFound } from 'next/navigation';
+import type { ReactNode } from 'react';
+import { Avatar } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { SelectField, TextAreaField, TextField } from '@/components/ui/fields';
+import { IconButton } from '@/components/ui/icon-button';
+import { ListCard } from '@/components/ui/list-card';
+import { Panel } from '@/components/ui/panel';
+import { PillButton, PillLink } from '@/components/ui/pill-button';
+import { Tabs } from '@/components/ui/tabs';
+import { ConfirmDialogDemo, DialogDemo, MenuDemo } from './demos';
+
+export const metadata = { title: 'UI kit' };
+
+function Section({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-sm font-medium tracking-wide text-ink-soft">{name}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** A development-only page that shows every shared component. */
+export default function UiKitPage() {
+  if (process.env.NODE_ENV === 'production') notFound();
+
+  return (
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-10 p-4 md:p-8">
+      <h1 className="text-3xl font-medium">UI kit</h1>
+
+      <Section name="Panel">
+        <div className="grid gap-4 md:grid-cols-[18rem_1fr]">
+          <Panel className="flex flex-col gap-3 p-4">
+            <p className="px-1 text-lg font-medium">Plain panel</p>
+            <ListCard
+              href="/ui-kit"
+              selected
+              title="Northwind Traders"
+              subtitle="Retail"
+              avatarName="Northwind Traders"
+              badge={<Badge tone="neutral">Active</Badge>}
+            />
+            <ListCard
+              href="/ui-kit"
+              selected={false}
+              title="Blue Yonder Airlines"
+              subtitle="Travel"
+              avatarName="Blue Yonder Airlines"
+            />
+          </Panel>
+
+          <Panel tone="wash" className="flex flex-col gap-5 p-4 md:p-6">
+            <div className="flex flex-wrap gap-2">
+              <PillButton icon={Pencil}>Edit</PillButton>
+              <PillButton icon={Plus}>Add contact</PillButton>
+              <PillButton icon={Trash2}>Delete</PillButton>
+            </div>
+            <div className="flex items-center gap-4">
+              <Avatar name="Gabriela Christiansen" size="lg" />
+              <div>
+                <p className="text-2xl font-medium">Gabriela Christiansen</p>
+                <p className="text-sm text-ink-soft">Northwind Traders · Purchasing manager</p>
+              </div>
+            </div>
+            <Tabs
+              activeId="summary"
+              tabs={[
+                { id: 'summary', label: 'Summary', href: '/ui-kit?tab=summary' },
+                { id: 'contacts', label: 'Contacts', href: '/ui-kit?tab=contacts' },
+                { id: 'notes', label: 'Notes', href: '/ui-kit?tab=notes' },
+              ]}
+            />
+            <div className="grid gap-4 lg:grid-cols-3">
+              <Card tone="glass" title="Contact">
+                <div className="flex flex-col gap-4">
+                  <TextField label="Email" name="demo-email" defaultValue="gabriela@northwind.example" />
+                  <TextField label="Phone" name="demo-phone" defaultValue="+880 1700 000000" />
+                </div>
+              </Card>
+              <Card tone="white" title="Company">
+                <div className="flex flex-col gap-4">
+                  <TextField label="Industry" name="demo-industry" defaultValue="Retail" />
+                  <TextField label="Website" name="demo-website" defaultValue="northwind.example" />
+                </div>
+              </Card>
+              <Card tone="lime" title="Notes">
+                <TextAreaField
+                  label="About this client"
+                  name="demo-notes"
+                  defaultValue="Prefers a call on Sunday mornings."
+                />
+              </Card>
+            </div>
+          </Panel>
+        </div>
+      </Section>
+
+      <div className="grid gap-10 md:grid-cols-2">
+        <Section name="Card">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Card tone="white" title="White">
+              <p className="text-sm text-ink-soft">Default card.</p>
+            </Card>
+            <Card tone="glass" title="Glass" className="ring-1 ring-line">
+              <p className="text-sm text-ink-soft">Sits on the wash.</p>
+            </Card>
+            <Card tone="lime" title="Lime" actions={<Badge>3</Badge>}>
+              <p className="text-sm">Highlight card.</p>
+            </Card>
+          </div>
+        </Section>
+
+        <Section name="PillButton">
+          <div className="flex flex-wrap gap-2">
+            <PillButton variant="primary" icon={Plus}>
+              Primary
+            </PillButton>
+            <PillButton>Outline</PillButton>
+            <PillButton variant="lime">Lime</PillButton>
+            <PillButton variant="danger">Danger</PillButton>
+            <PillButton disabled>Disabled</PillButton>
+            <PillLink href="/ui-kit" icon={Users}>
+              A link
+            </PillLink>
+          </div>
+        </Section>
+
+        <Section name="IconButton">
+          <div className="flex gap-2">
+            <IconButton icon={Search} label="Search" />
+            <IconButton icon={Bell} label="Notifications" />
+            <IconButton icon={Plus} label="New" variant="solid" />
+          </div>
+        </Section>
+
+        <Section name="Avatar">
+          <div className="flex items-center gap-3">
+            <Avatar name="Halle Griffiths" size="sm" />
+            <Avatar name="Josiah van der Love" />
+            <Avatar name="আব্দুল করিম" />
+            <Avatar name="😀 Smile" />
+            <Avatar name="madonna" size="lg" />
+          </div>
+        </Section>
+
+        <Section name="Badge">
+          <div className="flex flex-wrap gap-2">
+            <Badge>Neutral</Badge>
+            <Badge tone="lime">Lime</Badge>
+            <Badge tone="teal">Teal</Badge>
+            <Badge tone="danger">Danger</Badge>
+          </div>
+        </Section>
+
+        <Section name="Tabs">
+          <Tabs
+            activeId="b"
+            tabs={[
+              { id: 'a', label: 'First', href: '/ui-kit?tabs=a' },
+              { id: 'b', label: 'Second', href: '/ui-kit?tabs=b' },
+              { id: 'c', label: 'Third', href: '/ui-kit?tabs=c' },
+            ]}
+          />
+        </Section>
+
+        <Section name="ListCard">
+          <Panel className="flex flex-col gap-3 p-4">
+            <ListCard
+              href="/ui-kit"
+              selected
+              title="Selected card"
+              subtitle="With an avatar, a badge and a meta row"
+              avatarName="Selected card"
+              badge={<Badge tone="neutral">Active</Badge>}
+              meta={
+                <>
+                  <CalendarDays aria-hidden="true" className="size-3.5" />
+                  <span>Added 20 Dec 2026</span>
+                </>
+              }
+            />
+            <ListCard href="/ui-kit" selected={false} title="Plain card" subtitle="Title and subtitle only" />
+          </Panel>
+        </Section>
+
+        <Section name="Fields">
+          <Card>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField label="Name" name="kit-name" required defaultValue="Northwind Traders" />
+              <TextField
+                label="Email"
+                name="kit-email"
+                type="email"
+                defaultValue="not-an-email"
+                error="Enter a valid email address."
+              />
+              <SelectField
+                label="Status"
+                name="kit-status"
+                defaultValue="active"
+                options={[
+                  { value: 'active', label: 'Active' },
+                  { value: 'inactive', label: 'Inactive' },
+                ]}
+              />
+              <TextField label="Phone" name="kit-phone" placeholder="Optional" />
+              <TextAreaField label="Notes" name="kit-notes" className="sm:col-span-2" />
+            </div>
+          </Card>
+        </Section>
+
+        <Section name="Menu">
+          <MenuDemo />
+        </Section>
+
+        <Section name="Dialog">
+          <div>
+            <DialogDemo />
+          </div>
+        </Section>
+
+        <Section name="ConfirmDialog">
+          <ConfirmDialogDemo />
+        </Section>
+
+        <Section name="EmptyState">
+          <Panel className="flex">
+            <EmptyState
+              icon={Inbox}
+              title="No clients yet"
+              hint="Clients you add show up here."
+              action={
+                <PillLink href="/ui-kit" variant="primary" icon={Plus}>
+                  New client
+                </PillLink>
+              }
+            />
+          </Panel>
+        </Section>
+      </div>
+
+      <p className="flex items-center gap-4 text-xs text-ink-soft">
+        <span className="inline-flex items-center gap-1">
+          <Mail aria-hidden="true" className="size-3.5" /> Icons come from lucide-react
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <Phone aria-hidden="true" className="size-3.5" /> This page is not served in production
+        </span>
+      </p>
+    </main>
+  );
+}

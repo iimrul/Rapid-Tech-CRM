@@ -30,6 +30,8 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: false,
     timeout: 180_000,
-    env: { ...(process.env as Record<string, string>), ...e2eEnv, NEXT_DIST_DIR: '.next-e2e' },
+    // A build folder of its own, so this server can run beside `pnpm dev`.
+    // It sits inside .next so git and lint already skip it.
+    env: { ...(process.env as Record<string, string>), ...e2eEnv, NEXT_DIST_DIR: '.next/e2e' },
   },
 });
