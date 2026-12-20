@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { ListDetail } from '@/components/shell/list-detail';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -253,6 +254,29 @@ export default function UiKitPage() {
           </Panel>
         </Section>
       </div>
+
+      <Section name="ListDetail">
+        <div className="grid gap-6">
+          <div data-testid="list-detail-idle" className="flex min-h-48">
+            <ListDetail
+              hasSelection={false}
+              backHref="/ui-kit"
+              backLabel="All samples"
+              list={<Card>Sample list</Card>}
+              detail={<p className="text-sm text-ink-soft">Choose a sample</p>}
+            />
+          </div>
+          <div data-testid="list-detail-chosen" className="flex min-h-48">
+            <ListDetail
+              hasSelection
+              backHref="/ui-kit"
+              backLabel="All samples"
+              list={<Card tone="lime">Sample list</Card>}
+              detail={<Card tone="glass">Sample detail</Card>}
+            />
+          </div>
+        </div>
+      </Section>
 
       <p className="flex items-center gap-4 text-xs text-ink-soft">
         <span className="inline-flex items-center gap-1">

@@ -1,0 +1,50 @@
+import { Handshake, House, UsersRound, type LucideIcon } from 'lucide-react';
+import type { Viewer } from '@/server/auth/viewer';
+
+// What the side menu and the "+ New" button offer. Later phases add their
+// items to the two tables below; anything marked adminOnly is left out for
+// members, so a member is never even shown a link to it.
+
+export type MenuItem = { id: string; label: string; href: string; icon: LucideIcon };
+export type MenuSection = { id: string; label: string | null; items: MenuItem[] };
+export type NewItem = { label: string; href: string };
+
+const SECTIONS: (MenuSection & { adminOnly?: boolean })[] = [
+  {
+    id: 'main',
+    label: null,
+    items: [{ id: 'home', label: 'Home', href: '/home', icon: House }],
+  },
+  {
+    id: 'customers',
+    label: 'Customers',
+    items: [{ id: 'clients', label: 'Clients', href: '/clients', icon: Handshake }],
+  },
+  {
+    id: 'admin',
+    label: 'Admin',
+    adminOnly: true,
+    items: [{ id: 'team', label: 'Team', href: '/team', icon: UsersRound }],
+  },
+];
+
+const NEW_ITEMS: (NewItem & { adminOnly?: boolean })[] = [
+  { label: 'Client', href: '/clients/new' },
+];
+
+export function menuFor(viewer: Viewer): MenuSection[] {
+  return SECTIONS.filter((section) => !section.adminOnly || viewer.role === 'admin').map(
+    ({ id, label, items }) => ({ id, label, items }),
+  );
+}
+
+export function newItemsFor(viewer: Viewer): NewItem[] {
+  return NEW_ITEMS.filter((item) => !item.adminOnly || viewer.role === 'admin').map(
+    ({ label, href }) => ({ label, href }),
+  );
+}
+
+/** True on the item's own page and on every page beneath it. */
+export function isActivePath(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}

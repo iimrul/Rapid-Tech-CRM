@@ -14,6 +14,7 @@ const COMPONENTS = [
   'Dialog',
   'ConfirmDialog',
   'EmptyState',
+  'ListDetail',
 ];
 
 test('the showcase renders every shared component', async ({ page }, testInfo) => {
@@ -32,4 +33,23 @@ test('the showcase renders every shared component', async ({ page }, testInfo) =
     fullPage: true,
   });
   expect(errors).toEqual([]);
+});
+
+test('ListDetail shows list and detail side by side, or one at a time on a phone', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/ui-kit');
+  const phone = testInfo.project.name === 'phone';
+
+  // Nothing chosen: a phone shows the list alone.
+  const idle = page.getByTestId('list-detail-idle');
+  await expect(idle.getByText('Sample list')).toBeVisible();
+  await expect(idle.getByText('Choose a sample')).toBeVisible({ visible: !phone });
+  await expect(idle.getByRole('link', { name: 'All samples' })).toBeHidden();
+
+  // A record chosen: a phone shows the detail alone, under the back link.
+  const chosen = page.getByTestId('list-detail-chosen');
+  await expect(chosen.getByText('Sample detail')).toBeVisible();
+  await expect(chosen.getByText('Sample list')).toBeVisible({ visible: !phone });
+  await expect(chosen.getByRole('link', { name: 'All samples' })).toBeVisible({ visible: phone });
 });

@@ -9,6 +9,14 @@ test('a signed-out visitor is sent to sign-in', async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 
+test('a signed-out request is turned away before any app page is built', async ({ request }) => {
+  for (const address of ['/home', '/clients', '/team', '/profile']) {
+    const response = await request.get(address, { maxRedirects: 0 });
+    expect(response.status(), address).toBe(307);
+    expect(response.headers().location, address).toMatch(/\/sign-in$/);
+  }
+});
+
 test('the front door sends a signed-out visitor to sign-in', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/sign-in$/);
@@ -36,8 +44,9 @@ test('an unknown email gets the same message as a wrong password', async ({ page
 test('an admin signs in and out', async ({ page }) => {
   await signIn(page, 'admin');
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByText(`Signed in as ${PEOPLE.admin.name}`)).toBeVisible();
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  // The round button with your initials carries your name and opens your menu.
+  await page.getByRole('button', { name: PEOPLE.admin.name }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
 
   // Signed out for real: the app is closed again.
@@ -76,5 +85,12 @@ test('a newcomer must set a new password before anything else', async ({ page })
   await page.getByLabel('Confirm new password').fill('brand-new-pass-789');
   await page.getByRole('button', { name: 'Save password' }).click();
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByText(`Signed in as ${PEOPLE.newcomer.name}`)).toBeVisible();
+  await expect(page.getByRole('button', { name: PEOPLE.newcomer.name })).toBeVisible();
+});
+
+test('a newcomer can sign out instead of choosing a password', async ({ page }) => {
+  await signIn(page, 'newcomer');
+  await expect(page).toHaveURL(/\/change-password$/);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
 });

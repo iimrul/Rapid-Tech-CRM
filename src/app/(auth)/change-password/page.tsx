@@ -1,7 +1,7 @@
+import { ChangePasswordForm } from '@/components/shell/change-password-form';
 import { SignOutButton } from '@/components/shell/sign-out-button';
 import { Card } from '@/components/ui/card';
 import { requirePendingViewer } from '@/server/auth/viewer';
-import { ChangePasswordForm } from './change-password-form';
 
 export const metadata = { title: 'Change password' };
 

@@ -1,12 +1,14 @@
 'use server';
 
 import { isAPIError } from 'better-auth/api';
+import { refresh } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { z } from 'zod';
 import { normalizeEmail, setMustChangePassword } from '@/server/people/accounts';
-import type { ActionResult } from '@/server/result';
+import { runAction, type ActionResult } from '@/server/result';
 import { auth, DEACTIVATED_MESSAGE, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from './auth';
-import { requirePendingViewer } from './viewer';
+import { requirePendingViewer, requireViewer } from './viewer';
 
 const SIGN_IN_FAILED = 'Email or password is incorrect.';
 const UNEXPECTED = 'Something went wrong. Please try again.';
@@ -87,4 +89,23 @@ export async function changeOwnPasswordAction(
   // Someone who was made to choose a new password goes on into the app.
   if (viewer.mustChangePassword) redirect('/home');
   return { ok: true, data: undefined };
+}
+
+const ownNameSchema = z.object({
+  name: z.string().trim().min(1, 'Enter your name.').max(100, 'Use at most 100 characters.'),
+});
+
+export async function updateOwnNameAction(
+  _prev: ActionResult | null,
+  form: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    await requireViewer();
+    const { name } = ownNameSchema.parse({ name: String(form.get('name') ?? '') });
+    await auth.api.updateUser({ body: { name }, headers: await headers() });
+
+    // The name also sits in the top bar, which pages share: draw it again.
+    refresh();
+    return undefined;
+  });
 }

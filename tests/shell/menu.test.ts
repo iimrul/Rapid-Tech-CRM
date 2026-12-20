@@ -1,0 +1,48 @@
+import { expect, it } from 'vitest';
+import { isActivePath, menuFor, newItemsFor } from '@/components/shell/menu';
+import type { Viewer } from '@/server/auth/viewer';
+
+const admin: Viewer = {
+  id: 'a',
+  name: 'A',
+  email: 'a@x.test',
+  role: 'admin',
+  mustChangePassword: false,
+};
+const member: Viewer = { ...admin, id: 'm', role: 'member' };
+
+it('admins get the Admin section', () => {
+  expect(menuFor(admin).map((s) => s.id)).toEqual(['main', 'customers', 'admin']);
+});
+
+it('members never get a link to Team', () => {
+  expect(menuFor(member).map((s) => s.id)).toEqual(['main', 'customers']);
+  expect(
+    menuFor(member)
+      .flatMap((s) => s.items)
+      .map((i) => i.href),
+  ).not.toContain('/team');
+});
+
+it('lists Home, Clients and Team for an admin', () => {
+  expect(
+    menuFor(admin)
+      .flatMap((s) => s.items)
+      .map((i) => [i.label, i.href]),
+  ).toEqual([
+    ['Home', '/home'],
+    ['Clients', '/clients'],
+    ['Team', '/team'],
+  ]);
+});
+
+it('everyone can start a new client', () => {
+  expect(newItemsFor(member)).toEqual([{ label: 'Client', href: '/clients/new' }]);
+});
+
+it('a menu item is active on its own page and on pages beneath it', () => {
+  expect(isActivePath('/clients', '/clients')).toBe(true);
+  expect(isActivePath('/clients/new', '/clients')).toBe(true);
+  expect(isActivePath('/clients-archive', '/clients')).toBe(false);
+  expect(isActivePath('/home', '/clients')).toBe(false);
+});
