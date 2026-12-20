@@ -12,6 +12,11 @@ const baseURL = `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: 'e2e',
+  globalSetup: './e2e/global-setup.ts',
+  // The dev server builds each page the first time it is opened, which can
+  // take several seconds, so the waits are longer than Playwright's defaults.
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
   // Every test shares one database, so tests run one at a time.
   workers: 1,
   fullyParallel: false,

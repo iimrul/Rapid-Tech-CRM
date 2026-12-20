@@ -15,6 +15,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    globalSetup: ['tests/global-setup.ts'],
     // Every test file shares one database, so files run one at a time.
     fileParallelism: false,
     env: testEnv,

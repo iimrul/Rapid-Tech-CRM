@@ -11,9 +11,13 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "db:up": "docker compose up -d --wait",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx --env-file=.env scripts/migrate.ts",
+    "setup:admin": "tsx --env-file=.env scripts/create-admin.ts"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "^1.7.31",
+    "better-auth": "^1.7.31",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.94.0",
     "next": "16.5.3",
@@ -26,7 +30,7 @@
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^22.20.8",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",

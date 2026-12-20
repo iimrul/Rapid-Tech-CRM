@@ -1,3 +1,3 @@
 // Every table is re-exported from here. Drizzle and the migration generator
 // both read this file.
-export {};
+export * from './auth';
