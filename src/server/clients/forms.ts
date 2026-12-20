@@ -8,7 +8,7 @@ function text(form: FormData, name: string): string {
   return typeof value === 'string' ? value : '';
 }
 
-/** The company fields of the new-client form and of a client's own page. */
+/** The company fields of the new-client form. */
 export function clientFromForm(form: FormData): ClientInput {
   return {
     name: text(form, 'name'),
@@ -18,6 +18,21 @@ export function clientFromForm(form: FormData): ClientInput {
     ownerId: text(form, 'ownerId'),
     notes: text(form, 'notes'),
   };
+}
+
+const CLIENT_FIELDS = ['name', 'industry', 'website', 'address', 'ownerId', 'notes'] as const;
+
+/**
+ * An edit to a client: only the fields the form carries. A client's page
+ * sends just what was changed on it, so that saving one field does not put
+ * back an old copy of another that a colleague has changed since.
+ */
+export function clientChangesFromForm(form: FormData): Partial<ClientInput> {
+  const changes: Partial<ClientInput> = {};
+  for (const field of CLIENT_FIELDS) {
+    if (form.has(field)) changes[field] = text(form, field);
+  }
+  return changes;
 }
 
 /** The contact fields, wherever they appear. */

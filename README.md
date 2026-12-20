@@ -4,7 +4,7 @@ A private CRM for Rapid Tech: one place for the team to keep clients, and later 
 
 **What works so far (phase 1):** signing in, your profile, the Team screen (admins add people, set roles, reset passwords, deactivate), and Clients with their contacts.
 
-> This copy runs on your own PC. It is not yet set up to be reached from the internet — that is a later phase. Until then, do not open it up to the outside.
+> For now the app and its database can be opened **only from the PC they run on** — not from other devices on the same network, and not from the internet. Making it reachable by the team is the last phase; the list of what that needs is at the end of this page.
 
 ## Start it on this PC
 
@@ -49,35 +49,48 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), [Nod
    pnpm setup:admin
    ```
 
-7. Start the app:
+7. Build the app (first time, and again after every update of the app):
 
    ```powershell
-   pnpm dev
+   pnpm build
    ```
 
-8. Open <http://localhost:3000> and sign in.
+8. Start it:
+
+   ```powershell
+   pnpm start
+   ```
+
+9. Open <http://localhost:3000> and sign in.
 
 Everyone else gets an account from you: **Team → Add person**. You give them a temporary password yourself, and they choose their own the first time they sign in.
 
 ## Stop it
 
-- Stop the app: press `Ctrl+C` in the terminal where `pnpm dev` is running.
+- Stop the app: press `Ctrl+C` in the terminal where `pnpm start` is running.
 - Stop the database (your data is kept):
 
   ```powershell
   docker compose stop
   ```
 
-To start again later: open Docker Desktop, then `pnpm db:up` and `pnpm dev`.
+To start again later: open Docker Desktop, then `pnpm db:up` and `pnpm start`.
 
 ## Good to know
 
+- **A page says "Something went wrong":** most often the database is not running. Open Docker Desktop, run `pnpm db:up`, then press **Try again**.
 - **Someone forgot their password:** an admin opens Team, then the person's menu, then **Reset password**.
 - **The only admin is locked out:** run `pnpm setup:admin --force` to add another admin.
 - **Someone leaves:** deactivate them on the Team screen. Accounts are never deleted, so their name stays on what they worked on.
 - **Money** (invoices and payments, in a later phase) is for admins only. Members never see it.
 
 ## Run the checks
+
+The browser checks need a browser of their own, installed once:
+
+```powershell
+pnpm exec playwright install chromium
+```
 
 ```powershell
 pnpm test
@@ -101,9 +114,22 @@ pnpm lint
 pnpm typecheck
 ```
 
+For working on the code, `pnpm dev` starts the app in development mode instead of `pnpm build` and `pnpm start`.
+
 ## Where things are
 
 - `docs/superpowers/specs/` — the design: what the CRM does and why.
 - `docs/superpowers/plans/` — the build plan for each phase.
 - `src/app/` — the screens. `src/server/` — the rules and data. `src/db/` and `drizzle/` — the database tables.
 - `tests/` and `e2e/` — the checks.
+
+## Before it goes online
+
+Not done yet, on purpose: these belong to the last phase ("going online"), and the app must not be opened to a network or the internet before them.
+
+- Limit repeated sign-in attempts (today nothing slows down password guessing).
+- Serve it over https, with cookies that are only sent over https.
+- A database with its own strong password instead of the throwaway `crm`/`crm` of this PC's test database.
+- A freshly generated `BETTER_AUTH_SECRET` and the real address in `BETTER_AUTH_URL`; refuse to start with the example secret.
+- Close the sign-in library's own web address (`/api/auth/…`), which the app's screens do not use.
+- Backups of the database, and a way to restore them.

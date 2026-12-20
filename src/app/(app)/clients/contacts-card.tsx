@@ -2,6 +2,7 @@
 
 import { Ellipsis, Mail, Phone, Smartphone, type LucideIcon } from 'lucide-react';
 import { useLayoutEffect, useState, useTransition } from 'react';
+import { answerOf } from '@/components/ui/answer-of';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -63,7 +64,7 @@ export function ContactsCard({ clientId, contacts, onResult }: ContactsCardProps
 
   function run(action: () => Promise<ActionResult>) {
     startTransition(async () => {
-      const result = await action();
+      const result = await answerOf(action);
       onResult(result.ok ? null : result.error);
     });
   }
@@ -165,7 +166,7 @@ export function ContactsCard({ clientId, contacts, onResult }: ContactsCardProps
           confirmLabel="Remove contact"
           tone="danger"
           onConfirm={async () => {
-            const result = await removeContactAction(removing.id);
+            const result = await answerOf(() => removeContactAction(removing.id));
             onResult(result.ok ? null : result.error);
           }}
         />

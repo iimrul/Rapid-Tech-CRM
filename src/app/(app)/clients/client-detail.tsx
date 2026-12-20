@@ -2,6 +2,7 @@
 
 import { Archive, RotateCcw, Save, Trash, UserPlus } from 'lucide-react';
 import { useId, useLayoutEffect, useState, useTransition, type ReactNode } from 'react';
+import { answerOf } from '@/components/ui/answer-of';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -32,6 +33,18 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 const withoutScheme = (address: string) => address.replace(/^https?:\/\//i, '').replace(/\/$/, '');
 
+const NOTHING_CHANGED: ReadonlySet<string> = new Set();
+
+/** The form's data, cut down to the named fields. */
+function onlyFields(form: FormData, names: ReadonlySet<string>): FormData {
+  const kept = new FormData();
+  for (const name of names) {
+    const value = form.get(name);
+    if (value !== null) kept.set(name, value);
+  }
+  return kept;
+}
+
 type ClientDetailViewProps = {
   client: ClientDetail;
   owners: OwnerChoice[];
@@ -49,10 +62,17 @@ export function ClientDetailView({ client, owners, canDelete, href }: ClientDeta
   const [saved, setSaved] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [addingContact, setAddingContact] = useState(false);
+  // The names of the fields changed on this page and not saved yet.
+  const [changed, setChanged] = useState<ReadonlySet<string>>(NOTHING_CHANGED);
   const [working, startTransition] = useTransition();
+  // Only what was changed here is sent, so a save cannot put back an old copy
+  // of a field that someone else has changed since this page was opened.
   const details = useSendForm(
-    (form) => updateClientAction(client.id, form),
-    () => setSaved(true),
+    (form) => updateClientAction(client.id, onlyFields(form, changed)),
+    () => {
+      setSaved(true);
+      setChanged(NOTHING_CHANGED);
+    },
   );
   const inactive = client.status === 'inactive';
   const problem = details.refusal?.error ?? actionError;
@@ -61,8 +81,9 @@ export function ClientDetailView({ client, owners, canDelete, href }: ClientDeta
   // instant. A dialog left open should not be waiting there on return.
   useLayoutEffect(() => () => setAddingContact(false), []);
 
-  // What is stored, as one string. When a save changes it (the server tidies
-  // what was typed), the form is rebuilt so it shows the values as stored.
+  // What is stored, as one string. The form is rebuilt from it whenever it
+  // changes (a save tidies what was typed; a colleague saves something), but
+  // never while this page has changes of its own that are not saved yet.
   const stored = JSON.stringify([
     client.name,
     client.industry,
@@ -71,17 +92,28 @@ export function ClientDetailView({ client, owners, canDelete, href }: ClientDeta
     client.ownerId,
     client.notes,
   ]);
+  const [formShows, setFormShows] = useState(stored);
+  if (formShows !== stored && changed.size === 0) setFormShows(stored);
+
+  function noteChange(field: string) {
+    setSaved(false);
+    if (field === '') return;
+    // Built on the latest set, so two fields changed in quick succession both count.
+    setChanged((before) => (before.has(field) ? before : new Set(before).add(field)));
+  }
 
   function toggleStatus() {
     startTransition(async () => {
-      const result = await setClientStatusAction(client.id, inactive ? 'active' : 'inactive');
+      const result = await answerOf(() =>
+        setClientStatusAction(client.id, inactive ? 'active' : 'inactive'),
+      );
       setActionError(result.ok ? null : result.error);
     });
   }
 
   async function deleteClient() {
     // When the client is deleted, the server sends the browser back to the list.
-    const result = await deleteClientAction(client.id);
+    const result = await answerOf(() => deleteClientAction(client.id));
     setActionError(result.ok ? null : result.error);
   }
 
@@ -164,9 +196,9 @@ export function ClientDetailView({ client, owners, canDelete, href }: ClientDeta
 
         <form
           id={formId}
-          key={stored}
+          key={formShows}
           onSubmit={details.submit}
-          onInput={() => setSaved(false)}
+          onInput={(event) => noteChange((event.target as { name?: string }).name ?? '')}
           className="flex flex-col gap-4"
         >
           <Card title="Company">

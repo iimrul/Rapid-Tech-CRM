@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { PEOPLE } from './fixtures';
-import { reseed, signIn } from './helpers';
+import { cutOffActions, reseed, signIn } from './helpers';
 
 test.beforeEach(reseed);
 
@@ -318,6 +318,174 @@ test('a malformed or unknown client address shows not-found inside the app', asy
     await expect(page.getByText("This page doesn't exist")).toBeVisible();
     await expect(page.getByRole('link', { name: 'Rapid Tech CRM' })).toBeVisible();
   }
+});
+
+const NOT_REACHED = /Could not reach the server/;
+
+test('a save that cannot reach the server says so and keeps what was typed', async ({ page }) => {
+  await signIn(page, 'member');
+  await newClient(page, 'Acme Trading');
+  const notes = shown(page.getByLabel('Notes about this client'));
+  await notes.fill('Call back on Monday.');
+
+  const restore = await cutOffActions(page);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(shown(page.getByText(NOT_REACHED))).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Acme Trading' })).toBeVisible();
+  await expect(notes).toHaveValue('Call back on Monday.');
+
+  // Back in touch: the same Save goes through.
+  await restore();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await expect(page.getByText(NOT_REACHED)).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByLabel('Notes about this client')).toHaveValue('Call back on Monday.');
+});
+
+test('the other client buttons say so too when the server cannot be reached', async ({ page }) => {
+  await signIn(page, 'member');
+  await newClient(page, 'Acme Trading', 'Nadia Islam');
+  await page.getByRole('button', { name: 'Add contact' }).click();
+  await page.getByRole('dialog').getByLabel('Name').fill('Omar Faruk');
+  await page.getByRole('dialog').getByRole('button', { name: 'Add contact' }).click();
+  await expect(contactRow(page, 'Omar Faruk')).toBeVisible();
+
+  await cutOffActions(page);
+  // A reload between steps, so each message seen is that step's own.
+  await page.reload();
+  await page.getByRole('button', { name: 'Set inactive' }).click();
+  await expect(page.getByText(NOT_REACHED)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Set inactive' })).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Actions for Omar Faruk' }).click();
+  await page.getByRole('menuitem', { name: 'Make main contact' }).click();
+  await expect(page.getByText(NOT_REACHED)).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Actions for Omar Faruk' }).click();
+  await page.getByRole('menuitem', { name: 'Remove' }).click();
+  await page.getByRole('button', { name: 'Remove contact' }).click();
+  await expect(page.getByText(NOT_REACHED)).toBeVisible();
+  await expect(contactRow(page, 'Omar Faruk')).toBeVisible();
+
+  // No reload here: this message is looked for inside the dialog only. (On the
+  // development server, a dialog opened in the first instant after a reload
+  // can be shut again by React's strict-mode double mount.)
+  await page.getByRole('button', { name: 'Add contact' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Name').fill('Half Sent');
+  await dialog.getByRole('button', { name: 'Add contact' }).click();
+  await expect(dialog.getByText(NOT_REACHED)).toBeVisible();
+  await expect(dialog.getByLabel('Name')).toHaveValue('Half Sent');
+});
+
+test('an admin’s Delete says so too when the server cannot be reached', async ({ page }) => {
+  await signIn(page, 'admin');
+  await newClient(page, 'Short Lived');
+  const restore = await cutOffActions(page);
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete client' }).click();
+  await expect(shown(page.getByText(NOT_REACHED))).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Short Lived' })).toBeVisible();
+
+  await restore();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Short Lived' })).toBeVisible();
+});
+
+test('a new client that cannot reach the server says so and keeps the form', async ({ page }) => {
+  await signIn(page, 'member');
+  await page.goto('/clients/new');
+  await page.getByRole('textbox', { name: 'Name', exact: true }).first().fill('Solo Ltd');
+  const restore = await cutOffActions(page);
+  await page.getByRole('button', { name: 'Create client' }).click();
+  await expect(page.getByText(NOT_REACHED)).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Name', exact: true }).first()).toHaveValue(
+    'Solo Ltd',
+  );
+
+  await restore();
+  await page.getByRole('button', { name: 'Create client' }).click();
+  await expect(page).toHaveURL(CLIENT_ADDRESS);
+  await page.goto('/clients');
+  await expect(page.getByRole('link', { name: /Solo Ltd/ })).toHaveCount(1);
+});
+
+test('saving one field does not undo a colleague’s change to another', async ({
+  browser,
+  baseURL,
+}) => {
+  const mo = await (await browser.newContext({ baseURL })).newPage();
+  await signIn(mo, 'member');
+  await newClient(mo, 'Acme Trading');
+  const address = mo.url();
+
+  const ada = await (await browser.newContext({ baseURL })).newPage();
+  await signIn(ada, 'admin');
+  await ada.goto(address);
+  await ada.getByLabel('Notes about this client').fill('Prefers a call before noon.');
+  await ada.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(ada.getByText('Saved.')).toBeVisible();
+
+  // Mo's page was opened before Ada wrote her note.
+  await shown(mo.getByLabel('Industry')).fill('Retail');
+  await mo.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(mo.getByText('Saved.')).toBeVisible();
+  await expect(shown(mo.getByLabel('Notes about this client'))).toHaveValue(
+    'Prefers a call before noon.',
+  );
+
+  await ada.reload();
+  await expect(ada.getByLabel('Industry')).toHaveValue('Retail');
+  await expect(ada.getByLabel('Notes about this client')).toHaveValue(
+    'Prefers a call before noon.',
+  );
+});
+
+test('what you typed but have not saved survives the page getting fresh data', async ({
+  browser,
+  baseURL,
+}) => {
+  const mo = await (await browser.newContext({ baseURL })).newPage();
+  await signIn(mo, 'member');
+  await newClient(mo, 'Acme Trading');
+  const address = mo.url();
+
+  const ada = await (await browser.newContext({ baseURL })).newPage();
+  await signIn(ada, 'admin');
+  await ada.goto(address);
+  await ada.getByLabel('Notes about this client').fill('Prefers a call before noon.');
+  await ada.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(ada.getByText('Saved.')).toBeVisible();
+
+  // Mo is half-way through an edit when adding a contact refreshes the page's data.
+  await shown(mo.getByLabel('Industry')).fill('Retail');
+  await mo.getByRole('button', { name: 'Add contact' }).click();
+  await mo.getByRole('dialog').getByLabel('Name').fill('Omar Faruk');
+  await mo.getByRole('dialog').getByRole('button', { name: 'Add contact' }).click();
+  await expect(contactRow(mo, 'Omar Faruk')).toBeVisible();
+  await expect(shown(mo.getByLabel('Industry'))).toHaveValue('Retail');
+
+  await mo.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(mo.getByText('Saved.')).toBeVisible();
+  await mo.reload();
+  await expect(mo.getByLabel('Industry')).toHaveValue('Retail');
+  await expect(mo.getByLabel('Notes about this client')).toHaveValue(
+    'Prefers a call before noon.',
+  );
+});
+
+test('changing only the owner on a client’s page is saved', async ({ page }) => {
+  await signIn(page, 'admin');
+  await newClient(page, 'Acme Trading');
+  await shown(page.getByLabel('Owner')).selectOption({ label: PEOPLE.member.name });
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByLabel('Owner').locator('option:checked')).toHaveText(PEOPLE.member.name);
 });
 
 test('on a phone the list and the detail are separate screens', async ({ page }, info) => {

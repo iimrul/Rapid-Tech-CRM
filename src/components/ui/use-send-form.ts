@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition, type FormEvent } from 'react';
 import type { ActionResult } from '@/server/result';
+import { answerOf } from './answer-of';
 
 type Refusal = Extract<ActionResult, { ok: false }>;
 
@@ -28,7 +29,8 @@ export function useSendForm(
       // An action that ends in a redirect never comes back here: the browser
       // is sent on to another page instead. The guard then stays on, on
       // purpose, so a click during the move cannot send the form again.
-      const result = await send(form);
+      // When the server cannot be reached, that comes back as a refusal too.
+      const result = await answerOf(() => send(form));
       sending.current = false;
       if (result.ok) {
         setRefusal(null);

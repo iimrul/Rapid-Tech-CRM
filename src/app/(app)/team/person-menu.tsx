@@ -2,6 +2,7 @@
 
 import { Ellipsis } from 'lucide-react';
 import { useState, useTransition, type FormEvent } from 'react';
+import { answerOf } from '@/components/ui/answer-of';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog } from '@/components/ui/dialog';
 import { TextField } from '@/components/ui/fields';
@@ -28,7 +29,7 @@ function ResetPasswordForm({ personId, onDone }: { personId: string; onDone: () 
     event.preventDefault();
     const password = String(new FormData(event.currentTarget).get('temporaryPassword') ?? '');
     startTransition(async () => {
-      const result = await resetPasswordAction(personId, password);
+      const result = await answerOf(() => resetPasswordAction(personId, password));
       if (result.ok) onDone();
       else setError(Object.values(result.fieldErrors ?? {})[0] ?? result.error);
     });
@@ -72,7 +73,7 @@ export function PersonMenu({ person, onResult }: PersonMenuProps) {
 
   function run(action: () => Promise<ActionResult>) {
     startTransition(async () => {
-      const result = await action();
+      const result = await answerOf(action);
       onResult(result.ok ? null : result.error);
     });
   }
@@ -104,7 +105,7 @@ export function PersonMenu({ person, onResult }: PersonMenuProps) {
         confirmLabel="Deactivate"
         tone="danger"
         onConfirm={async () => {
-          const result = await deactivatePersonAction(person.id);
+          const result = await answerOf(() => deactivatePersonAction(person.id));
           onResult(result.ok ? null : result.error);
         }}
       />

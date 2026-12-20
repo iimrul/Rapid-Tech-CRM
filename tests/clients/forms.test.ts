@@ -1,5 +1,10 @@
 import { expect, it } from 'vitest';
-import { clientFromForm, contactFromForm, firstContactFromForm } from '@/server/clients/forms';
+import {
+  clientChangesFromForm,
+  clientFromForm,
+  contactFromForm,
+  firstContactFromForm,
+} from '@/server/clients/forms';
 
 const form = (fields: Record<string, string>): FormData => {
   const data = new FormData();
@@ -19,6 +24,17 @@ it('reads the company fields, with anything missing as empty', () => {
     address: '',
     ownerId: 'u1',
     notes: '',
+  });
+});
+
+it('an edit carries only the fields the form sent, emptied ones included', () => {
+  expect(clientChangesFromForm(form({ industry: 'Retail', notes: '' }))).toStrictEqual({
+    industry: 'Retail',
+    notes: '',
+  });
+  expect(clientChangesFromForm(form({}))).toStrictEqual({});
+  expect(clientChangesFromForm(form({ ownerId: '', somethingElse: 'x' }))).toStrictEqual({
+    ownerId: '',
   });
 });
 

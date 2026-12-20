@@ -5,7 +5,12 @@ import { redirect, RedirectType } from 'next/navigation';
 import type { Viewer } from '@/server/auth/viewer';
 import { requireViewer } from '@/server/auth/viewer';
 import { runAction, type ActionResult } from '@/server/result';
-import { clientFromForm, contactFromForm, firstContactFromForm } from './forms';
+import {
+  clientChangesFromForm,
+  clientFromForm,
+  contactFromForm,
+  firstContactFromForm,
+} from './forms';
 import {
   addContact,
   createClient,
@@ -52,7 +57,7 @@ export async function createClientAction(form: FormData): Promise<ActionResult> 
 }
 
 export async function updateClientAction(clientId: string, form: FormData): Promise<ActionResult> {
-  return change((viewer) => updateClient(viewer, clientId, clientFromForm(form)));
+  return change((viewer) => updateClient(viewer, clientId, clientChangesFromForm(form)));
 }
 
 export async function setClientStatusAction(

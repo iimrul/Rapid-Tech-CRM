@@ -6,8 +6,10 @@ name: rapid-tech-crm
 services:
   db:
     image: postgres:17
+    # Reachable from this PC only (127.0.0.1): the user and password below are
+    # throwaway values that anyone can read in this file.
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     environment:
       POSTGRES_USER: crm
       POSTGRES_PASSWORD: crm

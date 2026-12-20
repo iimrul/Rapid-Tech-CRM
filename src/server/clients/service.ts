@@ -212,10 +212,15 @@ export async function createClient(viewer: Viewer, input: NewClientInput): Promi
 }
 
 /** Changes what is given, clears what is given empty, and leaves the rest. */
-export async function updateClient(viewer: Viewer, id: string, input: ClientInput): Promise<void> {
+export async function updateClient(
+  viewer: Viewer,
+  id: string,
+  input: Partial<ClientInput>,
+): Promise<void> {
   assertSignedIn(viewer);
   const clientId = asId(id);
-  const changes = clientSchema.parse(input);
+  // Only what is given is changed; a name, when given, must still be a name.
+  const changes = clientSchema.partial().parse(input);
 
   await db.transaction(async (tx) => {
     const [current] = await tx

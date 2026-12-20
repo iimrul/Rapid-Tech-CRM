@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PEOPLE } from './fixtures';
-import { reseed, signIn } from './helpers';
+import { cutOffActions, reseed, signIn, switchOffBehindTheApp } from './helpers';
 
 test.beforeEach(reseed);
 
@@ -166,4 +166,73 @@ test('a person deactivated while signed in cannot save from a page they still ha
   await boss.reload();
   await expect(rowOf(boss, PEOPLE.member.email).getByText(PEOPLE.member.name)).toBeVisible();
   await expect(boss.getByText('Changed After Leaving')).toHaveCount(0);
+});
+
+test('an account switched off behind the app’s back is refused at once, session or not', async ({
+  page,
+}) => {
+  await signIn(page, 'member');
+  await page.goto('/profile');
+  await expect(page.getByLabel('Your name')).toBeVisible();
+
+  // The session is still in the database: only the account's own flag says no.
+  await switchOffBehindTheApp(PEOPLE.member.email);
+
+  await page.getByLabel('Your name').fill('Changed After Leaving');
+  await page.getByRole('button', { name: 'Save name' }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await page.goto('/clients');
+  await expect(page).toHaveURL(/\/sign-in$/);
+
+  await page.context().clearCookies();
+  await signIn(page, 'admin');
+  await page.goto('/team');
+  await expect(rowOf(page, PEOPLE.member.email).getByText(PEOPLE.member.name)).toBeVisible();
+  await expect(page.getByText('Changed After Leaving')).toHaveCount(0);
+});
+
+test('Team says so when the server cannot be reached, and keeps what was typed', async ({
+  page,
+}) => {
+  await signIn(page, 'admin');
+  await page.goto('/team');
+  const restore = await cutOffActions(page);
+  const row = rowOf(page, PEOPLE.member.email);
+
+  await page.getByRole('button', { name: 'Add person' }).click();
+  const adding = page.getByRole('dialog');
+  await adding.getByLabel('Name').fill('Rafi Khan');
+  await adding.getByLabel('Email').fill('rafi@rapidtech.test');
+  await adding.getByLabel('Temporary password').fill('temp-pass-123');
+  await adding.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(adding.getByRole('alert')).toContainText('Could not reach the server');
+  await expect(adding.getByLabel('Name')).toHaveValue('Rafi Khan');
+
+  // A reload between steps, so each message seen is that step's own.
+  await page.reload();
+  await openActions(page, PEOPLE.member.name);
+  await page.getByRole('menuitem', { name: 'Make admin' }).click();
+  await expect(row.getByRole('alert')).toContainText('Could not reach the server');
+
+  await page.reload();
+  await openActions(page, PEOPLE.member.name);
+  await page.getByRole('menuitem', { name: 'Deactivate' }).click();
+  await page.getByRole('button', { name: 'Deactivate' }).click();
+  await expect(row.getByRole('alert')).toContainText('Could not reach the server');
+
+  await page.reload();
+  await openActions(page, PEOPLE.member.name);
+  await page.getByRole('menuitem', { name: 'Reset password' }).click();
+  const resetting = page.getByRole('dialog');
+  await resetting.getByLabel('Temporary password').fill('temp-pass-456');
+  await resetting.getByRole('button', { name: 'Reset password' }).click();
+  await expect(resetting.getByRole('alert')).toContainText('Could not reach the server');
+
+  // Back in touch: the same dialog goes through, and nothing else was changed.
+  await restore();
+  await resetting.getByRole('button', { name: 'Reset password' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(row.getByText('Member', { exact: true })).toBeVisible();
+  await expect(row.getByText('Deactivated')).toHaveCount(0);
+  await expect(page.getByText('Rafi Khan')).toHaveCount(0);
 });

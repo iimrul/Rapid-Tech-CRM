@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PEOPLE } from './fixtures';
-import { reseed, signIn } from './helpers';
+import { cutOffActions, reseed, signIn } from './helpers';
 
 test.beforeEach(reseed);
 
@@ -105,4 +105,18 @@ test('an unknown address shows not-found inside the shell', async ({ page }) => 
 test('an unknown address tells a signed-out visitor nothing', async ({ page }) => {
   await page.goto('/nowhere');
   await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test('when something breaks, a plain page says so and offers to try again', async ({ page }) => {
+  await signIn(page, 'member');
+  await page.goto('/profile');
+  const restore = await cutOffActions(page);
+  await page.getByLabel('Your name').fill('Mo M.');
+  await page.getByRole('button', { name: 'Save name' }).click();
+  await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+
+  await restore();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByLabel('Your name')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Something went wrong' })).toHaveCount(0);
 });

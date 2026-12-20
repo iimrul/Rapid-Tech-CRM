@@ -2,6 +2,7 @@
 
 import { UserPlus } from 'lucide-react';
 import { useState, useTransition, type FormEvent } from 'react';
+import { answerOf } from '@/components/ui/answer-of';
 import { Dialog } from '@/components/ui/dialog';
 import { SelectField, TextField } from '@/components/ui/fields';
 import { PillButton } from '@/components/ui/pill-button';
@@ -26,7 +27,7 @@ function AddPersonForm({ onDone }: { onDone: () => void }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     startTransition(async () => {
-      const next = await addPersonAction(form);
+      const next = await answerOf(() => addPersonAction(form));
       if (next.ok) onDone();
       else setResult(next);
     });

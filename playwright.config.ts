@@ -32,7 +32,8 @@ export default defineConfig({
     { name: 'phone', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
-    command: `pnpm exec next dev -p ${PORT}`,
+    // Like the app itself, this server answers on this PC only.
+    command: `pnpm exec next dev -H 127.0.0.1 -p ${PORT}`,
     url: baseURL,
     reuseExistingServer: false,
     timeout: 180_000,

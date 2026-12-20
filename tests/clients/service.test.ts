@@ -193,6 +193,25 @@ it('an edit changes what it is given, clears what is emptied and leaves the rest
   expect((await getClient(member, id)).ownerId).toBeNull();
 });
 
+it('an edit that carries no name leaves the name as it is', async () => {
+  const { id } = await createClient(member, acme);
+
+  await updateClient(member, id, { industry: 'Wholesale' });
+  expect(await getClient(member, id)).toMatchObject({
+    name: 'Acme Trading',
+    industry: 'Wholesale',
+  });
+
+  await updateClient(member, id, {});
+  expect(await getClient(member, id)).toMatchObject({
+    name: 'Acme Trading',
+    industry: 'Wholesale',
+  });
+
+  // A name that is given must still be a name.
+  await expect(updateClient(member, id, { name: '  ' })).rejects.toThrow(ZodError);
+});
+
 it('a malformed or unknown id is not found', async () => {
   await expect(getClient(member, 'not-a-uuid')).rejects.toThrow(NotFoundError);
   await expect(getClient(member, UNKNOWN_ID)).rejects.toThrow(NotFoundError);
