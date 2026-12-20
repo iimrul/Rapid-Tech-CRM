@@ -53,3 +53,10 @@ test('ListDetail shows list and detail side by side, or one at a time on a phone
   await expect(chosen.getByText('Sample list')).toBeVisible({ visible: !phone });
   await expect(chosen.getByRole('link', { name: 'All samples' })).toBeVisible({ visible: phone });
 });
+
+test('the star on a required field is not read out as part of its name', async ({ page }) => {
+  await page.goto('/ui-kit');
+  const field = page.getByRole('textbox', { name: 'Name', exact: true });
+  await expect(field).toHaveValue('Northwind Traders');
+  await expect(field).toHaveAttribute('required', '');
+});

@@ -22,8 +22,10 @@ type FieldBase = {
 const controlClass =
   'w-full border-b border-line bg-transparent py-1.5 text-sm text-ink outline-none transition-colors placeholder:text-ink-soft/60 focus:border-ink aria-invalid:border-danger';
 
-// The star is drawn by CSS so it stays out of the field's accessible name.
-const requiredMark = "after:ml-0.5 after:text-danger after:content-['*']";
+// The star is drawn by CSS, with empty alternative text (the part after the
+// slash) so that it stays out of the field's accessible name: a screen reader
+// says "Name, required", not "Name star".
+const requiredMark = "after:ml-0.5 after:text-danger after:content-['*'_/_'']";
 
 function FieldShell({
   id,

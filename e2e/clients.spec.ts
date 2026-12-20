@@ -1,0 +1,331 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { PEOPLE } from './fixtures';
+import { reseed, signIn } from './helpers';
+
+test.beforeEach(reseed);
+
+// Pages visited earlier stay in the document, hidden, so that going back to
+// them is instant. Text and label locators would find those copies too.
+const shown = (locator: Locator) => locator.filter({ visible: true });
+
+const CLIENT_ADDRESS = /\/clients\/[0-9a-f-]{36}$/;
+
+const newClient = async (page: Page, name: string, contact?: string) => {
+  await page.goto('/clients/new');
+  await page.getByLabel('Name', { exact: true }).first().fill(name);
+  if (contact) {
+    await page.getByRole('group', { name: 'First contact' }).getByLabel('Name').fill(contact);
+  }
+  await page.getByRole('button', { name: 'Create client' }).click();
+  await expect(page).toHaveURL(CLIENT_ADDRESS);
+};
+
+const contactsOf = (page: Page) => page.getByRole('region', { name: 'Contacts' });
+const contactRow = (page: Page, name: string) =>
+  contactsOf(page).getByRole('listitem').filter({ hasText: name });
+
+test('create a client with a first contact', async ({ page }) => {
+  await signIn(page, 'member');
+  await newClient(page, 'Acme Trading', 'Nadia Islam');
+  await expect(page.getByRole('heading', { name: 'Acme Trading' })).toBeVisible();
+  await expect(contactsOf(page).getByText('Nadia Islam')).toBeVisible();
+  await expect(contactsOf(page).getByText('Main contact')).toBeVisible();
+});
+
+test('the new-client form suggests you as the owner', async ({ page }) => {
+  await signIn(page, 'member');
+  await page.goto('/clients/new');
+  await expect(page.getByLabel('Owner').locator('option:checked')).toHaveText(PEOPLE.member.name);
+});
+
+test('a double click creates one client', async ({ page }) => {
+  await signIn(page, 'member');
+  await page.goto('/clients/new');
+  await page.getByLabel('Name', { exact: true }).first().fill('Solo Ltd');
+  await page.getByRole('button', { name: 'Create client' }).dblclick();
+  await expect(page).toHaveURL(CLIENT_ADDRESS);
+  await page.goto('/clients');
+  await expect(page.getByRole('link', { name: /Solo Ltd/ })).toHaveCount(1);
+});
+
+test('the form says what to fix and keeps what was typed', async ({ page }) => {
+  await signIn(page, 'member');
+  await page.goto('/clients/new');
+  await page.getByLabel('Name', { exact: true }).first().fill('Acme Trading');
+  await page.getByLabel('Website').fill('not a web address');
+  const firstContact = page.getByRole('group', { name: 'First contact' });
+  await firstContact.getByLabel('Email').fill('nadia@acme.example');
+  await page.getByRole('button', { name: 'Create client' }).click();
+
+  await expect(page.getByText('Enter a web address, like example.com.')).toBeVisible();
+  await expect(page.getByText('Enter the contact’s name.')).toBeVisible();
+  await expect(page.getByLabel('Name', { exact: true }).first()).toHaveValue('Acme Trading');
+  await expect(firstContact.getByLabel('Email')).toHaveValue('nadia@acme.example');
+  await expect(page).toHaveURL(/\/clients\/new$/);
+
+  await page.goto('/clients');
+  await expect(page.getByRole('link', { name: /Acme Trading/ })).toHaveCount(0);
+});
+
+test('after a client is created, the new-client form is empty and works again', async ({
+  page,
+}) => {
+  await signIn(page, 'member');
+  await newClient(page, 'Acme Trading', 'Nadia Islam');
+  // Without leaving the app: the form page from a moment ago is still held.
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Client' }).click();
+  await expect(page).toHaveURL(/\/clients\/new$/);
+  const name = page.getByRole('textbox', { name: 'Name', exact: true }).first();
+  await expect(name).toHaveValue('');
+  await expect(
+    page.getByRole('group', { name: 'First contact' }).getByRole('textbox', { name: 'Name' }),
+  ).toHaveValue('');
+  await name.fill('Second Co');
+  await page.getByRole('button', { name: 'Create client' }).click();
+  await expect(page.getByRole('heading', { name: 'Second Co' })).toBeVisible();
+});
+
+test('a dialog left open does not follow you, and is closed when you come back', async ({
+  page,
+}) => {
+  await signIn(page, 'member');
+  await newClient(page, 'Acme Trading');
+  await page.goto('/clients');
+  await page.getByRole('link', { name: /Acme Trading/ }).click();
+  await expect(page).toHaveURL(CLIENT_ADDRESS);
+  await page.getByRole('button', { name: 'Add contact' }).click();
+  await page.getByRole('dialog').getByLabel('Name').fill('Half typed');
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/clients$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.goForward();
+  await expect(page).toHaveURL(CLIENT_ADDRESS);
+  await expect(page.getByRole('heading', { name: 'Acme Trading' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('a contact being edited is put away too when you leave the page', async ({ page }) => {
+  await signIn(page, 'member');
+  await newClient(page, 'Acme Trading', 'Nadia Islam');
+  await page.goto('/clients');
+  await page.getByRole('link', { name: /Acme Trading/ }).click();
+  await expect(page).toHaveURL(CLIENT_ADDRESS);
+  await page.getByRole('button', { name: 'Actions for Nadia Islam' }).click();
+  await page.getByRole('menuitem', { name: 'Edit' }).click();
+  await expect(page.getByRole('dialog', { name: 'Edit contact' })).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/clients$/);
+  await page.goForward();
+  await expect(page).toHaveURL(CLIENT_ADDRESS);
+  await expect(page.getByRole('heading', { name: 'Acme Trading' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test("a client's name is not cut short in the header, on a phone either", async ({ page }) => {
+  await signIn(page, 'member');
+  await newClient(page, 'Acme Trading');
+  const heading = page.getByRole('heading', { name: 'Acme Trading' });
+  await expect(heading).toBeVisible();
+  expect(await heading.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test('edit company details', async ({ page }) => {
+  await signIn(page, 'member');
+  await newClient(page, 'Acme Trading');
+  await shown(page.getByLabel('Industry')).fill('Retail');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Industry')).toHaveValue('Retail');
+});
+
+test('a saved website gains https:// and becomes a link', async ({ page }) => {
+  await signIn(page, 'member');
+  await newClient(page, 'Acme Trading');
+  await shown(page.getByLabel('Website')).fill('  acme.example ');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await expect(shown(page.getByLabel('Website'))).toHaveValue('https://acme.example');
+  await expect(page.getByRole('link', { name: 'acme.example' })).toHaveAttribute(
+    'href',
+    'https://acme.example',
+  );
+});
+
+test('a wrong value on Save is explained and nothing is changed', async ({ page }) => {
+  await signIn(page, 'member');
+  await newClient(page, 'Acme Trading');
+  await shown(page.getByLabel('Industry')).fill('Retail');
+  await shown(page.getByLabel('Website')).fill('javascript:alert(1)');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Enter a web address, like example.com.')).toBeVisible();
+  await expect(shown(page.getByLabel('Industry'))).toHaveValue('Retail');
+  await page.reload();
+  await expect(page.getByLabel('Industry')).toHaveValue('');
+  await expect(page.getByLabel('Website')).toHaveValue('');
+});
+
+test('search and status filter', async ({ page }, info) => {
+  test.skip(info.project.name === 'phone', 'list and detail are separate screens on a phone');
+  await signIn(page, 'member');
+  await newClient(page, 'Acme Trading');
+  await newClient(page, 'Beta Labs');
+  await page.getByRole('searchbox', { name: 'Search clients' }).fill('beta');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('link', { name: /Beta Labs/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Acme Trading/ })).toHaveCount(0);
+  // The open client stays open while the list is searched.
+  await expect(page).toHaveURL(/\/clients\/[0-9a-f-]{36}\?q=beta$/);
+  await expect(page.getByRole('heading', { name: 'Beta Labs' })).toBeVisible();
+
+  await page.getByRole('searchbox', { name: 'Search clients' }).fill('nobody by this name');
+  await page.keyboard.press('Enter');
+  await expect(shown(page.getByText('No clients match.'))).toBeVisible();
+});
+
+test('a client set inactive leaves the list and is found under Inactive', async ({ page }) => {
+  await signIn(page, 'member');
+  await newClient(page, 'Dormant Co');
+  await page.getByRole('button', { name: 'Set inactive' }).click();
+  await expect(page.getByRole('button', { name: 'Set active' })).toBeVisible();
+
+  await page.goto('/clients');
+  await expect(page.getByRole('link', { name: /Dormant Co/ })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Inactive', exact: true }).click();
+  await expect(page).toHaveURL(/\/clients\?status=inactive$/);
+  await expect(page.getByRole('link', { name: /Dormant Co/ })).toBeVisible();
+
+  // Opening it from the filtered list keeps the filter.
+  await page.getByRole('link', { name: /Dormant Co/ }).click();
+  await expect(page).toHaveURL(/\/clients\/[0-9a-f-]{36}\?status=inactive$/);
+  await page.getByRole('button', { name: 'Set active' }).click();
+  await expect(page.getByRole('button', { name: 'Set inactive' })).toBeVisible();
+});
+
+test('contacts can be added, made main, edited and removed', async ({ page }, info) => {
+  await signIn(page, 'member');
+  await newClient(page, 'Acme Trading', 'Nadia Islam');
+  const dialog = page.getByRole('dialog');
+
+  await page.getByRole('button', { name: 'Add contact' }).click();
+  await dialog.getByLabel('Name').fill('Omar Faruk');
+  await dialog.getByLabel('Job title').fill('Buyer');
+  await dialog.getByLabel('Email').fill('Omar@Acme.example');
+  await dialog.getByRole('button', { name: 'Add contact' }).click();
+  await expect(dialog).toBeHidden();
+
+  const omar = contactRow(page, 'Omar Faruk');
+  const nadia = contactRow(page, 'Nadia Islam');
+  await expect(omar.getByText('Buyer')).toBeVisible();
+  await expect(omar.getByText('omar@acme.example')).toBeVisible();
+  await expect(nadia.getByText('Main contact')).toBeVisible();
+  await expect(omar.getByText('Main contact')).toHaveCount(0);
+  // Kept for comparing the client screen with the design by eye.
+  await page.screenshot({ path: `test-results/client-${info.project.name}.png`, fullPage: true });
+
+  await page.getByRole('button', { name: 'Actions for Omar Faruk' }).click();
+  await page.getByRole('menuitem', { name: 'Make main contact' }).click();
+  await expect(omar.getByText('Main contact')).toBeVisible();
+  await expect(nadia.getByText('Main contact')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Actions for Nadia Islam' }).click();
+  await page.getByRole('menuitem', { name: 'Edit' }).click();
+  await expect(dialog.getByLabel('Name')).toHaveValue('Nadia Islam');
+  await dialog.getByLabel('Phone').fill('01711 000000');
+  await dialog.getByRole('button', { name: 'Save contact' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(nadia.getByText('01711 000000')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Actions for Omar Faruk' }).click();
+  await page.getByRole('menuitem', { name: 'Remove' }).click();
+  await page.getByRole('button', { name: 'Remove contact' }).click();
+  await expect(omar).toHaveCount(0);
+  await expect(nadia.getByText('Main contact')).toBeVisible();
+});
+
+test('a contact needs a name', async ({ page }) => {
+  await signIn(page, 'member');
+  await newClient(page, 'Acme Trading');
+  const dialog = page.getByRole('dialog');
+  await page.getByRole('button', { name: 'Add contact' }).click();
+  await dialog.getByLabel('Name').fill('   ');
+  await dialog.getByLabel('Phone').fill('01711 000000');
+  await dialog.getByRole('button', { name: 'Add contact' }).click();
+  await expect(dialog.getByText('Enter the contact’s name.')).toBeVisible();
+  await expect(dialog.getByLabel('Phone')).toHaveValue('01711 000000');
+  await expect(contactsOf(page).getByRole('listitem')).toHaveCount(0);
+});
+
+test('a member has no Delete; an admin deletes after confirming', async ({ page }) => {
+  await signIn(page, 'member');
+  await newClient(page, 'Short Lived');
+  await expect(page.getByRole('button', { name: 'Delete', exact: true })).toHaveCount(0);
+  const url = page.url();
+  await page.context().clearCookies();
+  await signIn(page, 'admin');
+  await page.goto(url);
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete client' }).click();
+  await expect(page).toHaveURL(/\/clients$/);
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Short Lived/ })).toHaveCount(0);
+  await page.goto(url);
+  await expect(page.getByText("This page doesn't exist")).toBeVisible();
+});
+
+test('an owner who was deactivated later stays the owner when the client is saved', async ({
+  page,
+}) => {
+  await signIn(page, 'admin');
+  await page.goto('/clients/new');
+  await page.getByLabel('Name', { exact: true }).first().fill('Owned Ltd');
+  await page.getByLabel('Owner').selectOption({ label: PEOPLE.member.name });
+  await page.getByRole('button', { name: 'Create client' }).click();
+  await expect(page).toHaveURL(CLIENT_ADDRESS);
+  const url = page.url();
+
+  await page.goto('/team');
+  await page.getByRole('button', { name: `Actions for ${PEOPLE.member.name}` }).click();
+  await page.getByRole('menuitem', { name: 'Deactivate' }).click();
+  await page.getByRole('button', { name: 'Deactivate' }).click();
+  await expect(page.getByText('Deactivated')).toBeVisible();
+
+  await page.goto(url);
+  await page.getByLabel('Industry').fill('Retail');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Industry')).toHaveValue('Retail');
+  await expect(page.getByLabel('Owner').locator('option:checked')).toHaveText(
+    `${PEOPLE.member.name} (deactivated)`,
+  );
+
+  // Someone deactivated is not offered as the owner of a new client.
+  await page.goto('/clients/new');
+  await expect(
+    page.getByLabel('Owner').locator('option').filter({ hasText: PEOPLE.member.name }),
+  ).toHaveCount(0);
+});
+
+test('a malformed or unknown client address shows not-found inside the app', async ({ page }) => {
+  await signIn(page, 'member');
+  for (const id of ['not-a-uuid', '00000000-0000-4000-8000-000000000000']) {
+    await page.goto(`/clients/${id}`);
+    await expect(page.getByText("This page doesn't exist")).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Rapid Tech CRM' })).toBeVisible();
+  }
+});
+
+test('on a phone the list and the detail are separate screens', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone');
+  await signIn(page, 'member');
+  await newClient(page, 'Acme Trading');
+  await expect(page.getByRole('searchbox', { name: 'Search clients' })).toBeHidden();
+  await page.getByRole('link', { name: 'Clients', exact: true }).click();
+  await expect(page.getByRole('searchbox', { name: 'Search clients' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Acme Trading' })).toBeHidden();
+});
