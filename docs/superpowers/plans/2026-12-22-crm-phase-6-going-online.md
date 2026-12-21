@@ -198,3 +198,33 @@ public key), ports 80 and 443 in the subnet's security list, DuckDNS name pointi
 Then: setup-server.sh, first deploy, Settings: no prefix and next number 1363, the owner types
 their own admin account into create-admin, a check of the site from outside, an Oracle backup
 policy for the boot volume, and the owner registers the PC's backup copy in Task Scheduler.
+
+### Task 8: Closing the doors before going online (added while building; done before Task 4's check)
+
+The README's "Before it goes online" list names three things no task above does. The app must
+not face the internet without them.
+
+**Files:**
+- Create: `src/server/auth/throttle.ts`, `tests/auth/throttle.test.ts`
+- Modify: `src/server/auth/actions.ts`, `src/proxy.ts`, `src/env.ts`, `tests/env.test.ts`,
+  `tests/auth/api.test.ts` (its comment), `e2e/auth.spec.ts`
+- Delete: `src/app/api/auth/[...all]/route.ts`
+
+- Sign-in attempts are limited: after 5 failed sign-ins for one email, or 20 from one address
+  (the last entry of X-Forwarded-For, which Caddy sets), within 15 minutes, the next try is
+  refused without checking the password: "Too many attempts. Try again in N minutes." A
+  successful sign-in clears the email's count. Kept in memory (one server; a restart clears it).
+- The sign-in library's own web address, `/api/auth/*`, is gone: the app signs in through
+  server actions. A signed-out request there is sent to sign-in like any other address.
+- The app refuses to start with the example secret from `.env.example`. (Not the image's build
+  placeholder: `next build` itself runs with it, and it is never set when the app runs.)
+- Cookies are Secure when the address is https (the library's own rule): checked on the local
+  https stack in Task 4.
+
+- [ ] **Step 1:** failing tests: `tests/auth/throttle.test.ts` ("five wrong passwords for one
+  email, then a wait", "a right password clears the count", "twenty failures from one address
+  stop it for every email", "after 15 minutes it may try again"); `tests/env.test.ts` ("the
+  example secret is refused"); `e2e/auth.spec.ts` ("the sign-in library has no web address",
+  "the sixth wrong password in a row is refused without being checked").
+- [ ] **Step 2:** run: FAIL. **Step 3:** implement. **Step 4:** run `tests/auth`, `tests/env`
+  and `e2e/auth.spec.ts`: PASS. **Step 5:** commit.
