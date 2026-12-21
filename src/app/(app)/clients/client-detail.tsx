@@ -7,6 +7,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { CountLink } from '@/components/ui/count-link';
 import { TextAreaField } from '@/components/ui/fields';
 import { PillButton } from '@/components/ui/pill-button';
 import { Tabs } from '@/components/ui/tabs';
@@ -22,6 +23,7 @@ import type { ClientDetail } from '@/server/clients/service';
 import { CompanyFields } from './client-form';
 import { ContactDialog } from './contact-dialog';
 import { ContactsCard } from './contacts-card';
+import type { ClientTab } from './filter';
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -39,12 +41,28 @@ type ClientDetailViewProps = {
   owners: Choice[];
   /** Only admins see Delete. The server checks again when it is used. */
   canDelete: boolean;
-  /** This page's own address, list filter included: where the Summary tab points. */
-  href: string;
+  tab: ClientTab;
+  /** What is open for this client: shown on Summary, each a link to its tab. */
+  counts: { openProjects: number; openTasks: number };
+  /** This page's own addresses, list filter included: where the tabs point. */
+  tabHrefs: Record<ClientTab, string>;
+  /** The body of the Projects, Tasks or Activity tab, drawn on the server. */
+  children?: ReactNode;
 };
 
-/** The right-hand panel for one client: action bar, header, and the cards under the Summary tab. */
-export function ClientDetailView({ client, owners, canDelete, href }: ClientDetailViewProps) {
+/**
+ * The right-hand panel for one client: action bar, header, tabs, the cards of
+ * the Summary tab, and whatever the page hands in for the other tabs.
+ */
+export function ClientDetailView({
+  client,
+  owners,
+  canDelete,
+  tab,
+  counts,
+  tabHrefs,
+  children,
+}: ClientDetailViewProps) {
   // Other clients' pages may still be in the document, hidden, so the form's
   // id must be this page's own for the Save button to find the right form.
   const formId = useId();
@@ -101,15 +119,17 @@ export function ClientDetailView({ client, owners, canDelete, href }: ClientDeta
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <PillButton
-          type="submit"
-          form={formId}
-          variant="primary"
-          icon={Save}
-          disabled={details.pending}
-        >
-          Save
-        </PillButton>
+        {tab === 'summary' ? (
+          <PillButton
+            type="submit"
+            form={formId}
+            variant="primary"
+            icon={Save}
+            disabled={details.pending}
+          >
+            Save
+          </PillButton>
+        ) : null}
         <PillButton icon={UserPlus} onClick={() => setAddingContact(true)}>
           Add contact
         </PillButton>
@@ -124,7 +144,7 @@ export function ClientDetailView({ client, owners, canDelete, href }: ClientDeta
           <ConfirmDialog
             trigger={<PillButton icon={Trash}>Delete</PillButton>}
             title="Delete this client?"
-            description="The client and its contacts will be removed. This cannot be undone."
+            description="The client, its contacts and the tasks linked to it will be removed. This cannot be undone."
             confirmLabel="Delete client"
             tone="danger"
             onConfirm={deleteClient}
@@ -170,10 +190,36 @@ export function ClientDetailView({ client, owners, canDelete, href }: ClientDeta
         </dl>
       </header>
 
-      <Tabs tabs={[{ id: 'summary', label: 'Summary', href }]} activeId="summary" />
+      <Tabs
+        tabs={[
+          { id: 'summary', label: 'Summary', href: tabHrefs.summary },
+          { id: 'projects', label: 'Projects', href: tabHrefs.projects },
+          { id: 'tasks', label: 'Tasks', href: tabHrefs.tasks },
+          { id: 'activity', label: 'Activity', href: tabHrefs.activity },
+        ]}
+        activeId={tab}
+      />
 
-      <div className="grid items-start gap-4 xl:grid-cols-2">
-        <ContactsCard clientId={client.id} contacts={client.contacts} onResult={setActionError} />
+      {/* The Summary stays in the page, hidden, while another tab is looked
+          at: what was typed and not yet saved is still there on return. */}
+      <div hidden={tab !== 'summary'} className="grid items-start gap-4 xl:grid-cols-2">
+        <div className="flex flex-col gap-4">
+          <Card title="At a glance">
+            <div className="grid grid-cols-2 gap-3">
+              <CountLink
+                href={tabHrefs.projects}
+                label="Open projects"
+                count={counts.openProjects}
+              />
+              <CountLink href={tabHrefs.tasks} label="Open tasks" count={counts.openTasks} />
+            </div>
+          </Card>
+          <ContactsCard
+            clientId={client.id}
+            contacts={client.contacts}
+            onResult={setActionError}
+          />
+        </div>
 
         <form
           id={formId}
@@ -199,6 +245,8 @@ export function ClientDetailView({ client, owners, canDelete, href }: ClientDeta
           </Card>
         </form>
       </div>
+
+      {tab === 'summary' ? null : children}
 
       <ContactDialog open={addingContact} onOpenChange={setAddingContact} clientId={client.id} />
     </>

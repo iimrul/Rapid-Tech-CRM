@@ -1,6 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PEOPLE } from './fixtures';
-import { cutOffActions, reseed, shown, signIn } from './helpers';
+import {
+  cutOffActions,
+  reseed,
+  seedClient,
+  seedProject,
+  seedTask,
+  shown,
+  signIn,
+  tab,
+} from './helpers';
 
 test.beforeEach(reseed);
 
@@ -482,6 +491,122 @@ test('changing only the owner on a client’s page is saved', async ({ page }) =
 
   await page.reload();
   await expect(page.getByLabel('Owner').locator('option:checked')).toHaveText(PEOPLE.member.name);
+});
+
+test('a client’s page shows its projects, its tasks and what happened', async ({ page }) => {
+  const acme = await seedClient('Acme Trading');
+  const project = await seedProject({ name: 'Website redesign', clientId: acme });
+  await seedTask({ title: 'Draft the sitemap', projectId: project });
+  await seedTask({ title: 'Renewal call', clientId: acme });
+  await signIn(page, 'member');
+  await page.goto(`/clients/${acme}`);
+  await expect(page.getByRole('link', { name: 'Open projects 1' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open tasks 2' })).toBeVisible();
+
+  await tab(page, 'Projects').click();
+  await expect(page).toHaveURL(/tab=projects$/);
+  await expect(page.getByRole('link', { name: 'Website redesign', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'New project' })).toHaveAttribute(
+    'href',
+    `/projects/new?client=${acme}`,
+  );
+
+  await tab(page, 'Tasks').click();
+  // Through its project.
+  await expect(page.getByRole('link', { name: /Draft the sitemap/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'New task' })).toHaveAttribute(
+    'href',
+    `/tasks/new?client=${acme}`,
+  );
+  await page.getByRole('button', { name: 'Mark done: Renewal call' }).click();
+  await expect(page.getByRole('button', { name: 'Reopen: Renewal call' })).toBeVisible();
+
+  await tab(page, 'Activity').click();
+  const timeline = page.getByRole('list', { name: 'Activity' });
+  for (const line of [
+    'completed task Renewal call',
+    'added task Draft the sitemap',
+    'created project Website redesign',
+    'added client Acme Trading',
+  ]) {
+    await expect(timeline.getByText(line)).toBeVisible();
+  }
+  await tab(page, 'Summary').click();
+  await expect(page.getByRole('link', { name: 'Open tasks 1' })).toBeVisible();
+});
+
+test('the count links on a client’s Summary open their tabs', async ({ page }) => {
+  const acme = await seedClient('Acme Trading');
+  await seedProject({ name: 'Website redesign', clientId: acme });
+  await signIn(page, 'member');
+  await page.goto(`/clients/${acme}`);
+  await page.getByRole('link', { name: 'Open projects 1' }).click();
+  await expect(page).toHaveURL(/tab=projects$/);
+  await expect(page.getByRole('link', { name: 'Website redesign', exact: true })).toBeVisible();
+  // A tab that does not exist shows Summary.
+  await page.goto(`/clients/${acme}?tab=invoices`);
+  await expect(page.getByRole('link', { name: 'Open tasks 0' })).toBeVisible();
+});
+
+test('what was typed on a client’s Summary survives a look at another tab', async ({ page }) => {
+  const acme = await seedClient('Acme Trading');
+  await signIn(page, 'member');
+  await page.goto('/clients');
+  await page.getByRole('link', { name: /Acme Trading/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/clients/${acme}$`));
+  await shown(page.getByLabel('Industry')).fill('Retail');
+  await tab(page, 'Activity').click();
+  await expect(page.getByRole('list', { name: 'Activity' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add contact' })).toBeVisible();
+  await tab(page, 'Summary').click();
+  await expect(shown(page.getByLabel('Industry'))).toHaveValue('Retail');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+});
+
+test('New project from a client’s page starts with that client chosen', async ({ page }) => {
+  const acme = await seedClient('Acme Trading');
+  await seedClient('Beta Labs');
+  await signIn(page, 'member');
+  await page.goto(`/clients/${acme}?tab=projects`);
+  await page.getByRole('link', { name: 'New project' }).click();
+  await expect(
+    page.getByRole('combobox', { name: 'Client', exact: true }).locator('option:checked'),
+  ).toHaveText('Acme Trading');
+});
+
+test('a client with a project cannot be deleted, and the page says why', async ({ page }) => {
+  const acme = await seedClient('Acme Trading');
+  await seedProject({ name: 'Website redesign', clientId: acme });
+  await signIn(page, 'admin');
+  await page.goto('/clients');
+  await page.getByRole('link', { name: /Acme Trading/ }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(
+    page.getByText(
+      'The client, its contacts and the tasks linked to it will be removed. This cannot be undone.',
+    ),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Delete client' }).click();
+  await expect(
+    shown(
+      page.getByText(
+        'This client has projects, so it cannot be deleted. Set it to Inactive instead.',
+      ),
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Acme Trading' })).toBeVisible();
+  await page.getByRole('button', { name: 'Set inactive' }).click();
+  await expect(page.getByRole('button', { name: 'Set active' })).toBeVisible();
+});
+
+test('an inactive client offers no New project', async ({ page }) => {
+  const dormant = await seedClient('Dormant Co', { status: 'inactive' });
+  await signIn(page, 'member');
+  await page.goto(`/clients/${dormant}?tab=projects`);
+  await expect(page.getByText('Set this client to Active to add a project.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'New project' })).toHaveCount(0);
 });
 
 test('on a phone the list and the detail are separate screens', async ({ page }, info) => {

@@ -27,11 +27,30 @@ export function readFilter(params: AddressParams): ClientFilter {
   };
 }
 
-/** `path` with the filter added, leaving out whatever is at its default. */
-export function withFilter(path: string, filter: ClientFilter): string {
+/** The tabs of a client's page. The tab is in the address too (?tab=…). */
+export const CLIENT_TABS = ['summary', 'projects', 'tasks', 'activity'] as const;
+
+export type ClientTab = (typeof CLIENT_TABS)[number];
+
+/** Reads the tab from a page's address. Anything unexpected shows Summary. */
+export function readTab(params: AddressParams): ClientTab {
+  const tab = first(params.tab);
+  return (CLIENT_TABS as readonly string[]).includes(tab) ? (tab as ClientTab) : 'summary';
+}
+
+/**
+ * `path` with the filter added, leaving out whatever is at its default, and
+ * then anything `extra` (a client page's tab).
+ */
+export function withFilter(
+  path: string,
+  filter: ClientFilter,
+  extra: Record<string, string> = {},
+): string {
   const params = new URLSearchParams();
   if (filter.q !== '') params.set('q', filter.q);
   if (filter.status !== 'active') params.set('status', filter.status);
+  for (const [name, value] of Object.entries(extra)) params.set(name, value);
   const query = params.toString();
   return query === '' ? path : `${path}?${query}`;
 }

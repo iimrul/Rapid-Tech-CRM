@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { readFilter, withFilter } from '@/app/(app)/clients/filter';
+import { readFilter, readTab, withFilter } from '@/app/(app)/clients/filter';
 
 it('reads the search and status from the address, falling back to active clients', () => {
   expect(readFilter({})).toEqual({ q: '', status: 'active' });
@@ -29,6 +29,24 @@ it('builds addresses that keep the filter and leave out the defaults', () => {
     '/clients/new?q=a%26b+c&status=all',
   );
   expect(withFilter('/clients', { q: '100%', status: 'active' })).toBe('/clients?q=100%25');
+});
+
+it('adds the tab to an address after the filter', () => {
+  expect(withFilter('/clients/abc', { q: '', status: 'active' }, { tab: 'projects' })).toBe(
+    '/clients/abc?tab=projects',
+  );
+  expect(withFilter('/clients/abc', { q: 'acme', status: 'all' }, { tab: 'activity' })).toBe(
+    '/clients/abc?q=acme&status=all&tab=activity',
+  );
+});
+
+it('reads the tab from the address, falling back to Summary', () => {
+  expect(readTab({})).toBe('summary');
+  expect(readTab({ tab: 'projects' })).toBe('projects');
+  expect(readTab({ tab: 'tasks' })).toBe('tasks');
+  expect(readTab({ tab: ['activity', 'tasks'] })).toBe('activity');
+  expect(readTab({ tab: 'invoices' })).toBe('summary');
+  expect(readTab({ tab: 'Projects' })).toBe('summary');
 });
 
 it('what it builds reads back the same', () => {
