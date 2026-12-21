@@ -16,7 +16,8 @@ import {
   type ClientStatus,
 } from '@/server/clients/service';
 import { deactivatePerson } from '@/server/people/service';
-import { ForbiddenError, NotFoundError } from '@/server/result';
+import { createProject, deleteProject } from '@/server/projects/service';
+import { ForbiddenError, NotFoundError, RuleError } from '@/server/result';
 import { resetDb, twoConnectionsOpen } from '../helpers/db';
 import { asViewer } from '../helpers/people';
 
@@ -322,4 +323,39 @@ it('an owner must be a real, active person when chosen', async () => {
     'Choose an active team member as owner.',
   );
   expect((await getClient(admin, id)).ownerId).toBe(admin.id);
+});
+
+it('a client with projects cannot be deleted, only set inactive', async () => {
+  const { id } = await createClient(member, acme);
+  const { id: projectId } = await createProject(member, {
+    name: 'Site',
+    clientId: id,
+    serviceType: 'web_software',
+  });
+  await expect(deleteClient(admin, id)).rejects.toThrow(
+    'This client has projects, so it cannot be deleted. Set it to Inactive instead.',
+  );
+  await expect(deleteClient(admin, id)).rejects.toThrow(RuleError);
+  await expect(setClientStatus(admin, id, 'inactive')).resolves.toBeUndefined();
+  await deleteProject(admin, projectId);
+  await expect(deleteClient(admin, id)).resolves.toBeUndefined();
+});
+
+it('a delete and a new project at the same moment never leave a project without its client', async () => {
+  for (const name of ['One', 'Two', 'Three']) {
+    const { id } = await createClient(member, { name });
+    await twoConnectionsOpen();
+    const results = await Promise.allSettled([
+      deleteClient(admin, id),
+      createProject(member, { name: 'Site', clientId: id, serviceType: 'web_software' }),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(
+      (results.find((r) => r.status === 'rejected') as PromiseRejectedResult).reason,
+    ).toBeInstanceOf(RuleError);
+    const orphans = await pool.query(
+      'select count(*)::int as n from projects p left join clients c on c.id = p.client_id where c.id is null',
+    );
+    expect(orphans.rows[0].n).toBe(0);
+  }
 });

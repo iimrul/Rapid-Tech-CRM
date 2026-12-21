@@ -1,11 +1,11 @@
 import { and, desc, eq, exists, ilike, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db';
-import { clients, contacts, user } from '@/db/schema';
+import { clients, contacts, projects, user } from '@/db/schema';
 import { nameOfPerson, recordActivity } from '@/server/activity/record';
 import { assertAdmin } from '@/server/auth/permissions';
 import type { Viewer } from '@/server/auth/viewer';
-import { NotFoundError } from '@/server/result';
+import { NotFoundError, RuleError } from '@/server/result';
 import {
   asId,
   asPlainText,
@@ -68,6 +68,8 @@ export type ClientDetail = {
 };
 
 const OWNER_MUST_BE_ACTIVE = 'Choose an active team member as owner.';
+const CLIENT_HAS_PROJECTS =
+  'This client has projects, so it cannot be deleted. Set it to Inactive instead.';
 
 // Exactly the fields of Contact.
 const contactColumns = {
@@ -260,16 +262,30 @@ export async function setClientStatus(
   if (updated.length === 0) throw new NotFoundError();
 }
 
-/** Removes the client and its contacts for good. Admins only. */
+/**
+ * Removes the client for good, with its contacts, the tasks linked straight
+ * to it and its timeline lines. Admins only, and never a client that has
+ * projects: that one is set to Inactive instead.
+ */
 export async function deleteClient(viewer: Viewer, id: string): Promise<void> {
+  assertSignedIn(viewer);
   assertAdmin(viewer);
   const clientId = asId(id);
 
-  const removed = await db
-    .delete(clients)
-    .where(eq(clients.id, clientId))
-    .returning({ id: clients.id });
-  if (removed.length === 0) throw new NotFoundError();
+  await db.transaction(async (tx) => {
+    // Holding the row makes a project that is being added at this very moment
+    // either finish first (and be found below) or wait and find no client.
+    await lockClient(tx, clientId);
+
+    const [project] = await tx
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.clientId, clientId))
+      .limit(1);
+    if (project) throw new RuleError(CLIENT_HAS_PROJECTS);
+
+    await tx.delete(clients).where(eq(clients.id, clientId));
+  });
 }
 
 /** Adds a contact. A client's first contact becomes its main contact. */
