@@ -8,16 +8,15 @@ import {
   requiredText,
   tooLong,
 } from '@/server/text-rules';
+import { BAD_LOGO, MAX_LOGO_BYTES } from './limits';
+
+export { BAD_LOGO, MAX_LOGO_BYTES };
 
 export const BAD_RATE = 'Enter a tax percentage from 0 to 100, like 5 or 7.5.';
 const BAD_NUMBER = 'Enter a whole number of 1 or more.';
 const NUMBER_TOO_BIG = 'Enter a number no larger than 999999.';
 const BAD_CODE = 'Enter a 3-letter currency code, like USD.';
 const BAD_ZONE = 'Choose a time zone from the list.';
-export const BAD_LOGO = 'Choose a PNG or JPEG image of 500 KB or less.';
-
-/** The largest logo kept: small enough for the PDF and for one form to carry. */
-export const MAX_LOGO_BYTES = 500 * 1024;
 
 /** A percentage as typed; empty means none (0 %). */
 export const percentText = () =>

@@ -85,6 +85,22 @@ test('a file that is not a PNG or JPEG is refused as a logo', async ({ page }) =
   await expect(logo.getByText('No logo yet.')).toBeVisible();
 });
 
+test('a logo over 500 KB is refused for its size, even one too big to send', async ({ page }) => {
+  await signIn(page, 'admin');
+  await page.goto('/settings');
+  const logo = page.getByRole('region', { name: 'Logo' });
+  // A PNG's first bytes and 1.5 MB more: more than the CRM takes in one go.
+  const start = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  await logo.getByLabel('Logo file').setInputFiles({
+    name: 'big.png',
+    mimeType: 'image/png',
+    buffer: Buffer.concat([start, Buffer.alloc(1_572_864)]),
+  });
+  await logo.getByRole('button', { name: 'Upload logo' }).click();
+  await expect(logo.getByText('Choose a PNG or JPEG image of 500 KB or less.')).toBeVisible();
+  await expect(logo.getByText('No logo yet.')).toBeVisible();
+});
+
 test('a member has no Settings and gets not-found at its addresses', async ({ page }) => {
   await signIn(page, 'member');
   await expect(page.getByRole('link', { name: 'Settings', exact: true })).toHaveCount(0);

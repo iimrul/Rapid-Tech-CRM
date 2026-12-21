@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { PillButton } from '@/components/ui/pill-button';
 import { useSendForm } from '@/components/ui/use-send-form';
 import { removeLogoAction, setLogoAction } from '@/server/settings/actions';
+import { BAD_LOGO, MAX_LOGO_BYTES } from '@/server/settings/limits';
 
 /** The business logo: shown, replaced or removed. It goes on every invoice. */
 export function LogoCard({ hasLogo }: { hasLogo: boolean }) {
@@ -16,7 +17,14 @@ export function LogoCard({ hasLogo }: { hasLogo: boolean }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [removing, startRemoving] = useTransition();
   const upload = useSendForm(
-    (form) => answerOf(() => setLogoAction(form)),
+    async (form) => {
+      // Said here, before sending: a large file would not even reach the CRM.
+      const file = form.get('logo');
+      if (file instanceof File && file.size > MAX_LOGO_BYTES) {
+        return { ok: false, error: BAD_LOGO, fieldErrors: { logo: BAD_LOGO } };
+      }
+      return answerOf(() => setLogoAction(form));
+    },
     () => {
       setProblem(null);
       setVersion((before) => before + 1);
