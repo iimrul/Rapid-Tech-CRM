@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { addDays } from '@/lib/dates';
+import { createInvoice, markInvoiceSent, recordPayment } from '@/server/invoices/service';
 import { getLead } from '@/server/leads/service';
 import { getProject } from '@/server/projects/service';
 import {
@@ -16,12 +17,31 @@ import {
 
 test.beforeEach(reseed);
 
-// A number that would not turn up by chance, written every way an amount can be.
-const TRACE = /8[,.]?642[,.]?097|864209753/;
+// A number that would not turn up by chance, written every way an amount can
+// be, and an invoice's number.
+const TRACE = /8[,.]?642[,.]?097|864209753|INV-\d/;
+
+/** INV-0001 for the client and project: 8,642,097.53, with 8,642,097.53 of it paid. */
+async function seedPaidInvoice(clientId: string, projectId: string): Promise<string> {
+  const admin = await viewerOf('admin');
+  const today = e2eToday();
+  const { id } = await createInvoice(admin, {
+    clientId,
+    projectId,
+    issueDate: today,
+    dueDate: addDays(today, 14),
+    lines: [{ description: 'Website build', quantity: '1', unitPrice: '8,642,097.53' }],
+  });
+  await markInvoiceSent(admin, id);
+  await recordPayment(admin, id, { date: today, amount: '8,642,097.53', method: 'cash' });
+  return id;
+}
 
 test('no page and no data sent to a member contains a budget or an estimated value', async ({
   page,
 }) => {
+  // It walks some forty addresses: more than the usual time for one test.
+  test.slow();
   const acme = await seedClient('Acme Trading');
   const project = await seedProject(
     {
@@ -44,6 +64,8 @@ test('no page and no data sent to a member contains a budget or an estimated val
     'admin',
   );
   const followUp = await seedTask({ title: 'Send the proposal', leadId: lead });
+  // Billed and paid for the same amount: for admins only.
+  const invoice = await seedPaidInvoice(acme, project);
 
   // Everything the browser is sent: pages, and the data Next.js sends when
   // moving around inside the app or answering an action. Hidden by styling
@@ -64,6 +86,7 @@ test('no page and no data sent to a member contains a budget or an estimated val
     `/projects/${project}`,
     `/projects/${project}?tab=tasks`,
     `/projects/${project}?tab=activity`,
+    `/projects/${project}?tab=invoices`,
     '/projects/new',
     '/tasks',
     `/tasks/${task}`,
@@ -79,7 +102,9 @@ test('no page and no data sent to a member contains a budget or an estimated val
     `/clients/${acme}?tab=projects`,
     `/clients/${acme}?tab=tasks`,
     `/clients/${acme}?tab=activity`,
+    `/clients/${acme}?tab=invoices`,
     '/search?q=website',
+    '/search?q=INV',
     '/search?q=bright',
     // The first digits of the amount. (The page shows the search term back,
     // so the term itself must not be the whole number looked for below.)
@@ -90,6 +115,22 @@ test('no page and no data sent to a member contains a budget or an estimated val
     await expect(page.getByText(/budget/i), address).toHaveCount(0);
     await expect(page.getByText(/estimated/i), address).toHaveCount(0);
     expect(await page.content(), address).not.toMatch(TRACE);
+  }
+
+  // Every address of money is not found for a member, as if it did not exist.
+  for (const address of [
+    '/invoices',
+    '/invoices?status=unpaid',
+    '/invoices/new',
+    `/invoices/${invoice}`,
+    '/settings',
+  ]) {
+    await page.goto(address);
+    await expect(page.getByText("This page doesn't exist"), address).toBeVisible();
+    expect(await page.content(), address).not.toMatch(TRACE);
+  }
+  for (const address of [`/invoices/${invoice}/pdf`, '/settings/logo']) {
+    expect((await page.request.get(address)).status(), address).toBe(404);
   }
 
   // Moving around inside the app fetches data instead of pages; an action answers with data too.
@@ -125,18 +166,24 @@ test('no page and no data sent to a member contains a budget or an estimated val
   expect((await getLead(await viewerOf('admin'), lead)).estimatedValue).toBe(864209753);
 });
 
-test('the same pages do show the budget to an admin', async ({ page }) => {
+test('the same pages do show the budget and the invoice to an admin', async ({ page }) => {
+  const acme = await seedClient('Acme Trading');
   const project = await seedProject(
-    {
-      name: 'Website redesign',
-      clientId: await seedClient('Acme Trading'),
-      budget: '8,642,097.53',
-    },
+    { name: 'Website redesign', clientId: acme, budget: '8,642,097.53' },
     'admin',
   );
+  await seedPaidInvoice(acme, project);
   await signIn(page, 'admin');
   await page.goto(`/projects/${project}`);
   await expect(page.getByRole('textbox', { name: 'Budget', exact: true })).toHaveValue(
     '8,642,097.53',
   );
+  await page.goto(`/clients/${acme}`);
+  await expect(
+    shown(page.getByRole('region', { name: 'Money' })).getByRole('link', {
+      name: 'Invoiced 8,642,097.53',
+    }),
+  ).toBeVisible();
+  await page.goto('/search?q=INV');
+  await expect(page.getByRole('region', { name: 'Invoices' })).toContainText('INV-0001');
 });
