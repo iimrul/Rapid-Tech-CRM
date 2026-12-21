@@ -1,7 +1,12 @@
 import { z } from 'zod';
-import { moneyToMinor } from '@/lib/money';
 import { LAST_STAGE, PROJECT_STATUSES, SERVICE_TYPES } from '@/lib/project-stages';
-import { optionalDate, optionalPersonId, optionalText, requiredText } from '@/server/text-rules';
+import {
+  optionalDate,
+  optionalMoney,
+  optionalPersonId,
+  optionalText,
+  requiredText,
+} from '@/server/text-rules';
 
 // What may be typed in about a project. The messages are shown under the
 // fields as they are. (How text, empty fields and fields left out are treated
@@ -9,24 +14,6 @@ import { optionalDate, optionalPersonId, optionalText, requiredText } from '@/se
 // so an edit never writes a default over a stored value.
 
 const CHOOSE_KIND = 'Choose the kind of work.';
-const BAD_AMOUNT = 'Enter an amount, like 1500 or 1,500.50.';
-
-// The budget as it was typed. Empty clears it; anything that is not a plain
-// amount is refused, never rounded.
-const budget = z
-  .string()
-  .trim()
-  .transform((typed, context) => {
-    if (typed === '') return null;
-    const minor = moneyToMinor(typed);
-    if (minor === null) {
-      context.addIssue({ code: 'custom', message: BAD_AMOUNT });
-      return z.NEVER;
-    }
-    return minor;
-  })
-  .optional();
-
 export const serviceTypeSchema = z.enum(SERVICE_TYPES, { error: CHOOSE_KIND });
 
 export const projectSchema = z.object({
@@ -39,7 +26,7 @@ export const projectSchema = z.object({
   // An empty choice means "no owner".
   ownerId: optionalPersonId(),
   description: optionalText(5000),
-  budget,
+  budget: optionalMoney(),
 });
 
 /** A stage is its position among the five of the project's kind of work. */
