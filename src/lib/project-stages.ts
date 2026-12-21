@@ -33,6 +33,14 @@ export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
   cancelled: 'Cancelled',
 };
 
+/** The colour a status is shown in (one of the Badge's tones). */
+export const PROJECT_STATUS_TONES: Record<ProjectStatus, 'neutral' | 'lime' | 'teal' | 'danger'> = {
+  active: 'teal',
+  on_hold: 'neutral',
+  completed: 'lime',
+  cancelled: 'danger',
+};
+
 /**
  * The status a project has after being moved to a stage: reaching the last
  * stage completes it, and moving a completed project back makes it active

@@ -7,6 +7,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { TextField } from '@/components/ui/fields';
 import { Menu } from '@/components/ui/menu';
 import { PillButton } from '@/components/ui/pill-button';
+import { StageBar } from '@/components/ui/stage-bar';
 
 // The interactive samples of the showcase. They live in a client file because
 // they pass functions to the components.
@@ -45,6 +46,18 @@ export function DialogDemo() {
         </div>
       </form>
     </Dialog>
+  );
+}
+
+export function StageBarDemo() {
+  const [stage, setStage] = useState(1);
+  return (
+    <StageBar
+      label="Clickable sample"
+      stages={['Planning', 'Design', 'Development', 'Testing', 'Launched']}
+      current={stage}
+      onSelect={setStage}
+    />
   );
 }
 

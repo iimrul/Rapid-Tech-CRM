@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { DropdownMenu } from 'radix-ui';
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 export type MenuItemSpec = {
@@ -25,8 +25,14 @@ const itemClass =
   'flex cursor-pointer items-center rounded-xl px-3 py-2 text-sm outline-none select-none data-[highlighted]:bg-panel';
 
 export function Menu({ trigger, items, align = 'end' }: MenuProps) {
+  const [open, setOpen] = useState(false);
+  // A page that was visited stays in the document, hidden, and keeps its
+  // state. A menu left open would be open again on coming back, covering the
+  // page, so it is closed when its page is put away.
+  useLayoutEffect(() => () => setOpen(false), []);
+
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root open={open} onOpenChange={setOpen}>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content

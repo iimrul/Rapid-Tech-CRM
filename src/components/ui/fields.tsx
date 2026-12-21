@@ -15,6 +15,8 @@ type FieldBase = {
   name: string;
   /** Shown under the field, in red, and announced to screen readers. */
   error?: string;
+  /** A line of help under the field. It is read out with the field, but is not part of its name. */
+  hint?: string;
   required?: boolean;
   className?: string;
 };
@@ -32,6 +34,7 @@ function FieldShell({
   label,
   required,
   error,
+  hint,
   className,
   children,
 }: {
@@ -39,6 +42,7 @@ function FieldShell({
   label: string;
   required?: boolean;
   error?: string;
+  hint?: string;
   className?: string;
   children: ReactNode;
 }) {
@@ -48,6 +52,11 @@ function FieldShell({
         {label}
       </label>
       {children}
+      {hint ? (
+        <p id={`${id}-hint`} className="text-xs text-ink-soft">
+          {hint}
+        </p>
+      ) : null}
       {error ? (
         <p id={`${id}-error`} role="alert" className="text-xs text-danger">
           {error}
@@ -57,26 +66,42 @@ function FieldShell({
   );
 }
 
-function describe(id: string, error?: string) {
+function describe(id: string, error?: string, hint?: string) {
+  const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean);
   return {
     'aria-invalid': error ? (true as const) : undefined,
-    'aria-describedby': error ? `${id}-error` : undefined,
+    'aria-describedby': describedBy.length > 0 ? describedBy.join(' ') : undefined,
   };
 }
 
 type TextFieldProps = FieldBase &
   Omit<InputHTMLAttributes<HTMLInputElement>, 'name' | 'className' | 'required' | 'id'>;
 
-export function TextField({ label, name, error, required, className, ...input }: TextFieldProps) {
+export function TextField({
+  label,
+  name,
+  error,
+  hint,
+  required,
+  className,
+  ...input
+}: TextFieldProps) {
   const id = useId();
   return (
-    <FieldShell id={id} label={label} required={required} error={error} className={className}>
+    <FieldShell
+      id={id}
+      label={label}
+      required={required}
+      error={error}
+      hint={hint}
+      className={className}
+    >
       <input
         id={id}
         name={name}
         required={required}
         className={controlClass}
-        {...describe(id, error)}
+        {...describe(id, error, hint)}
         {...input}
       />
     </FieldShell>
@@ -90,6 +115,7 @@ export function TextAreaField({
   label,
   name,
   error,
+  hint,
   required,
   className,
   rows = 3,
@@ -97,14 +123,21 @@ export function TextAreaField({
 }: TextAreaFieldProps) {
   const id = useId();
   return (
-    <FieldShell id={id} label={label} required={required} error={error} className={className}>
+    <FieldShell
+      id={id}
+      label={label}
+      required={required}
+      error={error}
+      hint={hint}
+      className={className}
+    >
       <textarea
         id={id}
         name={name}
         required={required}
         rows={rows}
         className={cn(controlClass, 'resize-y')}
-        {...describe(id, error)}
+        {...describe(id, error, hint)}
         {...textarea}
       />
     </FieldShell>
@@ -120,6 +153,7 @@ export function SelectField({
   label,
   name,
   error,
+  hint,
   required,
   className,
   options,
@@ -127,13 +161,20 @@ export function SelectField({
 }: SelectFieldProps) {
   const id = useId();
   return (
-    <FieldShell id={id} label={label} required={required} error={error} className={className}>
+    <FieldShell
+      id={id}
+      label={label}
+      required={required}
+      error={error}
+      hint={hint}
+      className={className}
+    >
       <select
         id={id}
         name={name}
         required={required}
         className={controlClass}
-        {...describe(id, error)}
+        {...describe(id, error, hint)}
         {...select}
       >
         {options.map((option) => (

@@ -1,4 +1,4 @@
-import { Handshake, House, UsersRound, type LucideIcon } from 'lucide-react';
+import { FolderKanban, Handshake, House, UsersRound, type LucideIcon } from 'lucide-react';
 import type { Viewer } from '@/server/auth/viewer';
 
 // What the side menu and the "+ New" button offer. Later phases add their
@@ -21,6 +21,11 @@ const SECTIONS: (MenuSection & { adminOnly?: boolean })[] = [
     items: [{ id: 'clients', label: 'Clients', href: '/clients', icon: Handshake }],
   },
   {
+    id: 'work',
+    label: 'Work',
+    items: [{ id: 'projects', label: 'Projects', href: '/projects', icon: FolderKanban }],
+  },
+  {
     id: 'admin',
     label: 'Admin',
     adminOnly: true,
@@ -30,6 +35,7 @@ const SECTIONS: (MenuSection & { adminOnly?: boolean })[] = [
 
 const NEW_ITEMS: (NewItem & { adminOnly?: boolean })[] = [
   { label: 'Client', href: '/clients/new' },
+  { label: 'Project', href: '/projects/new' },
 ];
 
 export function menuFor(viewer: Viewer): MenuSection[] {

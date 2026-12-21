@@ -1,12 +1,8 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { PEOPLE } from './fixtures';
-import { cutOffActions, reseed, signIn } from './helpers';
+import { cutOffActions, reseed, shown, signIn } from './helpers';
 
 test.beforeEach(reseed);
-
-// Pages visited earlier stay in the document, hidden, so that going back to
-// them is instant. Text and label locators would find those copies too.
-const shown = (locator: Locator) => locator.filter({ visible: true });
 
 const CLIENT_ADDRESS = /\/clients\/[0-9a-f-]{36}$/;
 

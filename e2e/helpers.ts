@@ -1,8 +1,15 @@
-import type { Page, Route } from '@playwright/test';
+import type { Locator, Page, Route } from '@playwright/test';
 import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { user } from '@/db/schema';
+import type { ServiceType } from '@/lib/project-stages';
+import type { TaskPriority } from '@/lib/task-labels';
+import type { Viewer } from '@/server/auth/viewer';
+import { createClient, setClientStatus, type ClientStatus } from '@/server/clients/service';
 import { createAccount } from '@/server/people/accounts';
+import { createProject } from '@/server/projects/service';
+import { createTask } from '@/server/tasks/service';
+import { businessToday } from '@/server/today';
 import { resetDb } from '../tests/helpers/db';
 import { PEOPLE, type PersonKey } from './fixtures';
 
@@ -22,6 +29,111 @@ export async function signIn(page: Page, who: PersonKey): Promise<void> {
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'));
 }
+
+/**
+ * Pages visited earlier stay in the document, hidden, so that going back to
+ * them is instant. Text and label locators would find those copies too; this
+ * keeps only what is on screen.
+ */
+export const shown = (locator: Locator): Locator => locator.filter({ visible: true });
+
+/** A tab of the open record: a link in the navigation named "Sections". */
+export const tab = (page: Page, name: string): Locator =>
+  page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name, exact: true });
+
+/** What a screen says when the server gave no answer. */
+export const NOT_REACHED = /Could not reach the server/;
+
+/** One of the test people, as the services see someone who is signed in. */
+export async function viewerOf(who: PersonKey): Promise<Viewer> {
+  const [person] = await db
+    .select({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      mustChangePassword: user.mustChangePassword,
+    })
+    .from(user)
+    .where(eq(user.email, PEOPLE[who].email));
+  if (!person) throw new Error(`The test person "${who}" is not in the database.`);
+  return { ...person, role: person.role === 'admin' ? 'admin' : 'member' };
+}
+
+/**
+ * Adds a client through the service, as the member, and gives back its id.
+ * `contactName` adds a first contact of that name.
+ */
+export async function seedClient(
+  name: string,
+  more: { status?: ClientStatus; ownerId?: string; contactName?: string } = {},
+): Promise<string> {
+  const member = await viewerOf('member');
+  const { id } = await createClient(member, {
+    name,
+    ownerId: more.ownerId,
+    ...(more.contactName === undefined ? {} : { firstContact: { name: more.contactName } }),
+  });
+  if (more.status === 'inactive') await setClientStatus(member, id, 'inactive');
+  return id;
+}
+
+/**
+ * Adds a project through the service (websites & software unless told
+ * otherwise), as the member unless `as` says otherwise: a budget needs the
+ * admin.
+ */
+export async function seedProject(
+  input: {
+    name: string;
+    clientId: string;
+    serviceType?: ServiceType;
+    dueDate?: string;
+    ownerId?: string;
+    budget?: string;
+  },
+  as: PersonKey = 'member',
+): Promise<string> {
+  const { id } = await createProject(await viewerOf(as), {
+    name: input.name,
+    clientId: input.clientId,
+    serviceType: input.serviceType ?? 'web_software',
+    dueDate: input.dueDate,
+    ownerId: input.ownerId,
+    ...(input.budget === undefined ? {} : { budget: input.budget }),
+  });
+  return id;
+}
+
+/**
+ * Adds a task through the service, as the member unless `as` says otherwise,
+ * and for the member unless `assignee` says otherwise. Gives back its id.
+ */
+export async function seedTask(
+  input: {
+    title: string;
+    assignee?: PersonKey;
+    dueDate?: string;
+    priority?: TaskPriority;
+    projectId?: string;
+    clientId?: string;
+  },
+  as: PersonKey = 'member',
+): Promise<string> {
+  const assignee = await viewerOf(input.assignee ?? 'member');
+  const { id } = await createTask(await viewerOf(as), {
+    title: input.title,
+    assigneeId: assignee.id,
+    dueDate: input.dueDate,
+    priority: input.priority,
+    projectId: input.projectId,
+    clientId: input.clientId,
+  });
+  return id;
+}
+
+/** Today as the app under test sees it (the browser tests run on UTC). */
+export const e2eToday = (): string => businessToday();
 
 /**
  * Switches an account off straight in the database and leaves its sessions

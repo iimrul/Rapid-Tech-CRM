@@ -12,11 +12,20 @@ const admin: Viewer = {
 const member: Viewer = { ...admin, id: 'm', role: 'member' };
 
 it('admins get the Admin section', () => {
-  expect(menuFor(admin).map((s) => s.id)).toEqual(['main', 'customers', 'admin']);
+  expect(menuFor(admin).map((s) => s.id)).toEqual(['main', 'customers', 'work', 'admin']);
+});
+
+it('the Work section is there for everyone', () => {
+  expect(menuFor(member).map((s) => s.id)).toEqual(['main', 'customers', 'work']);
+  expect(menuFor(admin).map((s) => s.id)).toEqual(['main', 'customers', 'work', 'admin']);
+  expect(newItemsFor(member)).toEqual([
+    { label: 'Client', href: '/clients/new' },
+    { label: 'Project', href: '/projects/new' },
+  ]);
 });
 
 it('members never get a link to Team', () => {
-  expect(menuFor(member).map((s) => s.id)).toEqual(['main', 'customers']);
+  expect(menuFor(member).map((s) => s.id)).toEqual(['main', 'customers', 'work']);
   expect(
     menuFor(member)
       .flatMap((s) => s.items)
@@ -24,7 +33,7 @@ it('members never get a link to Team', () => {
   ).not.toContain('/team');
 });
 
-it('lists Home, Clients and Team for an admin', () => {
+it('lists Home, Clients, Projects and Team for an admin', () => {
   expect(
     menuFor(admin)
       .flatMap((s) => s.items)
@@ -32,12 +41,13 @@ it('lists Home, Clients and Team for an admin', () => {
   ).toEqual([
     ['Home', '/home'],
     ['Clients', '/clients'],
+    ['Projects', '/projects'],
     ['Team', '/team'],
   ]);
 });
 
 it('everyone can start a new client', () => {
-  expect(newItemsFor(member)).toEqual([{ label: 'Client', href: '/clients/new' }]);
+  expect(newItemsFor(member)[0]).toEqual({ label: 'Client', href: '/clients/new' });
 });
 
 it('a menu item is active on its own page and on pages beneath it', () => {

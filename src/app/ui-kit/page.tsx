@@ -22,8 +22,9 @@ import { IconButton } from '@/components/ui/icon-button';
 import { ListCard } from '@/components/ui/list-card';
 import { Panel } from '@/components/ui/panel';
 import { PillButton, PillLink } from '@/components/ui/pill-button';
+import { StageBar } from '@/components/ui/stage-bar';
 import { Tabs } from '@/components/ui/tabs';
-import { ConfirmDialogDemo, DialogDemo, MenuDemo } from './demos';
+import { ConfirmDialogDemo, DialogDemo, MenuDemo, StageBarDemo } from './demos';
 
 export const metadata = { title: 'UI kit' };
 
@@ -254,6 +255,18 @@ export default function UiKitPage() {
           </Panel>
         </Section>
       </div>
+
+      <Section name="StageBar">
+        <div className="flex flex-col gap-3">
+          <StageBarDemo />
+          {/* Without a handler the stages are plain text. */}
+          <StageBar
+            label="Read-only sample"
+            stages={['Requested', 'Assigned', 'In progress', 'Resolved', 'Closed']}
+            current={3}
+          />
+        </div>
+      </Section>
 
       <Section name="ListDetail">
         <div className="grid gap-6">

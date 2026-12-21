@@ -15,6 +15,7 @@ const COMPONENTS = [
   'ConfirmDialog',
   'EmptyState',
   'ListDetail',
+  'StageBar',
 ];
 
 test('the showcase renders every shared component', async ({ page }, testInfo) => {
