@@ -2,15 +2,16 @@
 
 A private CRM for Rapid Tech: one place for the team to keep clients, projects and tasks, and later leads and invoices. Each person signs in with their own account; there is no public sign-up.
 
-**What works so far (phases 1 and 2):**
+**What works so far (phases 1 to 3):**
 
 - Signing in, your profile, the Team screen (admins add people, set roles, reset passwords, deactivate), and Clients with their contacts.
 - Projects, each moving along the stages of its kind of work (websites & software, marketing & design, IT services & support): click a stage to move the project there.
 - Tasks: for one person, with a due date, linked to a project, a client or nothing. One click marks a task done.
 - My Work: your own tasks, grouped by when they are due.
-- Home: what is due today, the projects due soon, and what happened lately.
-- Search, in the bar at the top: clients, contacts, projects and tasks by name.
-- A timeline of what happened, on every client and project.
+- Leads: the people and companies who might become clients, from New to Won or Lost. A won lead becomes a client.
+- Home: what is due today, the open leads, the projects due soon, and what happened lately.
+- Search, in the bar at the top: leads, clients, contacts, projects and tasks by name.
+- A timeline of what happened, on every lead, client and project.
 
 > For now the app and its database can be opened **only from the PC they run on** — not from other devices on the same network, and not from the internet. Making it reachable by the team is the last phase; the list of what that needs is at the end of this page.
 
@@ -92,10 +93,29 @@ To start again later: open Docker Desktop, then `pnpm db:up` and `pnpm start`.
 - **Someone forgot their password:** an admin opens Team, then the person's menu, then **Reset password**.
 - **The only admin is locked out:** run `pnpm setup:admin --force` to add another admin.
 - **Someone leaves:** deactivate them on the Team screen. Accounts are never deleted, so their name stays on what they worked on.
-- **Money** is for admins only. Members never see it. Today that is a project's budget; invoices and payments come in a later phase. A budget has no currency sign yet (it shows as `1,500.00`); the sign arrives with the Settings screen.
+- **Money** is for admins only. Members never see it. Today that is a project's budget and a lead's estimated value; invoices and payments come in a later phase. A budget has no currency sign yet (it shows as `1,500.00`); the sign arrives with the Settings screen.
 - **A client that has projects cannot be deleted.** Set it to Inactive instead: it leaves the everyday lists and everything about it is kept.
 - **An inactive client gets no new projects** until it is set to Active again. Its existing projects stay and can still be worked on.
 - **A project's last stage finishes it:** reaching the last stage marks the project Completed, and moving it back a stage makes it Active again. On hold and Cancelled are chosen by hand from the project's Status menu.
+
+## Phase 3: Sales
+
+**Leads**, under Sales in the menu, are the people and companies who might become clients. A lead moves along five stages: New, Contacted, Proposal sent, then Won or Lost.
+
+- **Adding a lead:** **+ New**, then **Lead**. Only the contact's name is needed. The company, the kinds of work it is after, where it came from and its owner are optional; you are suggested as the owner.
+- **The list** shows the open leads, grouped by stage. **All leads** adds the won and lost ones. Search it by name or company, and filter it by owner or kind of work.
+- **Moving a lead:** click a stage on its stage bar, as on a project.
+- **Lost** asks why it was lost. Clicking Lost again on a lost lead changes the reason.
+- **Won** asks who the lead became:
+  - **a new client**, made from the lead's company and contact (you can change them first), or
+  - **an existing client**, which must be Active. The lead's contact is added to it unless you untick the box.
+
+  Either way the lead is linked to that client: the lead's page links to the client, and the client's Summary lists its leads.
+- **Reopening:** a won or lost lead can be moved back to an open stage. A won lead keeps its client. Marked Won again, it goes back to that same client without asking, and no second client is made.
+- **Follow-ups** are ordinary tasks linked to the lead: **New task** on the lead's page.
+- **The estimated value** of a lead is for admins only, like a project's budget. Members never see it on any page and cannot set it. It is not shown in any list, on Home or in search, for admins either.
+- **Home** counts the open leads at each stage and lists the leads added in the last 7 days.
+- **Deleting a lead** is for admins. It also removes the lead's tasks and its timeline; a client it was won into stays. Deleting a client keeps the leads won into it; each then says its client was deleted.
 
 ## Run the checks
 
