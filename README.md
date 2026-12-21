@@ -1,8 +1,16 @@
 # Rapid Tech CRM
 
-A private CRM for Rapid Tech: one place for the team to keep clients, and later projects, tasks, leads and invoices. Each person signs in with their own account; there is no public sign-up.
+A private CRM for Rapid Tech: one place for the team to keep clients, projects and tasks, and later leads and invoices. Each person signs in with their own account; there is no public sign-up.
 
-**What works so far (phase 1):** signing in, your profile, the Team screen (admins add people, set roles, reset passwords, deactivate), and Clients with their contacts.
+**What works so far (phases 1 and 2):**
+
+- Signing in, your profile, the Team screen (admins add people, set roles, reset passwords, deactivate), and Clients with their contacts.
+- Projects, each moving along the stages of its kind of work (websites & software, marketing & design, IT services & support): click a stage to move the project there.
+- Tasks: for one person, with a due date, linked to a project, a client or nothing. One click marks a task done.
+- My Work: your own tasks, grouped by when they are due.
+- Home: what is due today, the projects due soon, and what happened lately.
+- Search, in the bar at the top: clients, contacts, projects and tasks by name.
+- A timeline of what happened, on every client and project.
 
 > For now the app and its database can be opened **only from the PC they run on** — not from other devices on the same network, and not from the internet. Making it reachable by the team is the last phase; the list of what that needs is at the end of this page.
 
@@ -36,6 +44,8 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), [Nod
    ```
 
    Open `.env` and put the line it printed after `BETTER_AUTH_SECRET=`, replacing what is there. Keep `.env` to yourself; it is never saved to git.
+
+   The line `BUSINESS_TIME_ZONE=` in the same file decides which day counts as "today" (for due dates and what is overdue). Leave the line out to use this PC's own time zone.
 
 5. Prepare the database (first time, and again after every update of the app):
 
@@ -82,7 +92,10 @@ To start again later: open Docker Desktop, then `pnpm db:up` and `pnpm start`.
 - **Someone forgot their password:** an admin opens Team, then the person's menu, then **Reset password**.
 - **The only admin is locked out:** run `pnpm setup:admin --force` to add another admin.
 - **Someone leaves:** deactivate them on the Team screen. Accounts are never deleted, so their name stays on what they worked on.
-- **Money** (invoices and payments, in a later phase) is for admins only. Members never see it.
+- **Money** is for admins only. Members never see it. Today that is a project's budget; invoices and payments come in a later phase. A budget has no currency sign yet (it shows as `1,500.00`); the sign arrives with the Settings screen.
+- **A client that has projects cannot be deleted.** Set it to Inactive instead: it leaves the everyday lists and everything about it is kept.
+- **An inactive client gets no new projects** until it is set to Active again. Its existing projects stay and can still be worked on.
+- **A project's last stage finishes it:** reaching the last stage marks the project Completed, and moving it back a stage makes it Active again. On hold and Cancelled are chosen by hand from the project's Status menu.
 
 ## Run the checks
 
