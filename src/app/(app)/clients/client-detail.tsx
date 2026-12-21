@@ -205,6 +205,7 @@ export function ClientDetailView({
           { id: 'projects', label: 'Projects', href: tabHrefs.projects },
           { id: 'tasks', label: 'Tasks', href: tabHrefs.tasks },
           { id: 'activity', label: 'Activity', href: tabHrefs.activity },
+          { id: 'comments', label: 'Comments', href: tabHrefs.comments },
           ...(tabHrefs.invoices === undefined
             ? []
             : [{ id: 'invoices', label: 'Invoices', href: tabHrefs.invoices }]),

@@ -44,7 +44,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export type LeadTab = 'summary' | 'tasks' | 'activity';
+export type LeadTab = 'summary' | 'tasks' | 'activity' | 'comments';
 
 type LeadDetailViewProps = {
   /** As the service gave it: the estimated value is in it for an admin only. */
@@ -259,6 +259,7 @@ export function LeadDetailView({
           { id: 'summary', label: 'Summary', href: tabHrefs.summary },
           { id: 'tasks', label: 'Tasks', href: tabHrefs.tasks },
           { id: 'activity', label: 'Activity', href: tabHrefs.activity },
+          { id: 'comments', label: 'Comments', href: tabHrefs.comments },
         ]}
         activeId={tab}
       />

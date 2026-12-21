@@ -49,7 +49,17 @@ export function describeActivity(
       return `recorded a payment on ${detail.number ?? 'an invoice'}`;
     case 'payment_deleted':
       return `deleted a payment on ${detail.number ?? 'an invoice'}`;
+    case 'comment_added':
+      return `commented on ${commentedOn(detail)}`;
+    case 'file_added':
+      return `added file ${detail.file ?? ''} to ${commentedOn(detail)}`.replace('  ', ' ');
   }
+}
+
+/** What a comment or a file was added to, as it was called then: never the words themselves. */
+function commentedOn(detail: Record<string, string | null>): string {
+  if (detail.title) return `task ${detail.title}`;
+  return detail.name ?? 'a record';
 }
 
 /**

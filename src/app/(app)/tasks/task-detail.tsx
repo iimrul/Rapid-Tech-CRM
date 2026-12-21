@@ -49,10 +49,19 @@ type TaskDetailViewProps = {
   today: string;
   /** The list the task was opened from: where the browser goes after a delete. */
   backTo: '/tasks' | '/my-work';
+  /** What goes under the task's details (its comments), drawn on the server. */
+  children?: ReactNode;
 };
 
 /** The right-hand panel for one task: action bar, header and its form. */
-export function TaskDetailView({ task, assignees, links, today, backTo }: TaskDetailViewProps) {
+export function TaskDetailView({
+  task,
+  assignees,
+  links,
+  today,
+  backTo,
+  children,
+}: TaskDetailViewProps) {
   // Other tasks' pages may still be in the document, hidden, so the form's
   // id must be this page's own for the Save button to find the right form.
   const formId = useId();
@@ -218,6 +227,7 @@ export function TaskDetailView({ task, assignees, links, today, backTo }: TaskDe
           </div>
         </Card>
       </form>
+      {children ? <div className="flex max-w-2xl flex-col gap-4">{children}</div> : null}
     </>
   );
 }

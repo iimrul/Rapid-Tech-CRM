@@ -49,6 +49,9 @@ export const activityKind = pgEnum('activity_kind', [
   'invoice_voided',
   'payment_recorded',
   'payment_deleted',
+  // Working together: what was commented on, or given a file, never the words.
+  'comment_added',
+  'file_added',
 ]);
 
 export const projects = pgTable(

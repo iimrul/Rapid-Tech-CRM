@@ -7,3 +7,4 @@ export * from './sales';
 export * from './work';
 export * from './settings';
 export * from './money';
+export * from './collab';

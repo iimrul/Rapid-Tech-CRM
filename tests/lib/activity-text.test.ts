@@ -30,6 +30,20 @@ it('says what happened in plain words', () => {
   );
 });
 
+it('says what was commented on or given a file, never the words', () => {
+  const say = (kind: ActivityKind, detail: Record<string, string | null>) =>
+    describeActivity({ ...names, kind, detail });
+
+  expect(say('comment_added', { title: 'Call back' })).toBe('commented on task Call back');
+  expect(say('comment_added', { name: 'Website' })).toBe('commented on Website');
+  expect(say('file_added', { file: 'brief.pdf', title: 'Call back' })).toBe(
+    'added file brief.pdf to task Call back',
+  );
+  expect(say('file_added', { file: 'brief.pdf', name: 'Acme' })).toBe(
+    'added file brief.pdf to Acme',
+  );
+});
+
 it('says what happened to an invoice, never how much', () => {
   const say = (kind: ActivityKind, detail: Record<string, string | null>) =>
     describeActivity({ ...names, kind, detail });

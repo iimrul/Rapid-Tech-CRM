@@ -43,7 +43,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** The tabs of a project's page. Invoices is for admins only. */
-export type ProjectTab = 'summary' | 'tasks' | 'activity' | 'invoices';
+export type ProjectTab = 'summary' | 'tasks' | 'activity' | 'comments' | 'invoices';
 
 type ProjectDetailViewProps = {
   /** As the service gave it: the budget is in it for an admin only. */
@@ -245,6 +245,7 @@ export function ProjectDetailView({
           { id: 'summary', label: 'Summary', href: tabHrefs.summary },
           { id: 'tasks', label: 'Tasks', href: tabHrefs.tasks },
           { id: 'activity', label: 'Activity', href: tabHrefs.activity },
+          { id: 'comments', label: 'Comments', href: tabHrefs.comments },
           ...(tabHrefs.invoices === undefined
             ? []
             : [{ id: 'invoices', label: 'Invoices', href: tabHrefs.invoices }]),

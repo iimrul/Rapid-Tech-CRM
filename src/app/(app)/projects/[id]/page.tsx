@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { Timeline } from '@/components/activity/timeline';
+import { CommentsCard } from '@/components/collab/comments-card';
 import { InvoiceRows } from '@/components/invoices/invoice-rows';
 import { TaskRows } from '@/components/tasks/task-rows';
 import { ListDetail } from '@/components/shell/list-detail';
@@ -38,7 +39,10 @@ export default async function ProjectPage({ params, searchParams }: PageProps<'/
   // Money is for admins only: anyone else asking for Invoices gets Summary.
   const admin = canSeeMoney(viewer);
   const tab: ProjectTab =
-    wanted === 'tasks' || wanted === 'activity' || (wanted === 'invoices' && admin)
+    wanted === 'tasks' ||
+    wanted === 'activity' ||
+    wanted === 'comments' ||
+    (wanted === 'invoices' && admin)
       ? wanted
       : 'summary';
 
@@ -92,6 +96,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<'/
             summary: withFilter(path, filter),
             tasks: withFilter(path, filter, { tab: 'tasks' }),
             activity: withFilter(path, filter, { tab: 'activity' }),
+            comments: withFilter(path, filter, { tab: 'comments' }),
             ...(admin ? { invoices: invoicesHref } : {}),
           }}
           money={
@@ -161,6 +166,13 @@ export default async function ProjectPage({ params, searchParams }: PageProps<'/
                 empty="Nothing has happened yet."
               />
             </Card>
+          ) : null}
+          {tab === 'comments' ? (
+            <CommentsCard
+              viewer={viewer}
+              target={{ kind: 'project', id: project.id }}
+              timeZone={await businessTimeZone()}
+            />
           ) : null}
         </ProjectDetailView>
       }

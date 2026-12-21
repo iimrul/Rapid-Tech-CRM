@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { Timeline } from '@/components/activity/timeline';
+import { CommentsCard } from '@/components/collab/comments-card';
 import { ListDetail } from '@/components/shell/list-detail';
 import { TaskRows } from '@/components/tasks/task-rows';
 import { Card } from '@/components/ui/card';
@@ -27,7 +28,8 @@ export default async function LeadPage({ params, searchParams }: PageProps<'/lea
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const filter = readFilter(query);
   const wanted = first(query.tab);
-  const tab: LeadTab = wanted === 'tasks' || wanted === 'activity' ? wanted : 'summary';
+  const tab: LeadTab =
+    wanted === 'tasks' || wanted === 'activity' || wanted === 'comments' ? wanted : 'summary';
 
   let lead: LeadDetail;
   try {
@@ -66,6 +68,7 @@ export default async function LeadPage({ params, searchParams }: PageProps<'/lea
             summary: withFilter(path, filter),
             tasks: withFilter(path, filter, { tab: 'tasks' }),
             activity: withFilter(path, filter, { tab: 'activity' }),
+            comments: withFilter(path, filter, { tab: 'comments' }),
           }}
         >
           {tasks ? (
@@ -90,6 +93,13 @@ export default async function LeadPage({ params, searchParams }: PageProps<'/lea
                 empty="Nothing has happened yet."
               />
             </Card>
+          ) : null}
+          {tab === 'comments' ? (
+            <CommentsCard
+              viewer={viewer}
+              target={{ kind: 'lead', id: lead.id }}
+              timeZone={await businessTimeZone()}
+            />
           ) : null}
         </LeadDetailView>
       }
