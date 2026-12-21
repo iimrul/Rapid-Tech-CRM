@@ -134,6 +134,31 @@ To start again later: open Docker Desktop, then `pnpm db:up` and `pnpm start`.
 - **Where else money shows, for admins:** Home's Money card (outstanding, overdue, and received this month); a client's Summary (invoiced, paid, still due); a project's Summary (its budget beside what was invoiced and paid); an Invoices tab on both; search, by invoice number; and the timeline, which notes each invoice created, sent or voided and each payment recorded or deleted.
 - **A client with invoices cannot be deleted,** like one with projects: set it to Inactive instead.
 
+## Phase 5: Working together
+
+Everyone signed in can comment on, and attach files to, any lead, client, project or task. None of it is money, so members can too.
+
+- **Comments:** on a lead, client or project, open its **Comments** tab; on a task, they are under the task. You can edit your own comments; you, or an admin, can delete them. Each comment is noted on the timeline.
+- **Files:** the **Files** tab, or under a task. Any kind of file, up to 25 MB. A file is always downloaded, never opened in the browser, and only by someone signed in. Whoever added it, or an admin, can remove it. Files are kept on this PC in `storage/files` (see `FILES_DIR` below), not in the database.
+- **Deleting** a lead, client, project or task also deletes its comments and files.
+- **Repeating tasks:** on a task, set **Repeat** to Days, Weeks or Months and **Every** to how many (left empty, 1). A repeating task needs a due date. When it is marked done, the next one is added at once, with the same details, due one interval later. Finished late, the missed ones are skipped and it keeps its rhythm: a Monday task stays on Mondays, and a task on the 31st falls on the last day of shorter months. **Reopening** a done one removes its next one while nobody has started it, commented on it or attached a file to it; after that it cannot be reopened. Set Repeat to **Does not repeat** to stop it.
+- **The bell**, at the top, says how many notifications are unread. You are told when someone else gives you a task or comments on one of yours, and, from the daily job, when a task of yours is due tomorrow, due today, and once when it is overdue. Choosing one opens its task; **Mark all as read** clears the count. Everyone sees only their own.
+- **The daily job** adds the due-date reminders (and sends the morning emails). Run it once a day, in the morning. Running it twice on the same day changes nothing.
+  - **On this PC:** `pnpm daily`. To have it run every morning, use Windows Task Scheduler: a daily task that runs `pnpm daily` in this folder.
+  - **Online:** a scheduler calls `https://<your address>/jobs/daily` once a day with the header `Authorization: Bearer <CRON_SECRET>`. Without `CRON_SECRET` set, that address does not exist.
+- **The morning email** (optional) lists a person's tasks due today and overdue, with a link to each; with nothing due, there is no email. It needs an email account to send from (the `SMTP_` settings and `MAIL_FROM` below). Once those are set, each person switches it on in **Profile**; until then Profile has no switch.
+
+### Settings for Phase 5
+
+All optional; add them to `.env` and start the app again.
+
+| Setting | What it is |
+| --- | --- |
+| `FILES_DIR` | The folder attached files are kept in. Left out: `storage/files` in this folder. Back it up with the database. |
+| `CRON_SECRET` | A password of at least 32 characters for the `/jobs/daily` address. Make one with the same command as `BETTER_AUTH_SECRET`. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` | The email account's sending (SMTP) server, from your email provider. The port is 587 unless you set it; set `SMTP_SECURE=true` for port 465. |
+| `MAIL_FROM` | Who the email is from, like `Rapid Tech CRM <crm@example.com>`. |
+
 ## Run the checks
 
 The browser checks need a browser of their own, installed once:
@@ -182,4 +207,5 @@ Not done yet, on purpose: these belong to the last phase ("going online"), and t
 - A database with its own strong password instead of the throwaway `crm`/`crm` of this PC's test database.
 - A freshly generated `BETTER_AUTH_SECRET` and the real address in `BETTER_AUTH_URL`; refuse to start with the example secret.
 - Close the sign-in library's own web address (`/api/auth/…`), which the app's screens do not use.
-- Backups of the database, and a way to restore them.
+- Backups of the database and of the files folder (`FILES_DIR`), and a way to restore them.
+- A scheduler that calls `/jobs/daily` each morning, with a freshly generated `CRON_SECRET`.
