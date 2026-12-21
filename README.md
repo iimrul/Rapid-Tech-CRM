@@ -175,6 +175,24 @@ All optional; add them to `.env` and start the app again.
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` | The email account's sending (SMTP) server, from your email provider. The port is 587 unless you set it; set `SMTP_SECURE=true` for port 465. |
 | `MAIL_FROM` | Who the email is from, like `Rapid Tech CRM <crm@example.com>`. |
 
+## Try the demo copy
+
+A separate copy of the app filled with sample clients, projects, leads, tasks, invoices, comments, files and notifications, to try everything without touching your real data. It has its own database (`crm_demo`) and its own files folder (`storage/demo-files`), and answers on this PC only, at http://localhost:3200.
+
+```powershell
+pnpm demo:seed
+```
+
+```powershell
+pnpm demo:build
+```
+
+```powershell
+pnpm demo:start
+```
+
+The demo people (an admin and two members) and their passwords are at the top of `scripts/demo-seed.ts`. Sign in as the admin to see everything, or as a member to see the app as your team does, without money. Running `pnpm demo:seed` again puts the sample data back as it was; `pnpm demo:build` is needed again only after the app's code changes. To stop the demo, press Ctrl+C in its window.
+
 ## Run the checks
 
 The browser checks need a browser of their own, installed once:

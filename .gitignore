@@ -35,6 +35,7 @@ yarn-error.log*
 !.env.example
 !.env.test
 !.env.e2e
+!.env.demo
 
 # reference artwork (someone else's design; never committed, never shipped)
 /docs/reference/

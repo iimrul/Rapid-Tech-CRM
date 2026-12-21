@@ -14,7 +14,10 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=.env scripts/migrate.ts",
     "setup:admin": "tsx --env-file=.env scripts/create-admin.ts",
-    "daily": "tsx --env-file=.env scripts/daily.ts"
+    "daily": "tsx --env-file=.env scripts/daily.ts",
+    "demo:seed": "tsx --env-file=.env.demo scripts/demo-seed.ts",
+    "demo:build": "node --env-file=.env.demo node_modules/next/dist/bin/next build",
+    "demo:start": "node --env-file=.env.demo node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3200"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.31",
