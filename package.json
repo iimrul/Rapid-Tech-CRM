@@ -13,7 +13,8 @@
     "db:up": "docker compose up -d --wait",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=.env scripts/migrate.ts",
-    "setup:admin": "tsx --env-file=.env scripts/create-admin.ts"
+    "setup:admin": "tsx --env-file=.env scripts/create-admin.ts",
+    "daily": "tsx --env-file=.env scripts/daily.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.31",

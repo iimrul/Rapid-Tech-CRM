@@ -9,7 +9,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 // active - is requireViewer(), which every page and every action runs against
 // the database.
 
-const OPEN_PATHS = new Set(['/sign-in', '/ui-kit']);
+// /jobs/daily checks its own secret: a scheduler has no session.
+const OPEN_PATHS = new Set(['/sign-in', '/ui-kit', '/jobs/daily']);
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

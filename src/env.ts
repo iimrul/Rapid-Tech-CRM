@@ -27,6 +27,13 @@ const schema = z.object({
     .trim()
     .transform((folder) => (folder === '' ? undefined : folder))
     .optional(),
+  // The password a scheduler sends to /jobs/daily. Left out, that address is not found.
+  CRON_SECRET: z
+    .string()
+    .trim()
+    .refine((secret) => secret === '' || secret.length >= 32)
+    .transform((secret) => (secret === '' ? undefined : secret))
+    .optional(),
 });
 
 export type Env = z.infer<typeof schema>;
