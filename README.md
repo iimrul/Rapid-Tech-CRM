@@ -1,16 +1,18 @@
 # Rapid Tech CRM
 
-A private CRM for Rapid Tech: one place for the team to keep clients, projects and tasks, and later leads and invoices. Each person signs in with their own account; there is no public sign-up.
+A private CRM for Rapid Tech: one place for the team to keep leads, clients, projects, tasks and invoices. Each person signs in with their own account; there is no public sign-up.
 
-**What works so far (phases 1 to 3):**
+**What works so far (phases 1 to 4):**
 
 - Signing in, your profile, the Team screen (admins add people, set roles, reset passwords, deactivate), and Clients with their contacts.
 - Projects, each moving along the stages of its kind of work (websites & software, marketing & design, IT services & support): click a stage to move the project there.
 - Tasks: for one person, with a due date, linked to a project, a client or nothing. One click marks a task done.
 - My Work: your own tasks, grouped by when they are due.
 - Leads: the people and companies who might become clients, from New to Won or Lost. A won lead becomes a client.
-- Home: what is due today, the open leads, the projects due soon, and what happened lately.
-- Search, in the bar at the top: leads, clients, contacts, projects and tasks by name.
+- Invoices and payments, for admins only: drafts, a number when sent, part payments, Paid and Overdue, a PDF to send, and what each client and project was billed and has paid.
+- Settings, for admins only: the business's details and logo for invoices, the currency, invoice numbering and the time zone.
+- Home: what is due today, the open leads, the projects due soon, what happened lately, and for admins the money owed.
+- Search, in the bar at the top: leads, clients, contacts, projects and tasks by name, and for admins invoices by number.
 - A timeline of what happened, on every lead, client and project.
 
 > For now the app and its database can be opened **only from the PC they run on** — not from other devices on the same network, and not from the internet. Making it reachable by the team is the last phase; the list of what that needs is at the end of this page.
@@ -93,7 +95,7 @@ To start again later: open Docker Desktop, then `pnpm db:up` and `pnpm start`.
 - **Someone forgot their password:** an admin opens Team, then the person's menu, then **Reset password**.
 - **The only admin is locked out:** run `pnpm setup:admin --force` to add another admin.
 - **Someone leaves:** deactivate them on the Team screen. Accounts are never deleted, so their name stays on what they worked on.
-- **Money** is for admins only. Members never see it. Today that is a project's budget and a lead's estimated value; invoices and payments come in a later phase. A budget has no currency sign yet (it shows as `1,500.00`); the sign arrives with the Settings screen.
+- **Money** is for admins only. Members never see it: not a project's budget, a lead's estimated value, an invoice, a payment or Settings. Amounts are shown with the currency chosen in Settings; in forms you type plain numbers, like `1,500.50`.
 - **A client that has projects cannot be deleted.** Set it to Inactive instead: it leaves the everyday lists and everything about it is kept.
 - **An inactive client gets no new projects** until it is set to Active again. Its existing projects stay and can still be worked on.
 - **A project's last stage finishes it:** reaching the last stage marks the project Completed, and moving it back a stage makes it Active again. On hold and Cancelled are chosen by hand from the project's Status menu.
@@ -116,6 +118,21 @@ To start again later: open Docker Desktop, then `pnpm db:up` and `pnpm start`.
 - **The estimated value** of a lead is for admins only, like a project's budget. Members never see it on any page and cannot set it. It is not shown in any list, on Home or in search, for admins either.
 - **Home** counts the open leads at each stage and lists the leads added in the last 7 days.
 - **Deleting a lead** is for admins. It also removes the lead's tasks and its timeline; a client it was won into stays. Deleting a client keeps the leads won into it, with their whole history; each then says its client was deleted.
+
+## Phase 4: Money
+
+**Invoices**, under Money in the menu, and **Settings**, under Admin, are for admins only. A member has neither in the menu, and every invoice and Settings address answers "This page doesn't exist" for them.
+
+- **Settings first:** the business's name, address, phone, email and tax number, and its logo (a PNG or JPEG of up to 500 KB), go on every invoice. Choose the currency there: a 3-letter code (like USD or BDT) and the sign to show (like $ or ৳). The default tax %, the invoice number prefix (`INV-` unless you change it), the payment instructions printed on invoices, and the business time zone, which decides what "today" and "overdue" mean, are there too.
+- **A new invoice:** **+ New**, then **Invoice**, or **New invoice** on a client's or a project's Invoices tab. Choose the client (and a project if you like) and add lines: a description, a quantity (like 1 or 2.5) and a price. A discount and a tax % are optional; the totals add up as you type. It is kept as a **Draft**: no number yet, changed freely, or deleted.
+- **Mark as sent** gives it the next number: INV-0001, INV-0002 and on. A number is never used twice, not even after a void. The next number can be moved forward in Settings, never back to one already used.
+- **Record payment** when money arrives: the amount (no more than is still owed), the day it was paid (not a future day) and how. A part payment makes the invoice **Partly paid**; when nothing is owed it is **Paid**. A payment recorded by mistake can be deleted, and the status moves back.
+- **Overdue** shows on a sent invoice past its due date while something is still owed.
+- **Changing a sent invoice:** while it has no payments it can be edited; once it has any, only its notes can change. A sent invoice is never deleted: **Void** it instead, which needs it to have no payments (delete them first). A voided invoice keeps its number and stays in the list, and counts for nothing. Voiding cannot be undone.
+- **Download PDF** on an invoice gives a printable PDF named after its number (like `INV-0001.pdf`), with the logo and business details from Settings.
+- **The Invoices list** filters by status (Unpaid and Overdue among them) and by client, and adds up what it shows: invoiced, paid, outstanding and overdue. Drafts and voided invoices count for nothing anywhere.
+- **Where else money shows, for admins:** Home's Money card (outstanding, overdue, and received this month); a client's Summary (invoiced, paid, still due); a project's Summary (its budget beside what was invoiced and paid); an Invoices tab on both; search, by invoice number; and the timeline, which notes each invoice created, sent or voided and each payment recorded or deleted.
+- **A client with invoices cannot be deleted,** like one with projects: set it to Inactive instead.
 
 ## Run the checks
 
