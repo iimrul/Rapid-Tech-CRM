@@ -3,6 +3,8 @@ import {
   Handshake,
   House,
   ListChecks,
+  ReceiptText,
+  Settings,
   SquareCheckBig,
   Target,
   UsersRound,
@@ -46,10 +48,19 @@ const SECTIONS: (MenuSection & { adminOnly?: boolean })[] = [
     ],
   },
   {
+    id: 'money',
+    label: 'Money',
+    adminOnly: true,
+    items: [{ id: 'invoices', label: 'Invoices', href: '/invoices', icon: ReceiptText }],
+  },
+  {
     id: 'admin',
     label: 'Admin',
     adminOnly: true,
-    items: [{ id: 'team', label: 'Team', href: '/team', icon: UsersRound }],
+    items: [
+      { id: 'team', label: 'Team', href: '/team', icon: UsersRound },
+      { id: 'settings', label: 'Settings', href: '/settings', icon: Settings },
+    ],
   },
 ];
 
@@ -58,6 +69,7 @@ const NEW_ITEMS: (NewItem & { adminOnly?: boolean })[] = [
   { label: 'Client', href: '/clients/new' },
   { label: 'Project', href: '/projects/new' },
   { label: 'Task', href: '/tasks/new' },
+  { label: 'Invoice', href: '/invoices/new', adminOnly: true },
 ];
 
 export function menuFor(viewer: Viewer): MenuSection[] {

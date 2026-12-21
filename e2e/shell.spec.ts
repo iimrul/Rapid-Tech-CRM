@@ -1,17 +1,23 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { PEOPLE } from './fixtures';
-import { cutOffActions, openAndChoose, reseed, signIn } from './helpers';
+import { cutOffActions, openAndChoose, openMenuIfPhone, reseed, signIn } from './helpers';
 
 test.beforeEach(reseed);
-
-const openMenuIfPhone = async (page: Page, project: string) => {
-  if (project === 'phone') await page.getByRole('button', { name: 'Open menu' }).click();
-};
 
 test('an admin sees every section of the menu', async ({ page }, info) => {
   await signIn(page, 'admin');
   await openMenuIfPhone(page, info.project.name);
-  for (const name of ['Home', 'My Work', 'Leads', 'Clients', 'Projects', 'Tasks', 'Team']) {
+  for (const name of [
+    'Home',
+    'My Work',
+    'Leads',
+    'Clients',
+    'Projects',
+    'Tasks',
+    'Invoices',
+    'Team',
+    'Settings',
+  ]) {
     await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
   }
   // Kept for comparing the shell with the design by eye.

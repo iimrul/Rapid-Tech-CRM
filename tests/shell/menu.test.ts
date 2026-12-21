@@ -11,13 +11,20 @@ const admin: Viewer = {
 };
 const member: Viewer = { ...admin, id: 'm', role: 'member' };
 
-it('admins get the Admin section', () => {
-  expect(menuFor(admin).map((s) => s.id)).toEqual(['main', 'sales', 'customers', 'work', 'admin']);
+it('admins get the Money and Admin sections', () => {
+  expect(menuFor(admin).map((s) => s.id)).toEqual([
+    'main',
+    'sales',
+    'customers',
+    'work',
+    'money',
+    'admin',
+  ]);
 });
 
 it('the Work section is there for everyone', () => {
   expect(menuFor(member).map((s) => s.id)).toEqual(['main', 'sales', 'customers', 'work']);
-  expect(menuFor(admin).map((s) => s.id)).toEqual(['main', 'sales', 'customers', 'work', 'admin']);
+  expect(menuFor(admin).map((s) => s.id)).toContain('work');
   expect(newItemsFor(member)).toEqual([
     { label: 'Lead', href: '/leads/new' },
     { label: 'Client', href: '/clients/new' },
@@ -60,8 +67,26 @@ it('lists every section’s pages for an admin', () => {
     ['Clients', '/clients'],
     ['Projects', '/projects'],
     ['Tasks', '/tasks'],
+    ['Invoices', '/invoices'],
     ['Team', '/team'],
+    ['Settings', '/settings'],
   ]);
+});
+
+it('Money is Invoices and Admin is Team and Settings, for admins only', () => {
+  const sections = Object.fromEntries(
+    menuFor(admin).map((section) => [section.id, section.items.map((item) => item.label)]),
+  );
+  expect(sections.money).toEqual(['Invoices']);
+  expect(sections.admin).toEqual(['Team', 'Settings']);
+  expect(menuFor(admin).find((section) => section.id === 'money')?.label).toBe('Money');
+  const memberHrefs = menuFor(member).flatMap((s) => s.items.map((item) => item.href));
+  for (const href of ['/invoices', '/team', '/settings']) expect(memberHrefs).not.toContain(href);
+});
+
+it('+ New offers an invoice to admins, last, and never to members', () => {
+  expect(newItemsFor(admin).at(-1)).toEqual({ label: 'Invoice', href: '/invoices/new' });
+  expect(newItemsFor(member).map((item) => item.label)).not.toContain('Invoice');
 });
 
 it('everyone can start a new client', () => {

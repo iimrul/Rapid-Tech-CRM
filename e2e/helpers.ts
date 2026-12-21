@@ -45,6 +45,11 @@ export async function signIn(page: Page, who: PersonKey): Promise<void> {
  */
 export const shown = (locator: Locator): Locator => locator.filter({ visible: true });
 
+/** On a phone the menu is a drawer: opens it, so its links can be clicked. */
+export async function openMenuIfPhone(page: Page, project: string): Promise<void> {
+  if (project === 'phone') await page.getByRole('button', { name: 'Open menu' }).click();
+}
+
 /** A tab of the open record: a link in the navigation named "Sections". */
 export const tab = (page: Page, name: string): Locator =>
   page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name, exact: true });
