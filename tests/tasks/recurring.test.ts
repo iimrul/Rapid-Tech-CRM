@@ -18,7 +18,7 @@ import {
   updateTask,
   type TaskInput,
 } from '@/server/tasks/service';
-import { resetDb } from '../helpers/db';
+import { resetDb, twoConnectionsOpen } from '../helpers/db';
 import { asViewer } from '../helpers/people';
 
 const NEXT_STARTED =
@@ -103,6 +103,7 @@ it('completing a repeating task creates the next one, due one interval later, wi
 
 it('two people completing it at once create one next occurrence', async () => {
   const first = await weekly();
+  await twoConnectionsOpen();
   await Promise.all([completeTask(member, first), completeTask(admin, first)]);
   const following = await db
     .select({ id: tasks.id })
