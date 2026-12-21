@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
-import type { ButtonHTMLAttributes, ComponentProps } from 'react';
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
 
 export type PillVariant = 'primary' | 'outline' | 'lime' | 'danger';
@@ -33,6 +33,27 @@ export function PillButton({
       {Icon ? <Icon aria-hidden="true" className="size-4" /> : null}
       {children}
     </button>
+  );
+}
+
+type PillAnchorProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
+  variant?: PillVariant;
+  icon?: LucideIcon;
+};
+
+/** A pill that is a plain link: for a file to download rather than a page of the app. */
+export function PillAnchor({
+  variant = 'outline',
+  icon: Icon,
+  className,
+  children,
+  ...rest
+}: PillAnchorProps) {
+  return (
+    <a className={cn(base, variants[variant], className)} {...rest}>
+      {Icon ? <Icon aria-hidden="true" className="size-4" /> : null}
+      {children}
+    </a>
   );
 }
 
