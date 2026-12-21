@@ -39,17 +39,30 @@ export function describeActivity(
       return `moved ${lead} from ${detail.from ?? '?'} to ${detail.to ?? '?'}`;
     case 'lead_owner_changed':
       return `changed the owner of ${lead} from ${detail.from ?? NO_OWNER} to ${detail.to ?? NO_OWNER}`;
+    case 'invoice_created':
+      return `created a draft invoice for ${client}`;
+    case 'invoice_sent':
+      return `marked invoice ${detail.number ?? ''} as sent`.replace('  ', ' ');
+    case 'invoice_voided':
+      return `voided invoice ${detail.number ?? ''}`.trimEnd();
+    case 'payment_recorded':
+      return `recorded a payment on ${detail.number ?? 'an invoice'}`;
+    case 'payment_deleted':
+      return `deleted a payment on ${detail.number ?? 'an invoice'}`;
   }
 }
 
 /**
- * Where a line links: its task if it still has one, else its project, else
- * its lead, else its client.
+ * Where a line links: its task if it still has one, else its invoice, else
+ * its project, else its lead, else its client.
  */
 export function activityHref(
-  entry: Pick<ActivityEntry, 'taskId' | 'projectId' | 'leadId' | 'clientId'>,
+  entry: Pick<ActivityEntry, 'taskId' | 'projectId' | 'leadId' | 'clientId'> & {
+    invoiceId?: string | null;
+  },
 ): string | null {
   if (entry.taskId) return `/tasks/${entry.taskId}`;
+  if (entry.invoiceId) return `/invoices/${entry.invoiceId}`;
   if (entry.projectId) return `/projects/${entry.projectId}`;
   if (entry.leadId) return `/leads/${entry.leadId}`;
   if (entry.clientId) return `/clients/${entry.clientId}`;

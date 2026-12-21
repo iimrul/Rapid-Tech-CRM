@@ -20,6 +20,7 @@ export type ActivityRecord = {
   projectId?: string | null;
   leadId?: string | null;
   taskId?: string | null;
+  invoiceId?: string | null;
   /** Names as they are now, so the line still reads right after a rename. Never money. */
   detail: Record<string, string | null>;
 };
@@ -32,6 +33,7 @@ export async function recordActivity(tx: Transaction, entry: ActivityRecord): Pr
     projectId: entry.projectId ?? null,
     leadId: entry.leadId ?? null,
     taskId: entry.taskId ?? null,
+    invoiceId: entry.invoiceId ?? null,
     detail: entry.detail,
   });
 }

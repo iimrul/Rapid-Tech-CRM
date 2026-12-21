@@ -30,6 +30,17 @@ it('says what happened in plain words', () => {
   );
 });
 
+it('says what happened to an invoice, never how much', () => {
+  const say = (kind: ActivityKind, detail: Record<string, string | null>) =>
+    describeActivity({ ...names, kind, detail });
+
+  expect(say('invoice_created', { client: 'Acme' })).toBe('created a draft invoice for Acme');
+  expect(say('invoice_sent', { number: 'INV-0001' })).toBe('marked invoice INV-0001 as sent');
+  expect(say('invoice_voided', { number: 'INV-0001' })).toBe('voided invoice INV-0001');
+  expect(say('payment_recorded', { number: 'INV-0001' })).toBe('recorded a payment on INV-0001');
+  expect(say('payment_deleted', { number: 'INV-0001' })).toBe('deleted a payment on INV-0001');
+});
+
 it('a lead that has gone is still named by what it was called', () => {
   expect(
     describeActivity({ ...names, leadName: null, kind: 'lead_created', detail: { name: 'Old' } }),
@@ -37,8 +48,11 @@ it('a lead that has gone is still named by what it was called', () => {
 });
 
 it('links to the most specific record that still exists', () => {
-  const none = { taskId: null, projectId: null, leadId: null, clientId: null };
+  const none = { taskId: null, invoiceId: null, projectId: null, leadId: null, clientId: null };
   expect(activityHref({ ...none, taskId: 't', projectId: 'p', clientId: 'c' })).toBe('/tasks/t');
+  expect(activityHref({ ...none, invoiceId: 'i', projectId: 'p', clientId: 'c' })).toBe(
+    '/invoices/i',
+  );
   expect(activityHref({ ...none, projectId: 'p', clientId: 'c' })).toBe('/projects/p');
   expect(activityHref({ ...none, leadId: 'l', clientId: 'c' })).toBe('/leads/l');
   expect(activityHref({ ...none, clientId: 'c' })).toBe('/clients/c');

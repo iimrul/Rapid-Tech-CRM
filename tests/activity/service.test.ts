@@ -6,6 +6,7 @@ import { recordActivity } from '@/server/activity/record';
 import { listActivity, type ActivityScope } from '@/server/activity/service';
 import type { Viewer } from '@/server/auth/viewer';
 import { createClient, updateClient } from '@/server/clients/service';
+import { createInvoice, markInvoiceSent, recordPayment } from '@/server/invoices/service';
 import { ForbiddenError, NotFoundError, RuleError } from '@/server/result';
 import { resetDb } from '../helpers/db';
 import { asViewer } from '../helpers/people';
@@ -134,4 +135,31 @@ it("a lead's lines are listed under the lead, newest first, named as the lead is
 
 it('a lead scope with a malformed id finds nothing', async () => {
   await expect(listActivity(member, { leadId: 'not-an-id' })).rejects.toThrow(NotFoundError);
+});
+
+it("a member's timeline has no invoice lines; an admin's has them", async () => {
+  const acme = (await createClient(admin, { name: 'Acme' })).id;
+  const { id } = await createInvoice(admin, {
+    clientId: acme,
+    issueDate: '2026-12-01',
+    dueDate: '2026-12-15',
+    lines: [{ description: 'Design', quantity: '1', unitPrice: '100' }],
+  });
+  await markInvoiceSent(admin, id);
+  await recordPayment(admin, id, { date: '2026-12-02', amount: '100', method: 'cash' });
+
+  const kinds = async (viewer: Viewer, scope: ActivityScope) =>
+    (await listActivity(viewer, scope)).map((line) => line.kind);
+  expect(await kinds(admin, { clientId: acme })).toEqual([
+    'payment_recorded',
+    'invoice_sent',
+    'invoice_created',
+    'client_created',
+  ]);
+  expect((await listActivity(admin, 'all'))[0]).toEqual(
+    expect.objectContaining({ invoiceId: id, detail: { number: 'INV-0001' } }),
+  );
+  for (const scope of ['all', { clientId: acme }] as ActivityScope[]) {
+    expect(await kinds(member, scope)).toEqual(['client_created']);
+  }
 });

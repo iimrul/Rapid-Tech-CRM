@@ -14,7 +14,7 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db';
-import { activity, clients, contacts, projects, tasks, user } from '@/db/schema';
+import { activity, clients, contacts, invoices, projects, tasks, user } from '@/db/schema';
 import { nameOfPerson, recordActivity } from '@/server/activity/record';
 import { assertAdmin } from '@/server/auth/permissions';
 import type { Viewer } from '@/server/auth/viewer';
@@ -84,6 +84,8 @@ export type ClientDetail = {
 const OWNER_MUST_BE_ACTIVE = 'Choose an active team member as owner.';
 const CLIENT_HAS_PROJECTS =
   'This client has projects, so it cannot be deleted. Set it to Inactive instead.';
+const CLIENT_HAS_INVOICES =
+  'This client has invoices, so it cannot be deleted. Set it to Inactive instead.';
 
 // Exactly the fields of Contact.
 const contactColumns = {
@@ -315,6 +317,14 @@ export async function deleteClient(viewer: Viewer, id: string): Promise<void> {
       .where(eq(projects.clientId, clientId))
       .limit(1);
     if (project) throw new RuleError(CLIENT_HAS_PROJECTS);
+
+    // Its invoices must stay: they are the business's records of money.
+    const [invoice] = await tx
+      .select({ id: invoices.id })
+      .from(invoices)
+      .where(eq(invoices.clientId, clientId))
+      .limit(1);
+    if (invoice) throw new RuleError(CLIENT_HAS_INVOICES);
 
     // A lead won into this client outlives it: the lines about the lead and its
     // follow-ups stay on the lead's timeline instead of going with the client.
