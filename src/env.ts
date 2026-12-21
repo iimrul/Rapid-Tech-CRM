@@ -1,9 +1,26 @@
 import { z } from 'zod';
 
+/** True for a time zone name this machine knows, such as "Asia/Dhaka". */
+function isTimeZone(name: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const schema = z.object({
   DATABASE_URL: z.string().min(1),
   BETTER_AUTH_SECRET: z.string().min(32),
   BETTER_AUTH_URL: z.url(),
+  // Which day counts as "today". Left out (or empty), the machine's own zone is used.
+  BUSINESS_TIME_ZONE: z
+    .string()
+    .trim()
+    .refine((name) => name === '' || isTimeZone(name))
+    .transform((name) => (name === '' ? undefined : name))
+    .optional(),
 });
 
 export type Env = z.infer<typeof schema>;

@@ -6,7 +6,7 @@ import { PillButton, PillLink } from '@/components/ui/pill-button';
 import { useSendForm } from '@/components/ui/use-send-form';
 import { createClientAction } from '@/server/clients/actions';
 import { ContactFields } from './contact-dialog';
-import type { OwnerChoice } from './owners';
+import type { Choice } from '@/lib/person-choices';
 
 export type CompanyValues = {
   name: string;
@@ -19,7 +19,7 @@ export type CompanyValues = {
 type CompanyFieldsProps = {
   /** What is stored now. Leave out for a new client. */
   values?: CompanyValues;
-  owners: OwnerChoice[];
+  owners: Choice[];
   /** The owner suggested for a new client. */
   defaultOwnerId?: string;
   errors: Record<string, string>;
@@ -79,7 +79,7 @@ export function CompanyFields({ values, owners, defaultOwnerId = '', errors }: C
 const FIRST_CONTACT = 'firstContact.';
 
 type NewClientFormProps = {
-  owners: OwnerChoice[];
+  owners: Choice[];
   /** The person filling in the form: suggested as the owner. */
   defaultOwnerId: string;
   cancelHref: string;

@@ -1,7 +1,7 @@
 'use client';
 
 import { AlertDialog } from 'radix-ui';
-import { useState, useTransition, type ReactNode } from 'react';
+import { useLayoutEffect, useState, useTransition, type ReactNode } from 'react';
 import { PillButton } from './pill-button';
 
 type ConfirmDialogProps = {
@@ -31,6 +31,10 @@ export function ConfirmDialog({
   const [ownOpen, setOwnOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const isOpen = open ?? ownOpen;
+
+  // A page that was visited is kept, hidden, so that going back to it is
+  // instant. A confirmation left open should not be waiting there on return.
+  useLayoutEffect(() => () => setOwnOpen(false), []);
 
   function setOpen(next: boolean) {
     if (open === undefined) setOwnOpen(next);

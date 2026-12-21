@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { ListDetail } from '@/components/shell/list-detail';
+import { personChoices } from '@/lib/person-choices';
 import { isAdmin } from '@/server/auth/permissions';
 import { requireViewer } from '@/server/auth/viewer';
 import { getClient, type ClientDetail } from '@/server/clients/service';
@@ -8,7 +9,6 @@ import { NotFoundError } from '@/server/result';
 import { ClientDetailView } from '../client-detail';
 import { ClientList } from '../client-list';
 import { readFilter, withFilter } from '../filter';
-import { ownerChoices } from '../owners';
 
 export const metadata = { title: 'Client' };
 
@@ -26,7 +26,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<'/c
     throw error;
   }
 
-  const owners = ownerChoices(await listPeople(viewer), client.ownerId);
+  const owners = personChoices(await listPeople(viewer), client.ownerId, 'No owner');
   const path = `/clients/${client.id}`;
 
   return (

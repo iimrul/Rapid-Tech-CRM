@@ -7,6 +7,13 @@ export function assertTestDatabase(name: string): void {
   }
 }
 
+/**
+ * Opens two connections before a test that does two things at the same
+ * moment, so both calls start at once instead of one waiting for a connection.
+ */
+export const twoConnectionsOpen = () =>
+  Promise.all([pool.query('select 1'), pool.query('select 1')]);
+
 /** Empties every table of the current database. Refuses anything but a test database. */
 export async function resetDb(): Promise<void> {
   const current = await pool.query<{ name: string }>('select current_database() as name');

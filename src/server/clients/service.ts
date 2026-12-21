@@ -4,7 +4,15 @@ import { db } from '@/db';
 import { clients, contacts, user } from '@/db/schema';
 import { assertAdmin } from '@/server/auth/permissions';
 import type { Viewer } from '@/server/auth/viewer';
-import { ForbiddenError, NotFoundError, RuleError } from '@/server/result';
+import { NotFoundError } from '@/server/result';
+import {
+  asId,
+  asPlainText,
+  assertActivePerson,
+  assertSignedIn,
+  cleanSearch,
+  type Transaction,
+} from '@/server/shared';
 import {
   clientListStatusSchema,
   clientSchema,
@@ -58,10 +66,7 @@ export type ClientDetail = {
   contacts: Contact[];
 };
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
 const OWNER_MUST_BE_ACTIVE = 'Choose an active team member as owner.';
-const MAX_SEARCH_LENGTH = 200;
 
 // Exactly the fields of Contact.
 const contactColumns = {
@@ -74,23 +79,6 @@ const contactColumns = {
   mobile: contacts.mobile,
   isPrimary: contacts.isPrimary,
 };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Ids come from addresses and forms. Anything that is not an id finds nothing. */
-function asId(value: string): string {
-  if (typeof value !== 'string' || !UUID.test(value)) throw new NotFoundError();
-  return value.toLowerCase();
-}
-
-function assertSignedIn(viewer: Viewer): void {
-  if (!viewer) throw new ForbiddenError();
-}
-
-/** Makes `%`, `_` and `\` in a search mean themselves. */
-function asPlainText(search: string): string {
-  return search.replace(/[\\%_]/g, '\\$&');
-}
 
 /**
  * Holds the client's row until the transaction ends, so two changes to its
@@ -105,14 +93,6 @@ async function lockClient(tx: Transaction, clientId: string): Promise<void> {
   if (!row) throw new NotFoundError();
 }
 
-async function assertActivePerson(tx: Transaction, personId: string): Promise<void> {
-  const [row] = await tx
-    .select({ id: user.id })
-    .from(user)
-    .where(and(eq(user.id, personId), eq(user.active, true)));
-  if (!row) throw new RuleError(OWNER_MUST_BE_ACTIVE);
-}
-
 /** Clients ordered by name. Shows active ones unless asked otherwise. */
 export async function listClients(
   viewer: Viewer,
@@ -120,7 +100,7 @@ export async function listClients(
 ): Promise<ClientSummary[]> {
   assertSignedIn(viewer);
   const status = clientListStatusSchema.parse(filter.status ?? 'active');
-  const search = (filter.search ?? '').trim().slice(0, MAX_SEARCH_LENGTH);
+  const search = cleanSearch(filter.search);
 
   const conditions: (SQL | undefined)[] = [];
   if (status !== 'all') conditions.push(eq(clients.status, status));
@@ -197,7 +177,7 @@ export async function createClient(viewer: Viewer, input: NewClientInput): Promi
   const { firstContact, ...client } = newClientSchema.parse(input);
 
   return db.transaction(async (tx) => {
-    if (client.ownerId) await assertActivePerson(tx, client.ownerId);
+    if (client.ownerId) await assertActivePerson(tx, client.ownerId, OWNER_MUST_BE_ACTIVE);
 
     const [created] = await tx
       .insert(clients)
@@ -233,7 +213,7 @@ export async function updateClient(
     // Someone who was deactivated after becoming owner may stay; only a newly
     // chosen owner has to be active.
     if (changes.ownerId && changes.ownerId !== current.ownerId) {
-      await assertActivePerson(tx, changes.ownerId);
+      await assertActivePerson(tx, changes.ownerId, OWNER_MUST_BE_ACTIVE);
     }
 
     await tx

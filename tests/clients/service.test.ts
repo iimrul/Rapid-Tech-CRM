@@ -1,7 +1,7 @@
 import { beforeEach, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 import { pool } from '@/db';
-import type { Role, Viewer } from '@/server/auth/viewer';
+import type { Viewer } from '@/server/auth/viewer';
 import {
   addContact,
   createClient,
@@ -15,24 +15,13 @@ import {
   updateContact,
   type ClientStatus,
 } from '@/server/clients/service';
-import { createAccount } from '@/server/people/accounts';
 import { deactivatePerson } from '@/server/people/service';
 import { ForbiddenError, NotFoundError } from '@/server/result';
-import { resetDb } from '../helpers/db';
+import { resetDb, twoConnectionsOpen } from '../helpers/db';
+import { asViewer } from '../helpers/people';
 
 let admin: Viewer;
 let member: Viewer;
-
-const asViewer = async (role: Role, email: string): Promise<Viewer> => {
-  const { id } = await createAccount({
-    name: email,
-    email,
-    role,
-    password: 'seed-pass-123',
-    mustChangePassword: false,
-  });
-  return { id, name: email, email, role, mustChangePassword: false };
-};
 
 beforeEach(async () => {
   await resetDb();
@@ -266,8 +255,6 @@ it('the first contact added later becomes the main contact; the next does not', 
 
 // Two things started together only overlap if each already has a database
 // connection open; otherwise the second waits for one and runs afterwards.
-const twoConnectionsOpen = () => Promise.all([pool.query('select 1'), pool.query('select 1')]);
-
 it('two contacts added at the same moment leave one main contact', async () => {
   for (const name of ['Bare Ltd', 'Bare Too', 'Bare Three']) {
     const { id } = await createClient(member, { name });

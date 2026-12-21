@@ -10,7 +10,9 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { TextAreaField } from '@/components/ui/fields';
 import { PillButton } from '@/components/ui/pill-button';
 import { Tabs } from '@/components/ui/tabs';
+import { useChangedFields } from '@/components/ui/use-changed-fields';
 import { useSendForm } from '@/components/ui/use-send-form';
+import type { Choice } from '@/lib/person-choices';
 import {
   deleteClientAction,
   setClientStatusAction,
@@ -20,7 +22,6 @@ import type { ClientDetail } from '@/server/clients/service';
 import { CompanyFields } from './client-form';
 import { ContactDialog } from './contact-dialog';
 import { ContactsCard } from './contacts-card';
-import type { OwnerChoice } from './owners';
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -33,21 +34,9 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 const withoutScheme = (address: string) => address.replace(/^https?:\/\//i, '').replace(/\/$/, '');
 
-const NOTHING_CHANGED: ReadonlySet<string> = new Set();
-
-/** The form's data, cut down to the named fields. */
-function onlyFields(form: FormData, names: ReadonlySet<string>): FormData {
-  const kept = new FormData();
-  for (const name of names) {
-    const value = form.get(name);
-    if (value !== null) kept.set(name, value);
-  }
-  return kept;
-}
-
 type ClientDetailViewProps = {
   client: ClientDetail;
-  owners: OwnerChoice[];
+  owners: Choice[];
   /** Only admins see Delete. The server checks again when it is used. */
   canDelete: boolean;
   /** This page's own address, list filter included: where the Summary tab points. */
@@ -62,16 +51,24 @@ export function ClientDetailView({ client, owners, canDelete, href }: ClientDeta
   const [saved, setSaved] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [addingContact, setAddingContact] = useState(false);
-  // The names of the fields changed on this page and not saved yet.
-  const [changed, setChanged] = useState<ReadonlySet<string>>(NOTHING_CHANGED);
   const [working, startTransition] = useTransition();
-  // Only what was changed here is sent, so a save cannot put back an old copy
-  // of a field that someone else has changed since this page was opened.
+  // What is stored, as one string: the form is rebuilt when it changes, and a
+  // save sends only the fields changed on this page (see useChangedFields).
+  const fields = useChangedFields(
+    JSON.stringify([
+      client.name,
+      client.industry,
+      client.website,
+      client.address,
+      client.ownerId,
+      client.notes,
+    ]),
+  );
   const details = useSendForm(
-    (form) => updateClientAction(client.id, onlyFields(form, changed)),
+    (form) => updateClientAction(client.id, fields.onlyChanged(form)),
     () => {
       setSaved(true);
-      setChanged(NOTHING_CHANGED);
+      fields.clear();
     },
   );
   const inactive = client.status === 'inactive';
@@ -81,25 +78,9 @@ export function ClientDetailView({ client, owners, canDelete, href }: ClientDeta
   // instant. A dialog left open should not be waiting there on return.
   useLayoutEffect(() => () => setAddingContact(false), []);
 
-  // What is stored, as one string. The form is rebuilt from it whenever it
-  // changes (a save tidies what was typed; a colleague saves something), but
-  // never while this page has changes of its own that are not saved yet.
-  const stored = JSON.stringify([
-    client.name,
-    client.industry,
-    client.website,
-    client.address,
-    client.ownerId,
-    client.notes,
-  ]);
-  const [formShows, setFormShows] = useState(stored);
-  if (formShows !== stored && changed.size === 0) setFormShows(stored);
-
   function noteChange(field: string) {
     setSaved(false);
-    if (field === '') return;
-    // Built on the latest set, so two fields changed in quick succession both count.
-    setChanged((before) => (before.has(field) ? before : new Set(before).add(field)));
+    fields.noteChange(field);
   }
 
   function toggleStatus() {
@@ -196,7 +177,7 @@ export function ClientDetailView({ client, owners, canDelete, href }: ClientDeta
 
         <form
           id={formId}
-          key={formShows}
+          key={fields.formKey}
           onSubmit={details.submit}
           onInput={(event) => noteChange((event.target as { name?: string }).name ?? '')}
           className="flex flex-col gap-4"

@@ -1,9 +1,9 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import { redirect, RedirectType } from 'next/navigation';
 import type { Viewer } from '@/server/auth/viewer';
 import { requireViewer } from '@/server/auth/viewer';
+import { redrawApp } from '@/server/redraw';
 import { runAction, type ActionResult } from '@/server/result';
 import {
   clientChangesFromForm,
@@ -25,14 +25,8 @@ import {
 
 // What the Clients screens can ask for. Each one checks again who is asking;
 // the service checks what may be done and every value (what arrives here is
-// whatever a browser chose to send).
-
-// Every clients page shows the list beside whatever is open, so each change
-// redraws them all. (With a type, the path is the route's folder, with its
-// route group, not the address.)
-function redrawClients(): void {
-  revalidatePath('/(app)/clients', 'layout');
-}
+// whatever a browser chose to send). A change can show on other sections too
+// (Home, a project, search), so each one redraws the signed-in app.
 
 async function change(work: (viewer: Viewer) => Promise<unknown>): Promise<ActionResult> {
   const viewer = await requireViewer();
@@ -40,7 +34,7 @@ async function change(work: (viewer: Viewer) => Promise<unknown>): Promise<Actio
     await work(viewer);
     return undefined;
   });
-  redrawClients();
+  redrawApp();
   return result;
 }
 
@@ -52,7 +46,7 @@ export async function createClientAction(form: FormData): Promise<ActionResult> 
   );
   if (!result.ok) return result;
 
-  redrawClients();
+  redrawApp();
   redirect(`/clients/${result.data.id}`, RedirectType.replace);
 }
 

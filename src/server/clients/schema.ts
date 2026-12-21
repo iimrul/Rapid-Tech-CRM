@@ -1,18 +1,15 @@
 import { z } from 'zod';
+import {
+  blankToNull,
+  optionalPersonId,
+  optionalText,
+  requiredText,
+  tooLong,
+} from '@/server/text-rules';
 
 // What may be typed in about a client and its contacts. The messages are
-// shown under the fields as they are. All text is trimmed; an optional field
-// left empty comes out as null ("nothing"), and one left out stays undefined
-// ("not given"), which an edit treats as "leave as it is".
-
-const tooLong = (max: number) => `Use at most ${max} characters.`;
-const blankToNull = (value: string) => (value === '' ? null : value);
-
-const requiredText = (max: number, missing: string) =>
-  z.string({ error: missing }).trim().min(1, missing).max(max, tooLong(max));
-
-const optionalText = (max: number) =>
-  z.string().trim().max(max, tooLong(max)).transform(blankToNull).optional();
+// shown under the fields as they are. (How text, empty fields and fields left
+// out are treated is in text-rules.ts.)
 
 // "acme.example" and "acme.example:8080" have no scheme; "http://…" and
 // "javascript:…" do.
@@ -60,7 +57,7 @@ export const clientSchema = z.object({
   website,
   address: optionalText(500),
   // An empty choice means "no owner".
-  ownerId: z.string().trim().max(100).transform(blankToNull).nullable().optional(),
+  ownerId: optionalPersonId(),
   notes: optionalText(5000),
 });
 
