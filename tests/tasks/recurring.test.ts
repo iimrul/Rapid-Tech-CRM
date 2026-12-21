@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { beforeEach, expect, it } from 'vitest';
-import { db } from '@/db';
+import { db, pool } from '@/db';
 import { tasks } from '@/db/schema';
 import { addDays, todayIn } from '@/lib/dates';
 import { listActivity } from '@/server/activity/service';
@@ -196,4 +196,39 @@ it('setting the open one to Does not repeat stops future ones', async () => {
   );
   await completeTask(member, first);
   expect(await nextOf(first)).toBeNull();
+});
+
+it('marking a repeating task done needs one database connection at a time', async () => {
+  // A transaction that asks for a second connection while it holds one waits
+  // forever once every connection is held by a transaction doing the same.
+  let inUse = 0;
+  let most = 0;
+  const taken = () => {
+    inUse += 1;
+    most = Math.max(most, inUse);
+  };
+  const givenBack = () => {
+    inUse -= 1;
+  };
+  const ticked = await weekly();
+  const fromStatus = await weekly();
+  pool.on('acquire', taken);
+  pool.on('release', givenBack);
+  try {
+    await completeTask(member, ticked);
+    await updateTask(member, fromStatus, { status: 'done' });
+    await createTask(admin, {
+      title: 'Back up the server',
+      assigneeId: member.id,
+      dueDate: today,
+      status: 'done',
+      repeatUnit: 'day',
+    });
+  } finally {
+    pool.off('acquire', taken);
+    pool.off('release', givenBack);
+  }
+  expect(await nextOf(ticked)).not.toBeNull();
+  expect(await nextOf(fromStatus)).not.toBeNull();
+  expect(most).toBe(1);
 });

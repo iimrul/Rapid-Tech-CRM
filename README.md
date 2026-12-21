@@ -143,10 +143,26 @@ Everyone signed in can comment on, and attach files to, any lead, client, projec
 - **Deleting** a lead, client, project or task also deletes its comments and files.
 - **Repeating tasks:** on a task, set **Repeat** to Days, Weeks or Months and **Every** to how many (left empty, 1). A repeating task needs a due date. When it is marked done, the next one is added at once, with the same details, due one interval later. Finished late, the missed ones are skipped and it keeps its rhythm: a Monday task stays on Mondays, and a task on the 31st falls on the last day of shorter months. **Reopening** a done one removes its next one while nobody has started it, commented on it or attached a file to it; after that it cannot be reopened. Set Repeat to **Does not repeat** to stop it.
 - **The bell**, at the top, says how many notifications are unread. You are told when someone else gives you a task or comments on one of yours, and, from the daily job, when a task of yours is due tomorrow, due today, and once when it is overdue. Choosing one opens its task; **Mark all as read** clears the count. Everyone sees only their own.
-- **The daily job** adds the due-date reminders (and sends the morning emails). Run it once a day, in the morning. Running it twice on the same day changes nothing.
-  - **On this PC:** `pnpm daily`. To have it run every morning, use Windows Task Scheduler: a daily task that runs `pnpm daily` in this folder.
+- **The daily job** adds the due-date reminders (and sends the morning emails). Without it, nobody is told when a task is due. Run it once a day, in the morning: by hand with `pnpm daily` in this folder, or every morning on its own (see the next section). Running it twice on the same day changes nothing, so it is always safe to run it again.
   - **Online:** a scheduler calls `https://<your address>/jobs/daily` once a day with the header `Authorization: Bearer <CRON_SECRET>`. Without `CRON_SECRET` set, that address does not exist.
 - **The morning email** (optional) lists a person's tasks due today and overdue, with a link to each; with nothing due, there is no email. It needs an email account to send from (the `SMTP_` settings and `MAIL_FROM` below). Once those are set, each person switches it on in **Profile**; until then Profile has no switch.
+
+### The daily job every morning, on this PC
+
+Open PowerShell in this folder and run this block once. It adds a task to Windows Task Scheduler that runs `pnpm daily` here at 8:00 every morning (or as soon as the PC is on, if it was off at 8:00), and writes how each run went to `storage\daily-job.log`:
+
+```powershell
+New-Item -ItemType Directory -Force storage | Out-Null
+$action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '/c pnpm daily >> storage\daily-job.log 2>&1' -WorkingDirectory (Get-Location).Path
+$trigger = New-ScheduledTaskTrigger -Daily -At 8am
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable
+Register-ScheduledTask -TaskName 'Rapid Tech CRM daily job' -Action $action -Trigger $trigger -Settings $settings
+```
+
+- **The database must be running** (Docker Desktop open) when it runs. If it was not, the log shows an error for that morning: run `pnpm daily` by hand that day.
+- **To see that it ran,** open `storage\daily-job.log`. Each run adds a line like `Daily job for 2026-12-22: 3 reminders added, 0 emails sent, 0 failed.`
+- **It runs while you are signed in to Windows.** To run it now, without waiting for the morning: `Start-ScheduledTask -TaskName 'Rapid Tech CRM daily job'`.
+- **To stop it,** or before setting it up again at another time (like `-At 7:30am`): `Unregister-ScheduledTask -TaskName 'Rapid Tech CRM daily job'`.
 
 ### Settings for Phase 5
 

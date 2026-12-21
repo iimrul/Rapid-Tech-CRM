@@ -243,10 +243,14 @@ function rhythmOf(unit: RepeatUnit | null, every: number | null) {
 /**
  * Makes the next occurrence of a repeating task that has just been done: the
  * same details, due on the next day of its rhythm that is after this one's
- * due date and not before today. Never a second one: the link back to this
+ * due date and not before `today`. Never a second one: the link back to this
  * task is unique. No timeline line: it is the same task coming back.
+ *
+ * `today` is read by the caller before its transaction. Read in here, it would
+ * take a second connection while the transaction holds one, and enough of
+ * those at the same moment would wait for each other for ever.
  */
-async function startNext(tx: Transaction, taskId: string): Promise<void> {
+async function startNext(tx: Transaction, taskId: string, today: string): Promise<void> {
   const [task] = await tx
     .select({
       title: tasks.title,
@@ -267,7 +271,6 @@ async function startNext(tx: Transaction, taskId: string): Promise<void> {
   const { dueDate, repeatEvery: every, repeatUnit: unit, repeatAnchor: anchor } = task;
   if (!dueDate || !every || !unit || !anchor) return;
 
-  const today = await businessToday();
   await tx
     .insert(tasks)
     .values({
@@ -415,6 +418,7 @@ export async function createTask(viewer: Viewer, input: TaskInput): Promise<{ id
   const status = task.status ?? 'todo';
   const rhythm = rhythmOf(task.repeatUnit ?? null, task.repeatEvery ?? null);
   if (rhythm.repeatUnit && !task.dueDate) refuseField('dueDate', NEEDS_DUE_DATE);
+  const today = await businessToday(); // before the transaction: see startNext
 
   return db.transaction(async (tx) => {
     await assertActivePerson(tx, task.assigneeId, ASSIGNEE_MUST_BE_ACTIVE);
@@ -462,7 +466,7 @@ export async function createTask(viewer: Viewer, input: TaskInput): Promise<{ id
     }
     if (status === 'done') {
       await recordCompleted(tx, viewer, created.id, task.title, link);
-      await startNext(tx, created.id);
+      await startNext(tx, created.id, today);
     }
     return created;
   });
@@ -478,6 +482,7 @@ export async function updateTask(
   const taskId = asId(id);
   // Only what is given is changed; a title, when given, must still be a title.
   const changes = taskSchema.partial().parse(input);
+  const today = await businessToday(); // before the transaction: see startNext
 
   await db.transaction(async (tx) => {
     const current = await lockTask(tx, taskId);
@@ -558,7 +563,7 @@ export async function updateTask(
 
     await tx.update(tasks).set(set).where(eq(tasks.id, taskId));
     // Made from what was just saved, so the next one has the new details.
-    if (done) await startNext(tx, taskId);
+    if (done) await startNext(tx, taskId, today);
   });
 }
 
@@ -566,6 +571,7 @@ export async function updateTask(
 export async function completeTask(viewer: Viewer, id: string): Promise<void> {
   assertSignedIn(viewer);
   const taskId = asId(id);
+  const today = await businessToday(); // before the transaction: see startNext
 
   await db.transaction(async (tx) => {
     const current = await lockTask(tx, taskId);
@@ -577,7 +583,7 @@ export async function completeTask(viewer: Viewer, id: string): Promise<void> {
       .set({ status: 'done', completedAt: now, updatedAt: now })
       .where(eq(tasks.id, taskId));
     await recordCompleted(tx, viewer, taskId, current.title, await storedLink(tx, current));
-    await startNext(tx, taskId);
+    await startNext(tx, taskId, today);
   });
 }
 
