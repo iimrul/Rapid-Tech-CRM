@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  check,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { NOTIFICATION_KINDS } from '../../lib/notification-text';
 import { user } from './auth';
 import { clients } from './clients';
 import { leads } from './sales';
@@ -70,5 +80,31 @@ export const files = pgTable(
     index('files_client_id_idx').on(table.clientId),
     index('files_project_id_idx').on(table.projectId),
     index('files_task_id_idx').on(table.taskId),
+  ],
+);
+
+export const notificationKind = pgEnum('notification_kind', NOTIFICATION_KINDS);
+
+// What the bell tells one person. A reminder carries a key ("due_today:<task>:
+// <date>") so the daily job can run twice without telling anyone twice.
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: text()
+      .notNull()
+      .references(() => user.id),
+    kind: notificationKind().notNull(),
+    taskId: uuid()
+      .notNull()
+      .references(() => tasks.id, { onDelete: 'cascade' }),
+    actorId: text().references(() => user.id),
+    dedupeKey: text().unique(),
+    createdAt: createdAt(),
+    readAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    index('notifications_user_id_created_at_idx').on(table.userId, table.createdAt),
+    index('notifications_task_id_idx').on(table.taskId),
   ],
 );

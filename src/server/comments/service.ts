@@ -1,9 +1,10 @@
 import { asc, eq } from 'drizzle-orm';
 import { db } from '@/db';
-import { comments, user } from '@/db/schema';
+import { comments, tasks, user } from '@/db/schema';
 import { recordActivity } from '@/server/activity/record';
 import { isAdmin } from '@/server/auth/permissions';
 import type { Viewer } from '@/server/auth/viewer';
+import { notify } from '@/server/notifications/notify';
 import { ForbiddenError, NotFoundError } from '@/server/result';
 import { asId, assertSignedIn, type Transaction } from '@/server/shared';
 import { linkColumn, resolveTarget, targetColumns, type Target } from '@/server/targets';
@@ -70,6 +71,22 @@ export async function addComment(
       ...resolved.timeline,
       detail: resolved.detail,
     });
+    // The person a task is given to hears of comments on it, but not of their own.
+    if (target.kind === 'task') {
+      const taskId = asId(target.id);
+      const [task] = await tx
+        .select({ assigneeId: tasks.assigneeId })
+        .from(tasks)
+        .where(eq(tasks.id, taskId));
+      if (task && task.assigneeId !== viewer.id) {
+        await notify(tx, {
+          userId: task.assigneeId,
+          kind: 'task_commented',
+          taskId,
+          actorId: viewer.id,
+        });
+      }
+    }
     return created;
   });
 }

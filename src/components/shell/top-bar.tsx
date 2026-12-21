@@ -9,6 +9,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Menu } from '@/components/ui/menu';
 import { PillButton } from '@/components/ui/pill-button';
 import type { Viewer } from '@/server/auth/viewer';
+import { Bell } from './bell';
 import { newItemsFor } from './menu';
 import { SearchBox } from './search-box';
 import { signOutEverywhere } from './sign-out-button';
@@ -49,6 +50,7 @@ export function TopBar({ viewer, onOpenMenu }: TopBarProps) {
         >
           <Search aria-hidden="true" className="size-4" />
         </Link>
+        <Bell />
         <Menu
           trigger={
             <PillButton variant="primary" icon={Plus}>

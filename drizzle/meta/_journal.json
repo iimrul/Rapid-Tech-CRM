@@ -57,6 +57,13 @@
       "when": 1797864606933,
       "tag": "0007_fuzzy_famine",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797866177938,
+      "tag": "0008_colossal_sleepwalker",
+      "breakpoints": true
     }
   ]
 }

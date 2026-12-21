@@ -9,6 +9,7 @@ import { recordActivity } from '@/server/activity/record';
 import { isAdmin } from '@/server/auth/permissions';
 import type { Viewer } from '@/server/auth/viewer';
 import { removeStoredFiles, storedFilesUnder } from '@/server/files/service';
+import { notify } from '@/server/notifications/notify';
 import { ForbiddenError, NotFoundError, RuleError } from '@/server/result';
 import {
   asChosenId,
@@ -450,6 +451,15 @@ export async function createTask(viewer: Viewer, input: TaskInput): Promise<{ id
       clientId: link.timelineClientId,
       detail: { title: task.title },
     });
+    // Someone given a task by someone else is told; a task for yourself is not news.
+    if (task.assigneeId !== viewer.id) {
+      await notify(tx, {
+        userId: task.assigneeId,
+        kind: 'task_assigned',
+        taskId: created.id,
+        actorId: viewer.id,
+      });
+    }
     if (status === 'done') {
       await recordCompleted(tx, viewer, created.id, task.title, link);
       await startNext(tx, created.id);
@@ -477,6 +487,14 @@ export async function updateTask(
     // only a newly chosen person has to be active.
     if (changes.assigneeId !== undefined && changes.assigneeId !== current.assigneeId) {
       await assertActivePerson(tx, changes.assigneeId, ASSIGNEE_MUST_BE_ACTIVE);
+      if (changes.assigneeId !== viewer.id) {
+        await notify(tx, {
+          userId: changes.assigneeId,
+          kind: 'task_assigned',
+          taskId,
+          actorId: viewer.id,
+        });
+      }
     }
 
     // The links are judged on what will be stored, so also when only one of
