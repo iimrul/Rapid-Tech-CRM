@@ -17,9 +17,11 @@ import { nameOfPerson, recordActivity } from '@/server/activity/record';
 import { assertAdmin, canSeeMoney, withoutMoney } from '@/server/auth/permissions';
 import type { Viewer } from '@/server/auth/viewer';
 import type { ClientStatus } from '@/server/clients/service';
+import { insertClient, insertContact } from '@/server/clients/writes';
 import { serviceTypeSchema } from '@/server/projects/schema';
 import { ForbiddenError, NotFoundError, RuleError } from '@/server/result';
 import {
+  asChosenId,
   asId,
   asPlainText,
   assertActivePerson,
@@ -32,7 +34,9 @@ import {
   leadSchema,
   lostReasonSchema,
   openLeadStageSchema,
+  winChoiceSchema,
   type LeadInput,
+  type WinChoice,
 } from './schema';
 
 // Leads: people and companies that might become clients, moving along the
@@ -40,7 +44,7 @@ import {
 // may see, add, edit, move, win and lose them; only admins delete one, and
 // only admins see or set its estimated value.
 
-export type { LeadInput } from './schema';
+export type { LeadInput, WinChoice } from './schema';
 export type { LeadSource, LeadStage, OpenLeadStage } from '@/lib/lead-stages';
 
 export type LeadSummary = {
@@ -83,6 +87,7 @@ export type LeadFilter = {
 };
 
 const OWNER_MUST_BE_ACTIVE = 'Choose an active team member as owner.';
+const CHOOSE_ACTIVE_CLIENT = 'Choose an active client.';
 
 // Exactly the fields of LeadSummary. The estimated value is not among them:
 // no list carries money, for anyone.
@@ -320,6 +325,87 @@ export async function markLeadLost(viewer: Viewer, id: string, reason: string): 
       await recordStageChange(tx, viewer, lead, current.stage, 'lost');
     }
   });
+}
+
+/**
+ * Marks the lead Won, linked to the client it became, and says which client
+ * that is. A lead that has a client already (one won before and reopened) is
+ * won into that client again, whatever was chosen. A lead already Won (a
+ * second click, or a colleague got there first) is left as it is.
+ */
+export async function winLead(
+  viewer: Viewer,
+  id: string,
+  choice: WinChoice,
+): Promise<{ clientId: string }> {
+  assertSignedIn(viewer);
+  const leadId = asId(id);
+
+  return db.transaction(async (tx) => {
+    const lead = await lockLead(tx, leadId);
+    if (lead.stage === 'won') {
+      if (lead.clientId) return { clientId: lead.clientId };
+      // Its client was deleted since: it can be won again once it is reopened.
+      throw new RuleError('This lead is already won.');
+    }
+
+    const clientId = lead.clientId ?? (await clientWonInto(tx, viewer, lead, choice));
+
+    await tx
+      .update(leads)
+      .set({ stage: 'won', clientId, lostReason: null, updatedAt: new Date() })
+      .where(eq(leads.id, leadId));
+    await recordStageChange(tx, viewer, { id: leadId, clientId }, lead.stage, 'won');
+    return { clientId };
+  });
+}
+
+/** The client a lead that has none is won into: a new one, or an active one chosen. */
+async function clientWonInto(
+  tx: Transaction,
+  viewer: Viewer,
+  lead: { contactName: string; email: string | null; phone: string | null; ownerId: string | null },
+  choice: WinChoice,
+): Promise<string> {
+  const chosen = winChoiceSchema.parse(choice);
+
+  if (chosen.client === 'new') {
+    const { id } = await insertClient(tx, viewer, {
+      name: chosen.name,
+      // The lead's owner looks after the client too, while still on the team.
+      ownerId: await activeOrNobody(tx, lead.ownerId),
+      firstContact: { name: chosen.contactName, email: chosen.email, phone: chosen.phone },
+    });
+    return id;
+  }
+
+  const clientId = asChosenId(chosen.clientId, CHOOSE_ACTIVE_CLIENT);
+  // Held until the win is saved, so the client cannot be set inactive or deleted meanwhile.
+  const [client] = await tx
+    .select({ status: clients.status })
+    .from(clients)
+    .where(eq(clients.id, clientId))
+    .for('update');
+  if (client?.status !== 'active') throw new RuleError(CHOOSE_ACTIVE_CLIENT);
+
+  if (chosen.addContact) {
+    await insertContact(tx, clientId, {
+      name: lead.contactName,
+      email: lead.email,
+      phone: lead.phone,
+    });
+  }
+  return clientId;
+}
+
+/** The person, while they are active; else nobody. */
+async function activeOrNobody(tx: Transaction, personId: string | null): Promise<string | null> {
+  if (!personId) return null;
+  const [person] = await tx
+    .select({ id: user.id })
+    .from(user)
+    .where(and(eq(user.id, personId), eq(user.active, true)));
+  return person ? person.id : null;
 }
 
 /** Removes the lead with its tasks and its timeline lines, for good. Admins only. */

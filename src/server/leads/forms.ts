@@ -1,4 +1,4 @@
-import type { LeadInput } from './schema';
+import type { LeadInput, WinChoice } from './schema';
 
 // Turns what a browser form sends into the shapes the service takes. Nothing
 // is checked here: the service does that.
@@ -62,4 +62,27 @@ export function leadChangesFromForm(form: FormData): Partial<LeadInput> {
   }
   if (form.has('services')) changes.services = services(form);
   return changes;
+}
+
+/**
+ * The win dialog: a new client with the contact's details, or an existing
+ * client and whether to add the lead's contact to it (a ticked box sends "on";
+ * an unticked one sends nothing). Anything but "new" is taken as an existing
+ * client, whose choice the service checks.
+ */
+export function winChoiceFromForm(form: FormData): WinChoice {
+  if (text(form, 'client') === 'new') {
+    return {
+      client: 'new',
+      name: text(form, 'name'),
+      contactName: text(form, 'contactName'),
+      email: text(form, 'email'),
+      phone: text(form, 'phone'),
+    };
+  }
+  return {
+    client: 'existing',
+    clientId: text(form, 'clientId'),
+    addContact: form.get('addContact') === 'on',
+  };
 }

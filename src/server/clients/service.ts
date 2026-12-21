@@ -24,6 +24,7 @@ import {
   type ContactInput,
   type NewClientInput,
 } from './schema';
+import { insertClient, insertContact } from './writes';
 
 // Clients and the people we talk to at each one. Everyone signed in may see
 // and edit them; only admins may delete a client.
@@ -210,26 +211,11 @@ export async function getClientCounts(
 
 export async function createClient(viewer: Viewer, input: NewClientInput): Promise<{ id: string }> {
   assertSignedIn(viewer);
-  const { firstContact, ...client } = newClientSchema.parse(input);
+  const client = newClientSchema.parse(input);
 
   return db.transaction(async (tx) => {
     if (client.ownerId) await assertActivePerson(tx, client.ownerId, OWNER_MUST_BE_ACTIVE);
-
-    const [created] = await tx
-      .insert(clients)
-      .values({ ...client, createdById: viewer.id })
-      .returning({ id: clients.id });
-
-    if (firstContact) {
-      await tx.insert(contacts).values({ ...firstContact, clientId: created.id, isPrimary: true });
-    }
-    await recordActivity(tx, {
-      kind: 'client_created',
-      actorId: viewer.id,
-      clientId: created.id,
-      detail: { name: client.name },
-    });
-    return created;
+    return insertClient(tx, viewer, client);
   });
 }
 
@@ -333,17 +319,7 @@ export async function addContact(
 
   return db.transaction(async (tx) => {
     await lockClient(tx, id);
-
-    const [main] = await tx
-      .select({ id: contacts.id })
-      .from(contacts)
-      .where(and(eq(contacts.clientId, id), eq(contacts.isPrimary, true)));
-
-    const [created] = await tx
-      .insert(contacts)
-      .values({ ...contact, clientId: id, isPrimary: !main })
-      .returning({ id: contacts.id });
-    return created;
+    return insertContact(tx, id, contact);
   });
 }
 

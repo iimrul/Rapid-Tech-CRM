@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { leadChangesFromForm, leadFromForm } from '@/server/leads/forms';
+import { leadChangesFromForm, leadFromForm, winChoiceFromForm } from '@/server/leads/forms';
 
 const formOf = (entries: [string, string][]) => {
   const form = new FormData();
@@ -50,4 +50,39 @@ it('the estimated value is carried only when the form has its field', () => {
     '',
   );
   expect(leadChangesFromForm(formOf([['estimatedValue', '9']]))).toEqual({ estimatedValue: '9' });
+});
+
+it('winChoiceFromForm reads a new-client choice and an existing-client choice', () => {
+  expect(
+    winChoiceFromForm(
+      formOf([
+        ['client', 'new'],
+        ['name', 'Bright'],
+        ['contactName', 'Sara'],
+        ['email', 's@b.example'],
+        ['phone', '0171'],
+        ['clientId', 'ignored'],
+      ]),
+    ),
+  ).toEqual({
+    client: 'new',
+    name: 'Bright',
+    contactName: 'Sara',
+    email: 's@b.example',
+    phone: '0171',
+  });
+  expect(
+    winChoiceFromForm(
+      formOf([
+        ['client', 'existing'],
+        ['clientId', 'c-1'],
+        ['addContact', 'on'],
+      ]),
+    ),
+  ).toEqual({ client: 'existing', clientId: 'c-1', addContact: true });
+  expect(winChoiceFromForm(formOf([['client', 'existing'], ['clientId', 'c-1']]))).toEqual({
+    client: 'existing',
+    clientId: 'c-1',
+    addContact: false,
+  });
 });

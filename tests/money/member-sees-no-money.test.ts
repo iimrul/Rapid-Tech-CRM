@@ -94,6 +94,7 @@ const CHANGES = [
   'updateLead',
   'setLeadStage',
   'markLeadLost',
+  'winLead',
   'deleteLead',
 ];
 

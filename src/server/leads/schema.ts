@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { LEAD_SOURCES, OPEN_LEAD_STAGES } from '@/lib/lead-stages';
 import { SERVICE_TYPES, type ServiceType } from '@/lib/project-stages';
+import { clientSchema, contactSchema } from '@/server/clients/schema';
 import {
   blankToNull,
   optionalEmail,
@@ -58,4 +59,29 @@ export const leadListShowSchema = z.enum(['open', 'all'], {
   error: 'Choose Open leads or All leads.',
 });
 
+/**
+ * Who a won lead becomes: a new client (its fields checked as a client's and
+ * a contact's are, under the win form's own field names), or an existing one.
+ * Whether that one is active is the service's to check.
+ */
+export const winChoiceSchema = z.discriminatedUnion(
+  'client',
+  [
+    z.object({
+      client: z.literal('new'),
+      name: clientSchema.shape.name,
+      contactName: contactSchema.shape.name,
+      email: contactSchema.shape.email,
+      phone: contactSchema.shape.phone,
+    }),
+    z.object({
+      client: z.literal('existing'),
+      clientId: z.string({ error: 'Choose an active client.' }),
+      addContact: z.boolean({ error: 'Choose whether to add the contact.' }),
+    }),
+  ],
+  { error: 'Choose a new or an existing client.' },
+);
+
 export type LeadInput = z.input<typeof leadSchema>;
+export type WinChoice = z.input<typeof winChoiceSchema>;

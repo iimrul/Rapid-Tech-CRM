@@ -5,13 +5,14 @@ import type { Viewer } from '@/server/auth/viewer';
 import { requireViewer } from '@/server/auth/viewer';
 import { redrawApp } from '@/server/redraw';
 import { runAction, type ActionResult } from '@/server/result';
-import { leadChangesFromForm, leadFromForm } from './forms';
+import { leadChangesFromForm, leadFromForm, winChoiceFromForm } from './forms';
 import {
   createLead,
   deleteLead,
   markLeadLost,
   setLeadStage,
   updateLead,
+  winLead,
   type OpenLeadStage,
 } from './service';
 
@@ -54,6 +55,17 @@ export async function setLeadStageAction(
 export async function markLeadLostAction(leadId: string, form: FormData): Promise<ActionResult> {
   const reason = form.get('reason');
   return change((viewer) => markLeadLost(viewer, leadId, typeof reason === 'string' ? reason : ''));
+}
+
+/** Wins the lead into a new or an existing client, and says which client. */
+export async function winLeadAction(
+  leadId: string,
+  form: FormData,
+): Promise<ActionResult<{ clientId: string }>> {
+  const viewer = await requireViewer();
+  const result = await runAction(() => winLead(viewer, leadId, winChoiceFromForm(form)));
+  redrawApp();
+  return result;
 }
 
 /** Deletes the lead (admins only) and sends the browser back to the list. */
