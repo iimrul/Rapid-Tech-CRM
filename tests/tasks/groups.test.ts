@@ -14,6 +14,8 @@ const task = (title: string, dueDate: string | null, status: TaskStatus = 'todo'
   projectName: null,
   clientId: null,
   clientName: null,
+  leadId: null,
+  leadName: null,
 });
 
 it('puts open tasks under when they are due, and done ones last', () => {

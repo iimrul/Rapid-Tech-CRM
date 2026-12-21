@@ -1,10 +1,11 @@
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 import { pool } from '@/db';
 import { activityHref } from '@/lib/activity-text';
 import { listActivity, type ActivityScope } from '@/server/activity/service';
 import type { Viewer } from '@/server/auth/viewer';
 import { createClient } from '@/server/clients/service';
+import { createLead, getLead, winLead } from '@/server/leads/service';
 import { deactivatePerson } from '@/server/people/service';
 import { createProject, deleteProject } from '@/server/projects/service';
 import { ForbiddenError, NotFoundError } from '@/server/result';
@@ -117,7 +118,7 @@ it('refuses a date that cannot be, and a priority or status that does not exist'
 });
 
 it('links to one project or one client, never both', async () => {
-  const both = 'Link a task to a project or a client, not both.';
+  const both = 'Link a task to one project, client or lead.';
   const onProject = await createTask(member, { ...call, projectId: site });
   expect(await getTask(member, onProject.id)).toMatchObject({
     projectId: site,
@@ -250,6 +251,8 @@ it('a list row says what, who, when and for whom', async () => {
       projectName: 'Website redesign',
       clientId: acme,
       clientName: 'Acme Trading',
+      leadId: null,
+      leadName: null,
     },
   ]);
 });
@@ -331,4 +334,89 @@ it('nobody who is not signed in reads or changes a task', async () => {
   await expect(completeTask(nobody, id)).rejects.toThrow(ForbiddenError);
   await expect(reopenTask(nobody, id)).rejects.toThrow(ForbiddenError);
   await expect(deleteTask(nobody, id)).rejects.toThrow(ForbiddenError);
+});
+
+describe('a task for a lead', () => {
+  let lead: string;
+  beforeEach(async () => {
+    lead = (await createLead(member, { contactName: 'Sara Khan', company: 'Bright Bakery' })).id;
+  });
+
+  it('a task linked to a lead is listed under the lead with its name', async () => {
+    const { id } = await createTask(member, { ...call, leadId: lead });
+    await createTask(member, { ...call, title: 'Not for the lead' });
+    expect(await listTasks(member, { leadId: lead })).toEqual([
+      expect.objectContaining({
+        id,
+        leadId: lead,
+        leadName: 'Bright Bakery',
+        projectId: null,
+        clientId: null,
+      }),
+    ]);
+    expect(await getTask(member, id)).toMatchObject({
+      linkedTo: 'lead',
+      leadId: lead,
+      leadName: 'Bright Bakery',
+    });
+    expect((await getLead(member, lead)).openTasks).toBe(1);
+    await expect(listTasks(member, { leadId: 'not-a-uuid' })).rejects.toThrow(NotFoundError);
+  });
+
+  it("a lead's task writes its lines with the lead", async () => {
+    const { id } = await createTask(member, { ...call, leadId: lead });
+    await completeTask(member, id);
+    expect(await kinds({ leadId: lead })).toEqual(['task_completed', 'task_added', 'lead_created']);
+    const [line] = await listActivity(member, { leadId: lead });
+    expect(activityHref(line)).toBe(`/tasks/${id}`);
+
+    // Once the lead is won, its tasks' lines are the client's too.
+    const { clientId } = await winLead(member, lead, {
+      client: 'new',
+      name: 'Bright Bakery',
+      contactName: 'Sara Khan',
+    });
+    const later = await createTask(member, { ...call, title: 'Welcome pack', leadId: lead });
+    const clientLines = await listActivity(member, { clientId });
+    expect(
+      clientLines.filter((entry) => entry.taskId === later.id).map((entry) => entry.kind),
+    ).toEqual(['task_added']);
+  });
+
+  it('a task linked to a lead and a client is refused', async () => {
+    const both = 'Link a task to one project, client or lead.';
+    await expect(createTask(member, { ...call, leadId: lead, clientId: acme })).rejects.toThrow(
+      both,
+    );
+    await expect(createTask(member, { ...call, leadId: lead, projectId: site })).rejects.toThrow(
+      both,
+    );
+    const onClient = await createTask(member, { ...call, clientId: acme });
+    await expect(updateTask(member, onClient.id, { leadId: lead })).rejects.toThrow(both);
+    await updateTask(member, onClient.id, { leadId: lead, clientId: null, projectId: null });
+    expect(await getTask(member, onClient.id)).toMatchObject({ linkedTo: 'lead', clientId: null });
+  });
+
+  it("an unknown lead is refused with 'Choose a lead from the list.'", async () => {
+    for (const id of ['not-a-uuid', UNKNOWN_ID]) {
+      await expect(createTask(member, { ...call, leadId: id }), id).rejects.toThrow(
+        'Choose a lead from the list.',
+      );
+    }
+  });
+
+  it('a task moved from a lead to a project loses the lead', async () => {
+    const { id } = await createTask(member, { ...call, leadId: lead });
+    await updateTask(member, id, { projectId: site, clientId: null, leadId: null });
+    expect(await getTask(member, id)).toMatchObject({
+      linkedTo: 'project',
+      projectId: site,
+      leadId: null,
+      leadName: null,
+    });
+    expect(await listTasks(member, { leadId: lead })).toEqual([]);
+
+    await updateTask(member, id, { projectId: null, clientId: null, leadId: lead });
+    expect(await getTask(member, id)).toMatchObject({ linkedTo: 'lead', projectId: null });
+  });
 });

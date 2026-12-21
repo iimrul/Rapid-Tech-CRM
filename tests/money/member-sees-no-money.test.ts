@@ -193,6 +193,7 @@ it('nothing a member can ask for carries the budget', async () => {
       await searchEverything(member, '8642097'),
       await searchEverything(member, '8,642,097.53'),
       await searchEverything(member, 'budget'),
+      await searchEverything(member, 'bright'),
     ],
   };
   expect(Object.keys(answers).sort()).toEqual([...SWEPT].sort());

@@ -1,6 +1,7 @@
 import { beforeEach, expect, it } from 'vitest';
 import type { Viewer } from '@/server/auth/viewer';
 import { createClient, setClientStatus } from '@/server/clients/service';
+import { createLead, markLeadLost, setLeadStage, winLead } from '@/server/leads/service';
 import { createProject, setProjectStage } from '@/server/projects/service';
 import { ForbiddenError } from '@/server/result';
 import { SEARCH_LIMIT, searchEverything, type SearchGroup } from '@/server/search/service';
@@ -129,4 +130,38 @@ it('an over-long search is cut, not refused', async () => {
 it('search needs someone signed in', async () => {
   const nobody = null as unknown as Viewer;
   await expect(searchEverything(nobody, 'acme')).rejects.toThrow(ForbiddenError);
+});
+
+it('leads are found by contact name and company, Won and Lost too', async () => {
+  const bright = (await createLead(member, { contactName: 'Sara Khan', company: 'Bright Bakery' }))
+    .id;
+  const omar = (await createLead(member, { contactName: 'Omar Faruk' })).id;
+  await markLeadLost(member, omar, 'No budget this year');
+
+  expect(titles((await searchEverything(member, 'bakery')).leads)).toEqual(['Bright Bakery']);
+  expect(titles((await searchEverything(member, 'SARA')).leads)).toEqual(['Bright Bakery']);
+  expect((await searchEverything(member, 'omar')).leads.hits).toEqual([
+    { id: omar, title: 'Omar Faruk', subtitle: 'Lost', href: `/leads/${omar}` },
+  ]);
+
+  await setLeadStage(member, bright, 'proposal_sent');
+  expect((await searchEverything(member, 'bright')).leads.hits).toEqual([
+    {
+      id: bright,
+      title: 'Bright Bakery',
+      subtitle: 'Proposal sent · Sara Khan',
+      href: `/leads/${bright}`,
+    },
+  ]);
+  await winLead(member, bright, { client: 'new', name: 'Bright Bakery', contactName: 'Sara Khan' });
+  expect((await searchEverything(member, 'sara')).leads.hits[0].subtitle).toBe('Won · Sara Khan');
+});
+
+it('a lead hit has exactly id, title, subtitle and href', async () => {
+  const admin = await asViewer('admin', 'boss@example.test');
+  await createLead(admin, { contactName: 'Sara Khan', estimatedValue: '8,642,097.53' });
+  const { leads } = await searchEverything(admin, 'sara');
+  expect(leads.hits).toHaveLength(1);
+  expect(Object.keys(leads.hits[0]).sort()).toEqual(['href', 'id', 'subtitle', 'title']);
+  expect(JSON.stringify(leads)).not.toMatch(/8[,.]?642[,.]?097|864209753/);
 });

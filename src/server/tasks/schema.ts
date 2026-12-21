@@ -13,7 +13,7 @@ const CHOOSE_STATUS = 'Choose To do, In progress or Done.';
 export const taskPrioritySchema = z.enum(TASK_PRIORITIES, { error: CHOOSE_PRIORITY });
 export const taskStatusSchema = z.enum(TASK_STATUSES, { error: CHOOSE_STATUS });
 
-// A project or client chosen in a select. An empty choice means "none".
+// A project, client or lead chosen in a select. An empty choice means "none".
 // Whether it exists is the service's to check.
 const optionalLink = () => z.string().trim().max(100).transform(blankToNull).nullable().optional();
 
@@ -27,6 +27,7 @@ export const taskSchema = z.object({
   status: z.string({ error: CHOOSE_STATUS }).pipe(taskStatusSchema).optional(),
   projectId: optionalLink(),
   clientId: optionalLink(),
+  leadId: optionalLink(),
 });
 
 export const taskListStatusSchema = z.enum([...TASK_STATUSES, 'open', 'all'], {

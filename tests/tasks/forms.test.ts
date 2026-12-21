@@ -7,11 +7,24 @@ const form = (fields: Record<string, string>): FormData => {
   return data;
 };
 
-it('reads the link select into one link at most', () => {
-  expect(linkFromField('project:p1')).toEqual({ projectId: 'p1', clientId: null });
-  expect(linkFromField('client:c1')).toEqual({ projectId: null, clientId: 'c1' });
-  for (const none of ['', 'lead:l1', 'project:', 'client:', 'nonsense', 'project']) {
-    expect(linkFromField(none), none).toEqual({ projectId: null, clientId: null });
+it('reads the link select into one link at most, always with all three halves', () => {
+  expect(linkFromField('project:p1')).toStrictEqual({
+    projectId: 'p1',
+    clientId: null,
+    leadId: null,
+  });
+  expect(linkFromField('client:c1')).toStrictEqual({
+    projectId: null,
+    clientId: 'c1',
+    leadId: null,
+  });
+  expect(linkFromField('lead:l1')).toStrictEqual({ projectId: null, clientId: null, leadId: 'l1' });
+  for (const none of ['', 'lead:', 'project:', 'client:', 'nonsense', 'project', 'task:t1']) {
+    expect(linkFromField(none), none).toStrictEqual({
+      projectId: null,
+      clientId: null,
+      leadId: null,
+    });
   }
 });
 
@@ -25,10 +38,11 @@ it('the new-task form reads its fields as text, and a priority or status only wh
     dueDate: '',
     projectId: null,
     clientId: 'c1',
+    leadId: null,
   });
   expect(
     taskFromForm(form({ title: 'Call', assigneeId: 'u1', priority: 'high' })),
-  ).toMatchObject({ priority: 'high', projectId: null, clientId: null });
+  ).toMatchObject({ priority: 'high', projectId: null, clientId: null, leadId: null });
   expect(taskFromForm(form({ title: 'Call', assigneeId: 'u1', status: 'done' }))).toMatchObject({
     status: 'done',
   });
@@ -39,10 +53,17 @@ it('an edit carries only the fields the form has, and both halves of a link', ()
   expect(taskChangesFromForm(form({ link: 'project:p1' }))).toStrictEqual({
     projectId: 'p1',
     clientId: null,
+    leadId: null,
+  });
+  expect(taskChangesFromForm(form({ link: 'lead:l1' }))).toStrictEqual({
+    projectId: null,
+    clientId: null,
+    leadId: 'l1',
   });
   expect(taskChangesFromForm(form({ link: '' }))).toStrictEqual({
     projectId: null,
     clientId: null,
+    leadId: null,
   });
   expect(
     taskChangesFromForm(form({ dueDate: '', priority: 'low', status: 'todo', assigneeId: 'u2' })),

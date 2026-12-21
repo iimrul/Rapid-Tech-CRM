@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, ilike, isNotNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db';
-import { clients, projects, tasks, user } from '@/db/schema';
+import { clients, leads, projects, tasks, user } from '@/db/schema';
 import { isPlainDate } from '@/lib/dates';
 import type { TaskPriority, TaskStatus } from '@/lib/task-labels';
 import { recordActivity } from '@/server/activity/record';
@@ -19,8 +19,8 @@ import {
 } from '@/server/shared';
 import { taskListStatusSchema, taskPrioritySchema, taskSchema, type TaskInput } from './schema';
 
-// Tasks: one thing to do, for one person, optionally for a project or a
-// client. Everyone signed in may see and edit them; a task is deleted by an
+// Tasks: one thing to do, for one person, optionally for a project, a client
+// or a lead. Everyone signed in may see and edit them; a task is deleted by an
 // admin or by the person who created it.
 
 export {
@@ -44,12 +44,15 @@ export type TaskSummary = {
   /** The client it is linked to, or its project's client. */
   clientId: string | null;
   clientName: string | null;
+  /** The lead it is linked to, called by its company or else its contact. */
+  leadId: string | null;
+  leadName: string | null;
 };
 
 export type TaskDetail = TaskSummary & {
   description: string | null;
   /** What the task itself is linked to. A project's task shows its client too, but is linked to the project. */
-  linkedTo: 'project' | 'client' | null;
+  linkedTo: 'project' | 'client' | 'lead' | null;
   createdByName: string;
   completedAt: Date | null;
   createdAt: Date;
@@ -67,14 +70,16 @@ export type TaskFilter = {
   projectId?: string;
   /** Tasks linked to this client directly or through one of its projects. */
   clientId?: string;
+  leadId?: string;
   /** Only tasks with a due date on or before this day. */
   dueOnOrBefore?: string;
 };
 
 const ASSIGNEE_MUST_BE_ACTIVE = 'Choose an active team member.';
-const ONE_LINK = 'Link a task to a project or a client, not both.';
+const ONE_LINK = 'Link a task to one project, client or lead.';
 const CHOOSE_PROJECT = 'Choose a project from the list.';
 const CHOOSE_CLIENT = 'Choose a client from the list.';
+const CHOOSE_LEAD = 'Choose a lead from the list.';
 
 const assignee = alias(user, 'assignee');
 const creator = alias(user, 'creator');
@@ -96,22 +101,37 @@ const summaryColumns = {
   projectName: projects.name,
   clientId: sql<string | null>`coalesce(${tasks.clientId}, ${projects.clientId})`,
   clientName: sql<string | null>`coalesce(${ownClient.name}, ${projectClient.name})`,
+  leadId: tasks.leadId,
+  leadName: sql<string | null>`coalesce(${leads.company}, ${leads.contactName})`,
 };
 
-/** Where a task hangs, and the client its timeline lines belong to. */
-type Link = { projectId: string | null; clientId: string | null; timelineClientId: string | null };
+/**
+ * Where a task hangs, and the client its timeline lines belong to: its own,
+ * its project's, or its lead's once the lead is won.
+ */
+type Link = {
+  projectId: string | null;
+  clientId: string | null;
+  leadId: string | null;
+  timelineClientId: string | null;
+};
+
+const NO_LINK: Link = { projectId: null, clientId: null, leadId: null, timelineClientId: null };
 
 /**
- * Checks what a task is to be linked to: at most one of a project and a
- * client, and it must exist. Its row is held until the transaction ends, so
- * it cannot be deleted in the same moment.
+ * Checks what a task is to be linked to: at most one of a project, a client
+ * and a lead, and it must exist. Its row is held until the transaction ends,
+ * so it cannot be deleted in the same moment.
  */
 async function resolveLink(
   tx: Transaction,
   projectId: string | null,
   clientId: string | null,
+  leadId: string | null,
 ): Promise<Link> {
-  if (projectId !== null && clientId !== null) throw new RuleError(ONE_LINK);
+  if ([projectId, clientId, leadId].filter((id) => id !== null).length > 1) {
+    throw new RuleError(ONE_LINK);
+  }
 
   if (projectId !== null) {
     const id = asChosenId(projectId, CHOOSE_PROJECT);
@@ -121,7 +141,7 @@ async function resolveLink(
       .where(eq(projects.id, id))
       .for('share');
     if (!project) throw new RuleError(CHOOSE_PROJECT);
-    return { projectId: id, clientId: null, timelineClientId: project.clientId };
+    return { ...NO_LINK, projectId: id, timelineClientId: project.clientId };
   }
 
   if (clientId !== null) {
@@ -132,29 +152,43 @@ async function resolveLink(
       .where(eq(clients.id, id))
       .for('share');
     if (!client) throw new RuleError(CHOOSE_CLIENT);
-    return { projectId: null, clientId: id, timelineClientId: id };
+    return { ...NO_LINK, clientId: id, timelineClientId: id };
   }
 
-  return { projectId: null, clientId: null, timelineClientId: null };
+  if (leadId !== null) {
+    const id = asChosenId(leadId, CHOOSE_LEAD);
+    const [lead] = await tx
+      .select({ clientId: leads.clientId })
+      .from(leads)
+      .where(eq(leads.id, id))
+      .for('share');
+    if (!lead) throw new RuleError(CHOOSE_LEAD);
+    return { ...NO_LINK, leadId: id, timelineClientId: lead.clientId };
+  }
+
+  return NO_LINK;
 }
 
 /** The link a stored task has, for its timeline lines. */
 async function storedLink(
   tx: Transaction,
-  task: { projectId: string | null; clientId: string | null },
+  task: { projectId: string | null; clientId: string | null; leadId: string | null },
 ): Promise<Link> {
-  if (task.projectId === null) {
-    return { projectId: null, clientId: task.clientId, timelineClientId: task.clientId };
+  if (task.projectId !== null) {
+    const [project] = await tx
+      .select({ clientId: projects.clientId })
+      .from(projects)
+      .where(eq(projects.id, task.projectId));
+    return { ...NO_LINK, projectId: task.projectId, timelineClientId: project?.clientId ?? null };
   }
-  const [project] = await tx
-    .select({ clientId: projects.clientId })
-    .from(projects)
-    .where(eq(projects.id, task.projectId));
-  return {
-    projectId: task.projectId,
-    clientId: null,
-    timelineClientId: project?.clientId ?? null,
-  };
+  if (task.leadId !== null) {
+    const [lead] = await tx
+      .select({ clientId: leads.clientId })
+      .from(leads)
+      .where(eq(leads.id, task.leadId));
+    return { ...NO_LINK, leadId: task.leadId, timelineClientId: lead?.clientId ?? null };
+  }
+  return { ...NO_LINK, clientId: task.clientId, timelineClientId: task.clientId };
 }
 
 /**
@@ -169,6 +203,7 @@ async function lockTask(tx: Transaction, taskId: string) {
       assigneeId: tasks.assigneeId,
       projectId: tasks.projectId,
       clientId: tasks.clientId,
+      leadId: tasks.leadId,
       createdById: tasks.createdById,
     })
     .from(tasks)
@@ -190,6 +225,7 @@ async function recordCompleted(
     actorId: viewer.id,
     taskId,
     projectId: link.projectId,
+    leadId: link.leadId,
     clientId: link.timelineClientId,
     detail: { title },
   });
@@ -218,6 +254,7 @@ export async function listTasks(viewer: Viewer, filter: TaskFilter = {}): Promis
     const clientId = asId(filter.clientId);
     conditions.push(or(eq(tasks.clientId, clientId), eq(projects.clientId, clientId)));
   }
+  if (filter.leadId !== undefined) conditions.push(eq(tasks.leadId, asId(filter.leadId)));
   if (filter.dueOnOrBefore !== undefined) {
     if (typeof filter.dueOnOrBefore !== 'string' || !isPlainDate(filter.dueOnOrBefore)) {
       throw new RuleError('Enter a real date.');
@@ -234,6 +271,7 @@ export async function listTasks(viewer: Viewer, filter: TaskFilter = {}): Promis
       .leftJoin(projects, eq(projects.id, tasks.projectId))
       .leftJoin(ownClient, eq(ownClient.id, tasks.clientId))
       .leftJoin(projectClient, eq(projectClient.id, projects.clientId))
+      .leftJoin(leads, eq(leads.id, tasks.leadId))
       .where(and(...conditions))
       // Ascending puts "no date" last. Priorities sort low, medium, high.
       .orderBy(asc(tasks.dueDate), desc(tasks.priority), sql`lower(${tasks.title})`, tasks.id)
@@ -261,13 +299,14 @@ export async function getTask(viewer: Viewer, id: string): Promise<TaskDetail> {
     .leftJoin(projects, eq(projects.id, tasks.projectId))
     .leftJoin(ownClient, eq(ownClient.id, tasks.clientId))
     .leftJoin(projectClient, eq(projectClient.id, projects.clientId))
+    .leftJoin(leads, eq(leads.id, tasks.leadId))
     .where(eq(tasks.id, taskId));
   if (!task) throw new NotFoundError();
 
   const { ownClientId, createdById, ...shown } = task;
   return {
     ...shown,
-    linkedTo: task.projectId ? 'project' : ownClientId ? 'client' : null,
+    linkedTo: task.projectId ? 'project' : ownClientId ? 'client' : task.leadId ? 'lead' : null,
     canDelete: isAdmin(viewer) || createdById === viewer.id,
   };
 }
@@ -280,7 +319,12 @@ export async function createTask(viewer: Viewer, input: TaskInput): Promise<{ id
 
   return db.transaction(async (tx) => {
     await assertActivePerson(tx, task.assigneeId, ASSIGNEE_MUST_BE_ACTIVE);
-    const link = await resolveLink(tx, task.projectId ?? null, task.clientId ?? null);
+    const link = await resolveLink(
+      tx,
+      task.projectId ?? null,
+      task.clientId ?? null,
+      task.leadId ?? null,
+    );
 
     const [created] = await tx
       .insert(tasks)
@@ -290,6 +334,7 @@ export async function createTask(viewer: Viewer, input: TaskInput): Promise<{ id
         status,
         projectId: link.projectId,
         clientId: link.clientId,
+        leadId: link.leadId,
         completedAt: status === 'done' ? new Date() : null,
         createdById: viewer.id,
       })
@@ -300,6 +345,7 @@ export async function createTask(viewer: Viewer, input: TaskInput): Promise<{ id
       actorId: viewer.id,
       taskId: created.id,
       projectId: link.projectId,
+      leadId: link.leadId,
       clientId: link.timelineClientId,
       detail: { title: task.title },
     });
@@ -330,16 +376,22 @@ export async function updateTask(
     }
 
     // The links are judged on what will be stored, so also when only one of
-    // the two is changed.
+    // the three is changed.
     let link: Link | null = null;
-    if (changes.projectId !== undefined || changes.clientId !== undefined) {
+    if (
+      changes.projectId !== undefined ||
+      changes.clientId !== undefined ||
+      changes.leadId !== undefined
+    ) {
       link = await resolveLink(
         tx,
         changes.projectId !== undefined ? changes.projectId : current.projectId,
         changes.clientId !== undefined ? changes.clientId : current.clientId,
+        changes.leadId !== undefined ? changes.leadId : current.leadId,
       );
       set.projectId = link.projectId;
       set.clientId = link.clientId;
+      set.leadId = link.leadId;
     }
 
     // Moving the status to Done, or away from it, is the same as the Done
