@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.31",
+    "@react-pdf/renderer": "^4.9.2",
     "better-auth": "^1.7.31",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.94.0",

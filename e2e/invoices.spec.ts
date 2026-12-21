@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { createInvoice, markInvoiceSent, recordPayment } from '@/server/invoices/service';
 import {
@@ -245,4 +246,23 @@ test('a member has no Money menu, no Invoice in + New, and gets not-found at eve
     await expect(page.getByText("This page doesn't exist")).toBeVisible();
   }
   expect((await page.request.get(`/invoices/${id}/pdf`)).status()).toBe(404);
+});
+
+test('Download PDF gives the admin a PDF file named after the number', async ({ page }) => {
+  const id = await seedInvoice(await seedClient('Acme Trading'), { sent: true });
+  await signIn(page, 'admin');
+  await page.goto(`/invoices/${id}`);
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Download PDF' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('INV-0001.pdf');
+  const bytes = await readFile(await file.path());
+  expect(bytes.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+});
+
+test('a PDF asked for while signed out leads to signing in, not to the file', async ({ page }) => {
+  const id = await seedInvoice(await seedClient('Acme Trading'), { sent: true });
+  const answer = await page.request.get(`/invoices/${id}/pdf`);
+  expect(answer.url()).toMatch(/\/sign-in/);
+  expect(answer.headers()['content-type']).not.toContain('application/pdf');
 });
