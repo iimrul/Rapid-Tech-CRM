@@ -187,6 +187,10 @@ export function TaskDetailView({ task, assignees, links, today, backTo }: TaskDe
                 <Link href={`/clients/${task.clientId}`} className="underline underline-offset-2">
                   {task.clientName}
                 </Link>
+              ) : task.linkedTo === 'lead' && task.leadId ? (
+                <Link href={`/leads/${task.leadId}`} className="underline underline-offset-2">
+                  {task.leadName}
+                </Link>
               ) : (
                 'General task'
               )}

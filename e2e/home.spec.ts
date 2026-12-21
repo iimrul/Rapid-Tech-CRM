@@ -1,6 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
+import { eq } from 'drizzle-orm';
+import { db } from '@/db';
+import { leads } from '@/db/schema';
 import { addDays } from '@/lib/dates';
-import { e2eToday, reseed, seedClient, seedProject, seedTask, signIn } from './helpers';
+import {
+  e2eToday,
+  reseed,
+  seedClient,
+  seedLead,
+  seedProject,
+  seedTask,
+  signIn,
+} from './helpers';
 
 test.beforeEach(reseed);
 
@@ -79,6 +90,43 @@ test('Projects shows the count per kind of work and what is due soon', async ({ 
   ).toBeVisible();
   await projects.getByRole('link', { name: 'Marketing & design 1' }).click();
   await expect(page).toHaveURL(/\/projects\?type=marketing_design$/);
+});
+
+test('Home counts open leads by stage and lists the leads added in the last 7 days', async ({
+  page,
+}) => {
+  await seedLead({ contactName: 'Sara Khan', company: 'Bright Bakery' });
+  await seedLead({ contactName: 'Omar Faruk', stage: 'contacted' });
+  await seedLead({ contactName: 'Lina Das', company: 'Old Mill', stage: 'contacted' });
+  await seedLead({ contactName: 'Rafi Ahmed', company: 'Done Deal', stage: 'won' });
+  const older = await seedLead({ contactName: 'Rita Sen', company: 'Long Ago' });
+  // Added eight days ago: still counted as New, but no longer just added.
+  await db
+    .update(leads)
+    .set({ createdAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) })
+    .where(eq(leads.id, older));
+  await signIn(page, 'member');
+  const card = section(page, 'Leads');
+  await expect(card.getByRole('link', { name: 'New 2' })).toBeVisible();
+  await expect(card.getByRole('link', { name: 'Contacted 2' })).toBeVisible();
+  await expect(card.getByRole('link', { name: 'Proposal sent 0' })).toBeVisible();
+  // Newest first, won ones too; the one added eight days ago is not there.
+  await expect(
+    card.getByRole('link', { name: /Bright Bakery|Omar Faruk|Old Mill|Done Deal|Long Ago/ }),
+  ).toHaveText([/Done Deal.*Won/, /Old Mill.*Lina Das.*Contacted/, /Omar Faruk/, /Bright Bakery/]);
+
+  await card.getByRole('link', { name: /Bright Bakery/ }).click();
+  await expect(page.getByRole('heading', { name: 'Bright Bakery' })).toBeVisible();
+  await page.goto('/home');
+  await section(page, 'Leads').getByRole('link', { name: 'Contacted 2' }).click();
+  await expect(page).toHaveURL(/\/leads$/);
+});
+
+test('with no lead added lately, the Leads card says so', async ({ page }) => {
+  await signIn(page, 'member');
+  await expect(
+    section(page, 'Leads').getByText('No leads added in the last 7 days.'),
+  ).toBeVisible();
 });
 
 test('Recent activity links to what it is about', async ({ page }) => {

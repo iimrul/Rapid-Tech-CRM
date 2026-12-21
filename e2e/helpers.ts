@@ -129,6 +129,7 @@ export async function seedTask(
     priority?: TaskPriority;
     projectId?: string;
     clientId?: string;
+    leadId?: string;
   },
   as: PersonKey = 'member',
 ): Promise<string> {
@@ -140,6 +141,7 @@ export async function seedTask(
     priority: input.priority,
     projectId: input.projectId,
     clientId: input.clientId,
+    leadId: input.leadId,
   });
   return id;
 }

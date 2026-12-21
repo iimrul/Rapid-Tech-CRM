@@ -9,6 +9,7 @@ import {
   NOT_REACHED,
   reseed,
   seedClient,
+  seedLead,
   seedProject,
   seedTask,
   shown,
@@ -100,6 +101,18 @@ test('New task from an inactive client is linked to that client', async ({ page 
   await facts(page).getByRole('link', { name: 'Dormant Co' }).click();
   await tab(page, 'Tasks').click();
   await expect(page.getByRole('link', { name: /Ask about renewing/ })).toBeVisible();
+});
+
+test('a task linked to a lead names the lead and leads to it', async ({ page }) => {
+  const lead = await seedLead({ contactName: 'Sara Khan', company: 'Bright Bakery' });
+  await seedTask({ title: 'Send the proposal', leadId: lead });
+  await signIn(page, 'member');
+  await page.goto('/tasks');
+  await expect(row(page, 'Send the proposal')).toContainText('Bright Bakery');
+  await row(page, 'Send the proposal').click();
+  await expect(page).toHaveURL(TASK_ADDRESS);
+  await facts(page).getByRole('link', { name: 'Bright Bakery' }).click();
+  await expect(page).toHaveURL(new RegExp(`/leads/${lead}$`));
 });
 
 test('one click marks a task done and one reopens it', async ({ page }, info) => {

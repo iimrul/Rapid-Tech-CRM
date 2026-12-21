@@ -2,6 +2,7 @@ import { ListPlus, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Timeline } from '@/components/activity/timeline';
+import { LeadLinks } from '@/components/leads/lead-links';
 import { ListDetail } from '@/components/shell/list-detail';
 import { TaskRows } from '@/components/tasks/task-rows';
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +15,7 @@ import { listActivity } from '@/server/activity/service';
 import { isAdmin } from '@/server/auth/permissions';
 import { requireViewer } from '@/server/auth/viewer';
 import { getClient, getClientCounts, type ClientDetail } from '@/server/clients/service';
+import { listLeads } from '@/server/leads/service';
 import { listPeople } from '@/server/people/service';
 import { listProjects } from '@/server/projects/service';
 import { NotFoundError } from '@/server/result';
@@ -41,9 +43,11 @@ export default async function ClientPage({ params, searchParams }: PageProps<'/c
   }
 
   // Only the open tab's list is fetched. None of these carries money.
-  const [people, counts, projects, tasks, entries] = await Promise.all([
+  const [people, counts, leads, projects, tasks, entries] = await Promise.all([
     listPeople(viewer),
     getClientCounts(viewer, client.id),
+    // The leads won into this client, for Summary (kept in the page under the other tabs too).
+    listLeads(viewer, { clientId: client.id, show: 'all' }),
     tab === 'projects' ? listProjects(viewer, { clientId: client.id, status: 'all' }) : null,
     tab === 'tasks' ? listTasks(viewer, { clientId: client.id, status: 'all' }) : null,
     tab === 'activity' ? listActivity(viewer, { clientId: client.id }) : null,
@@ -65,6 +69,15 @@ export default async function ClientPage({ params, searchParams }: PageProps<'/c
           canDelete={isAdmin(viewer)}
           tab={tab}
           counts={counts}
+          leads={
+            leads.length === 0 ? undefined : (
+              <section aria-label="Leads">
+                <Card title="Leads">
+                  <LeadLinks leads={leads} />
+                </Card>
+              </section>
+            )
+          }
           tabHrefs={{
             summary: withFilter(path, filter),
             projects: withFilter(path, filter, { tab: 'projects' }),

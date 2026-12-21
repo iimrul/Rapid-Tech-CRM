@@ -44,6 +44,8 @@ type ClientDetailViewProps = {
   tab: ClientTab;
   /** What is open for this client: shown on Summary, each a link to its tab. */
   counts: { openProjects: number; openTasks: number };
+  /** The leads won into this client, as a card drawn on the server; none, no card. */
+  leads?: ReactNode;
   /** This page's own addresses, list filter included: where the tabs point. */
   tabHrefs: Record<ClientTab, string>;
   /** The body of the Projects, Tasks or Activity tab, drawn on the server. */
@@ -60,6 +62,7 @@ export function ClientDetailView({
   canDelete,
   tab,
   counts,
+  leads,
   tabHrefs,
   children,
 }: ClientDetailViewProps) {
@@ -219,6 +222,7 @@ export function ClientDetailView({
             contacts={client.contacts}
             onResult={setActionError}
           />
+          {leads}
         </div>
 
         <form

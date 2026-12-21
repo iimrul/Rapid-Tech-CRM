@@ -10,7 +10,9 @@ export const metadata = { title: 'Search' };
 const first = (value: string | string[] | undefined): string =>
   (Array.isArray(value) ? value[0] : value) ?? '';
 
+// Leads first: they are the newest names in the business.
 const KINDS = [
+  { key: 'leads', label: 'Leads' },
   { key: 'clients', label: 'Clients' },
   { key: 'contacts', label: 'Contacts' },
   { key: 'projects', label: 'Projects' },
@@ -37,7 +39,7 @@ export default async function SearchPage({ searchParams }: PageProps<'/search'>)
 
       {found === null ? (
         <p className="text-sm text-ink-soft">
-          Type a name or a title to find clients, contacts, projects and tasks.
+          Type a name or a title to find leads, clients, contacts, projects and tasks.
         </p>
       ) : kinds.length === 0 ? (
         <p className="text-sm text-ink-soft">Nothing found for “{query}”.</p>

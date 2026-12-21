@@ -35,7 +35,7 @@ export function TaskRow({ task, href, today, selected = false, on = 'panel' }: T
 
   const done = task.status === 'done';
   const overdue = !done && task.dueDate !== null && task.dueDate < today;
-  const linkedTo = task.projectName ?? task.clientName;
+  const linkedTo = task.projectName ?? task.clientName ?? task.leadName;
 
   function toggle() {
     if (sending.current) return;
