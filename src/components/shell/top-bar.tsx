@@ -1,6 +1,6 @@
 'use client';
 
-import { Menu as MenuIcon, Plus } from 'lucide-react';
+import { Menu as MenuIcon, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useTransition } from 'react';
 import { Avatar } from '@/components/ui/avatar';
@@ -9,6 +9,7 @@ import { Menu } from '@/components/ui/menu';
 import { PillButton } from '@/components/ui/pill-button';
 import type { Viewer } from '@/server/auth/viewer';
 import { newItemsFor } from './menu';
+import { SearchBox } from './search-box';
 import { signOutEverywhere } from './sign-out-button';
 
 type TopBarProps = {
@@ -21,16 +22,31 @@ export function TopBar({ viewer, onOpenMenu }: TopBarProps) {
   const [signingOut, startSignOut] = useTransition();
 
   return (
-    <header className="flex items-center gap-3 px-1">
+    <header className="flex items-center gap-2 px-1 md:gap-3">
       <IconButton icon={MenuIcon} label="Open menu" className="md:hidden" onClick={onOpenMenu} />
+      {/* On a phone the name shares the row with the search button, New and
+          the avatar: it is a size smaller there, and on a very narrow screen
+          it ends in "…" rather than taking a second line. */}
       <Link
         href="/home"
-        className="rounded-full px-2 py-1 text-lg font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        className="min-w-0 truncate rounded-full px-2 py-1 text-base font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:text-lg"
       >
         Rapid Tech CRM
       </Link>
 
-      <div className="ml-auto flex items-center gap-2">
+      {/* From 768 px the search box sits in the bar. Below that a round link
+          leads to the search page, which has the box: one box on screen. */}
+      <SearchBox className="ml-4 hidden w-full max-w-sm md:block" />
+
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        <Link
+          href="/search"
+          aria-label="Search"
+          title="Search"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-white/50 text-ink transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:hidden"
+        >
+          <Search aria-hidden="true" className="size-4" />
+        </Link>
         <Menu
           trigger={
             <PillButton variant="primary" icon={Plus}>
