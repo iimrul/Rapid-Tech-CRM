@@ -10,6 +10,14 @@ function isTimeZone(name: string): boolean {
   }
 }
 
+/** A setting that may be left out; empty counts as left out. */
+const optionalSetting = () =>
+  z
+    .string()
+    .trim()
+    .transform((value) => (value === '' ? undefined : value))
+    .optional();
+
 const schema = z.object({
   DATABASE_URL: z.string().min(1),
   BETTER_AUTH_SECRET: z.string().min(32),
@@ -27,6 +35,25 @@ const schema = z.object({
     .trim()
     .transform((folder) => (folder === '' ? undefined : folder))
     .optional(),
+  // Email, for the morning email. Set up only with both SMTP_HOST and MAIL_FROM.
+  SMTP_HOST: optionalSetting(),
+  // Left out (or empty), 587.
+  SMTP_PORT: z
+    .string()
+    .trim()
+    .refine((port) => port === '' || (/^\d{1,5}$/.test(port) && Number(port) <= 65535))
+    .transform((port) => (port === '' ? 587 : Number(port)))
+    .optional()
+    .transform((port) => port || 587),
+  // "true" for a server that speaks TLS from the start (usually port 465).
+  SMTP_SECURE: z
+    .enum(['true', 'false', ''])
+    .optional()
+    .transform((secure) => secure === 'true'),
+  SMTP_USER: optionalSetting(),
+  SMTP_PASSWORD: optionalSetting(),
+  // Who the email is from, such as "Rapid Tech CRM <crm@example.com>".
+  MAIL_FROM: optionalSetting(),
   // The password a scheduler sends to /jobs/daily. Left out, that address is not found.
   CRON_SECRET: z
     .string()

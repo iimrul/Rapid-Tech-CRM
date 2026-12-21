@@ -156,3 +156,11 @@ test('when something breaks, a plain page says so and offers to try again', asyn
   await expect(page.getByLabel('Your name')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Something went wrong' })).toHaveCount(0);
 });
+
+test('Profile has no morning email switch while email is not set up', async ({ page }) => {
+  await signIn(page, 'member');
+  await page.goto('/profile');
+  await expect(page.getByRole('heading', { name: 'Password' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Morning email' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Morning email' })).toHaveCount(0);
+});

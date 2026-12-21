@@ -3,12 +3,16 @@ import { Avatar } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import { Panel } from '@/components/ui/panel';
 import { requireViewer } from '@/server/auth/viewer';
-import { NameForm } from './profile-forms';
+import { mailConfigured } from '@/server/mail/mailer';
+import { getMorningEmail } from '@/server/people/preferences';
+import { MorningEmailSwitch, NameForm } from './profile-forms';
 
 export const metadata = { title: 'Profile' };
 
 export default async function ProfilePage() {
   const viewer = await requireViewer();
+  // Without email set up, there is nothing to switch on.
+  const morningEmail = mailConfigured() ? await getMorningEmail(viewer) : null;
 
   return (
     <Panel tone="wash" className="flex flex-1 flex-col gap-6 p-5 md:p-8">
@@ -28,6 +32,11 @@ export default async function ProfilePage() {
         <Card title="Password">
           <ChangePasswordForm />
         </Card>
+        {morningEmail !== null ? (
+          <Card title="Morning email">
+            <MorningEmailSwitch on={morningEmail} />
+          </Card>
+        ) : null}
       </div>
     </Panel>
   );

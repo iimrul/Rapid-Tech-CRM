@@ -64,6 +64,13 @@
       "when": 1797866177938,
       "tag": "0008_colossal_sleepwalker",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797868887458,
+      "tag": "0009_sudden_red_shift",
+      "breakpoints": true
     }
   ]
 }

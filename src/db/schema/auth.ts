@@ -2,8 +2,8 @@ import { sql } from 'drizzle-orm';
 import { boolean, check, index, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 // The four tables Better Auth 1.7 needs, written from its own table list
-// (getAuthTables), plus three columns of ours on `user`: role, active and
-// mustChangePassword. Column names are snake_case in the database (the
+// (getAuthTables), plus four columns of ours on `user`: role, active,
+// mustChangePassword and morningEmail. Column names are snake_case in the database (the
 // `casing` option does that), property names stay camelCase.
 
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
@@ -23,6 +23,8 @@ export const user = pgTable(
     role: text().notNull().default('member'),
     active: boolean().notNull().default(true),
     mustChangePassword: boolean().notNull().default(true),
+    // Whether they get the morning email of tasks due (when email is set up).
+    morningEmail: boolean().notNull().default(false),
   },
   (table) => [
     // Emails are stored lower-case; this makes "the same email in other

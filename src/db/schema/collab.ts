@@ -1,10 +1,12 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  date,
   index,
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -107,4 +109,18 @@ export const notifications = pgTable(
     index('notifications_user_id_created_at_idx').on(table.userId, table.createdAt),
     index('notifications_task_id_idx').on(table.taskId),
   ],
+);
+
+// One row per person per day the morning email went out, taken before it is
+// sent: a second run that day finds it and sends nothing.
+export const morningEmails = pgTable(
+  'morning_emails',
+  {
+    userId: text()
+      .notNull()
+      .references(() => user.id),
+    day: date({ mode: 'string' }).notNull(),
+    sentAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.day] })],
 );
