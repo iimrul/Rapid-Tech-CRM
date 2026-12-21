@@ -33,7 +33,7 @@ export default async function TaskPage({ params, searchParams }: PageProps<'/tas
           task={task}
           assignees={assignees}
           links={links}
-          today={businessToday()}
+          today={await businessToday()}
           backTo="/tasks"
         />
       }

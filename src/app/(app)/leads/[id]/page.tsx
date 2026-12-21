@@ -76,7 +76,7 @@ export default async function LeadPage({ params, searchParams }: PageProps<'/lea
                 <TaskRows
                   tasks={tasks}
                   hrefFor={(task) => `/tasks/${task.id}`}
-                  today={businessToday()}
+                  today={await businessToday()}
                   on="card"
                 />
               )}
@@ -86,7 +86,7 @@ export default async function LeadPage({ params, searchParams }: PageProps<'/lea
             <Card title="Activity">
               <Timeline
                 entries={entries}
-                timeZone={businessTimeZone()}
+                timeZone={await businessTimeZone()}
                 empty="Nothing has happened yet."
               />
             </Card>

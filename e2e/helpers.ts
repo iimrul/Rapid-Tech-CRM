@@ -16,7 +16,8 @@ import {
 import { createAccount } from '@/server/people/accounts';
 import { createProject, setProjectStage, setProjectStatus } from '@/server/projects/service';
 import { createTask } from '@/server/tasks/service';
-import { businessToday } from '@/server/today';
+import { todayIn } from '@/lib/dates';
+import { defaultTimeZone } from '@/server/today';
 import { resetDb } from '../tests/helpers/db';
 import { PEOPLE, type PersonKey } from './fixtures';
 
@@ -194,7 +195,8 @@ export async function seedLead(
 }
 
 /** Today as the app under test sees it (the browser tests run on UTC). */
-export const e2eToday = (): string => businessToday();
+// The browser tests never choose a time zone in Settings, so the default one is the business's.
+export const e2eToday = (): string => todayIn(defaultTimeZone());
 
 /**
  * Switches an account off straight in the database and leaves its sessions

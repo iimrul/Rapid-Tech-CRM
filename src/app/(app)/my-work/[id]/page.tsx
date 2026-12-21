@@ -37,7 +37,7 @@ export default async function MyTaskPage({
           task={task}
           assignees={assignees}
           links={links}
-          today={businessToday()}
+          today={await businessToday()}
           backTo="/my-work"
         />
       }

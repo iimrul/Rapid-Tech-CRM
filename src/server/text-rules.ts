@@ -8,6 +8,15 @@ import { moneyToMinor } from '@/lib/money';
 // given"), which an edit treats as "leave as it is".
 
 export const tooLong = (max: number) => `Use at most ${max} characters.`;
+
+/**
+ * Refuses what was sent with that message under one field, the way the form
+ * shows it, for a rule that needs more than the field itself (the database,
+ * or another field).
+ */
+export function refuseField(field: string, message: string): never {
+  throw new z.ZodError([{ code: 'custom', path: [field], message, input: undefined }]);
+}
 export const blankToNull = (value: string) => (value === '' ? null : value);
 
 export const requiredText = (max: number, missing: string) =>

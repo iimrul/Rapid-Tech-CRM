@@ -31,14 +31,14 @@ const NEW_LEAD_LINES = 8;
 export default async function HomePage() {
   const viewer = await requireViewer();
   const firstName = viewer.name.trim().split(/\s+/)[0];
-  const today = businessToday();
+  const today = await businessToday();
 
   const [myDay, leadCounts, newLeads, counts, dueSoon, recent] = await Promise.all([
     // My open tasks that are overdue or due today.
     listTasks(viewer, { assigneeId: viewer.id, dueOnOrBefore: today }),
     countOpenLeadsByStage(viewer),
     // Today and the six days before it.
-    listLeadsAddedSince(viewer, addDays(today, -6), businessTimeZone()),
+    listLeadsAddedSince(viewer, addDays(today, -6), await businessTimeZone()),
     countActiveProjectsByType(viewer),
     listProjectsDueSoon(viewer, today),
     listActivity(viewer, 'all', RECENT_LINES),
@@ -170,7 +170,7 @@ export default async function HomePage() {
           <Card title="Recent activity">
             <Timeline
               entries={recent}
-              timeZone={businessTimeZone()}
+              timeZone={await businessTimeZone()}
               empty="Nothing has happened yet."
             />
           </Card>

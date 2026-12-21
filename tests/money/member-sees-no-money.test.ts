@@ -116,7 +116,7 @@ beforeEach(async () => {
   await resetDb();
   admin = await asViewer('admin', 'boss@example.test');
   member = await asViewer('member', 'staff@example.test');
-  today = businessToday();
+  today = await businessToday();
 
   // Everything is set up by the admin, the way money gets into the app, and
   // changed in every way that writes a timeline line.
@@ -187,7 +187,7 @@ it('nothing a member can ask for carries the budget', async () => {
     ],
     getLead: [await getLead(member, lead), await getLead(member, lostLead)],
     countOpenLeadsByStage: await countOpenLeadsByStage(member),
-    listLeadsAddedSince: await listLeadsAddedSince(member, today, businessTimeZone()),
+    listLeadsAddedSince: await listLeadsAddedSince(member, today, await businessTimeZone()),
     searchEverything: [
       await searchEverything(member, 'website'),
       await searchEverything(member, '8642097'),

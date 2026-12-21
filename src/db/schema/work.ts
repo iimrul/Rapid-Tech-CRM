@@ -16,6 +16,8 @@ import { PROJECT_STATUSES } from '../../lib/project-stages';
 import { TASK_PRIORITIES, TASK_STATUSES } from '../../lib/task-labels';
 import { user } from './auth';
 import { clients } from './clients';
+// Each file refers to the other only inside the callbacks below, so the loop is safe.
+import { invoices } from './money';
 import { leads } from './sales';
 import { serviceType } from './service-type';
 
@@ -41,6 +43,12 @@ export const activityKind = pgEnum('activity_kind', [
   'lead_created',
   'lead_stage_changed',
   'lead_owner_changed',
+  // Money: written for admins' eyes only, and left out for everyone else.
+  'invoice_created',
+  'invoice_sent',
+  'invoice_voided',
+  'payment_recorded',
+  'payment_deleted',
 ]);
 
 export const projects = pgTable(
@@ -130,6 +138,8 @@ export const activity = pgTable(
     leadId: uuid().references(() => leads.id, { onDelete: 'cascade' }),
     // A line outlives its task: "completed task X" stays after X is deleted.
     taskId: uuid().references(() => tasks.id, { onDelete: 'set null' }),
+    // Only a draft is ever deleted, and its lines go with it.
+    invoiceId: uuid().references(() => invoices.id, { onDelete: 'cascade' }),
     // Names as they were at the time. Never anything about money.
     detail: jsonb().$type<Record<string, string | null>>().notNull().default({}),
     // The clock, not the transaction's start: two lines written in one
@@ -143,5 +153,6 @@ export const activity = pgTable(
     index('activity_client_id_created_at_idx').on(table.clientId, table.createdAt),
     index('activity_project_id_created_at_idx').on(table.projectId, table.createdAt),
     index('activity_lead_id_created_at_idx').on(table.leadId, table.createdAt),
+    index('activity_invoice_id_idx').on(table.invoiceId),
   ],
 );

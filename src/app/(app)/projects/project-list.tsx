@@ -76,7 +76,7 @@ export async function ProjectList({
     listClients(viewer, { status: 'all' }),
     listPeople(viewer),
   ]);
-  const today = businessToday();
+  const today = await businessToday();
   const unfiltered =
     filter.q === '' &&
     filter.status === 'active' &&

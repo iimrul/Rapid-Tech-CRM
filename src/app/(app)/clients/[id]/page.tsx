@@ -55,7 +55,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<'/c
 
   const owners = personChoices(people, client.ownerId, 'No owner');
   const path = `/clients/${client.id}`;
-  const today = businessToday();
+  const today = await businessToday();
   const active = client.status === 'active';
 
   return (
@@ -173,7 +173,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<'/c
             <Card title="Activity">
               <Timeline
                 entries={entries}
-                timeZone={businessTimeZone()}
+                timeZone={await businessTimeZone()}
                 empty="Nothing has happened yet."
               />
             </Card>

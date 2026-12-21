@@ -46,7 +46,7 @@ it('no list carries an estimated value, for anyone', async () => {
   await createLead(admin, { contactName: 'Sara', estimatedValue: '8,642,097.53' });
   const lists = [
     await listLeads(admin, { show: 'all' }),
-    await listLeadsAddedSince(admin, businessToday(), businessTimeZone()),
+    await listLeadsAddedSince(admin, await businessToday(), await businessTimeZone()),
   ];
   for (const list of lists) {
     expect(list).toHaveLength(1);
