@@ -1,6 +1,6 @@
 import { and, eq, ilike, isNotNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db';
-import { activity, clients, projects, tasks, user } from '@/db/schema';
+import { activity, clients, invoices, projects, tasks, user } from '@/db/schema';
 import { addDays, isPlainDate } from '@/lib/dates';
 import {
   LAST_STAGE,
@@ -14,6 +14,7 @@ import { assertAdmin, canSeeMoney, withoutMoney } from '@/server/auth/permission
 import type { Viewer } from '@/server/auth/viewer';
 import type { ClientStatus } from '@/server/clients/service';
 import { ForbiddenError, NotFoundError, RuleError } from '@/server/result';
+import { refuseField } from '@/server/text-rules';
 import {
   asChosenId,
   asId,
@@ -125,6 +126,26 @@ function assertDatesInOrder(startDate: string | null, dueDate: string | null): v
  * Holds the project's row until the transaction ends, so two changes to it
  * never overlap: the second waits and then sees the first's result.
  */
+/**
+ * A project with invoices stays with its client: they are billed to that
+ * client, and its totals would no longer add up. A member is not told why.
+ */
+async function assertWithoutInvoices(tx: Transaction, viewer: Viewer, projectId: string) {
+  const [invoice] = await tx
+    .select({ id: invoices.id })
+    .from(invoices)
+    .where(eq(invoices.projectId, projectId))
+    .limit(1);
+  if (invoice) {
+    refuseField(
+      'clientId',
+      canSeeMoney(viewer)
+        ? 'This project has invoices, so it stays with its client.'
+        : 'This project stays with its client. Ask an admin to move it.',
+    );
+  }
+}
+
 async function lockProject(tx: Transaction, projectId: string) {
   const [current] = await tx
     .select({
@@ -277,6 +298,7 @@ export async function updateProject(
     if (changes.clientId !== undefined) {
       const chosen = asChosenId(changes.clientId, CHOOSE_CLIENT);
       if (chosen !== current.clientId) {
+        await assertWithoutInvoices(tx, viewer, projectId);
         clientId = await lockClientForProject(tx, chosen);
         // The project's timeline moves with it.
         await tx.update(activity).set({ clientId }).where(eq(activity.projectId, projectId));
@@ -383,11 +405,16 @@ export async function deleteProject(viewer: Viewer, id: string): Promise<void> {
   assertAdmin(viewer);
   const projectId = asId(id);
 
-  const removed = await db
-    .delete(projects)
-    .where(eq(projects.id, projectId))
-    .returning({ id: projects.id });
-  if (removed.length === 0) throw new NotFoundError();
+  await db.transaction(async (tx) => {
+    await lockProject(tx, projectId);
+    // Its invoices outlive it, and so does what their timeline says: what was
+    // sent and paid stays on the client's timeline.
+    await tx
+      .update(activity)
+      .set({ projectId: null })
+      .where(and(eq(activity.projectId, projectId), isNotNull(activity.invoiceId)));
+    await tx.delete(projects).where(eq(projects.id, projectId));
+  });
 }
 
 /** How many active projects there are of each kind of work. */

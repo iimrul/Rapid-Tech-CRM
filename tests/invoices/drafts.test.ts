@@ -14,7 +14,7 @@ import {
   deletePayment,
 } from '@/server/invoices/service';
 import { createClient } from '@/server/clients/service';
-import { createProject, deleteProject } from '@/server/projects/service';
+import { createProject, deleteProject, updateProject } from '@/server/projects/service';
 import { ForbiddenError, NotFoundError } from '@/server/result';
 import { draftFor, moneyWorld, newDraft, refusal, refusedWith } from './setup';
 
@@ -229,6 +229,46 @@ it('deleting a project keeps its invoices, no longer linked to it', async () => 
   expect(await getInvoice(admin, id)).toEqual(
     expect.objectContaining({ projectId: null, projectName: null, total: 150000 }),
   );
+});
+
+it('deleting a project keeps the timeline of its invoices on the client', async () => {
+  const shop = (
+    await createProject(admin, { name: 'Shop', clientId: acme, serviceType: 'web_software' })
+  ).id;
+  const id = await newDraft(admin, acme, { projectId: shop });
+  await markInvoiceSent(admin, id);
+  await recordPayment(admin, id, { date: TODAY, amount: '100', method: 'cash' });
+  await recordPayment(admin, id, { date: TODAY, amount: '50', method: 'cash' });
+  const [mistake] = (await getInvoice(admin, id)).payments;
+  await deletePayment(admin, mistake.id);
+  const moneyLines = async () =>
+    (await listActivity(admin, { clientId: acme }))
+      .map((line) => line.kind)
+      .filter((kind) => kind.startsWith('invoice_') || kind.startsWith('payment_'));
+  const before = await moneyLines();
+  expect(before).toEqual(
+    expect.arrayContaining(['invoice_created', 'invoice_sent', 'payment_recorded', 'payment_deleted']),
+  );
+
+  await deleteProject(admin, shop);
+  expect(await moneyLines()).toEqual(before);
+});
+
+it('a project with invoices stays with its client', async () => {
+  const bakery = (await createClient(admin, { name: 'Bright Bakery' })).id;
+  const id = await newDraft(admin, acme, { projectId: site });
+  expect(await refusedWith(updateProject(admin, site, { clientId: bakery }))).toBe(
+    'This project has invoices, so it stays with its client.',
+  );
+  // A member is not told about invoices.
+  expect(await refusedWith(updateProject(member, site, { clientId: bakery }))).toBe(
+    'This project stays with its client. Ask an admin to move it.',
+  );
+  expect(await getInvoice(admin, id)).toEqual(expect.objectContaining({ projectId: site }));
+
+  // Without invoices it moves.
+  await deleteInvoice(admin, id);
+  await updateProject(admin, site, { clientId: bakery });
 });
 
 it('the list finds invoices by number or client, and by what they are', async () => {
