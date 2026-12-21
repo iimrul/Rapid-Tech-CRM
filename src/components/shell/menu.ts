@@ -4,6 +4,7 @@ import {
   House,
   ListChecks,
   SquareCheckBig,
+  Target,
   UsersRound,
   type LucideIcon,
 } from 'lucide-react';
@@ -27,6 +28,11 @@ const SECTIONS: (MenuSection & { adminOnly?: boolean })[] = [
     ],
   },
   {
+    id: 'sales',
+    label: 'Sales',
+    items: [{ id: 'leads', label: 'Leads', href: '/leads', icon: Target }],
+  },
+  {
     id: 'customers',
     label: 'Customers',
     items: [{ id: 'clients', label: 'Clients', href: '/clients', icon: Handshake }],
@@ -48,6 +54,7 @@ const SECTIONS: (MenuSection & { adminOnly?: boolean })[] = [
 ];
 
 const NEW_ITEMS: (NewItem & { adminOnly?: boolean })[] = [
+  { label: 'Lead', href: '/leads/new' },
   { label: 'Client', href: '/clients/new' },
   { label: 'Project', href: '/projects/new' },
   { label: 'Task', href: '/tasks/new' },

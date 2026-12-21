@@ -8,6 +8,8 @@ type StageBarProps = {
   stages: readonly string[];
   /** The position of the stage the record is at. */
   current: number;
+  /** Which stages are shown as passed. Leave out for every stage before the current one. */
+  passed?: (index: number) => boolean;
   /** Makes every stage a button. Leave out to show the stages as plain text. */
   onSelect?: (stage: number) => void;
   disabled?: boolean;
@@ -28,7 +30,14 @@ const looks = {
  * current stage in teal. On a narrow screen the bar scrolls sideways, so the
  * stages never wrap out of order.
  */
-export function StageBar({ label, stages, current, onSelect, disabled }: StageBarProps) {
+export function StageBar({
+  label,
+  stages,
+  current,
+  passed = (index) => index < current,
+  onSelect,
+  disabled,
+}: StageBarProps) {
   return (
     <div className="overflow-x-auto rounded-full">
       {/* The role is spelled out: a list without bullets is otherwise not announced as one everywhere. */}
@@ -38,7 +47,7 @@ export function StageBar({ label, stages, current, onSelect, disabled }: StageBa
         className="flex w-max min-w-full items-center gap-1 rounded-full bg-white/60 p-1"
       >
         {stages.map((name, index) => {
-          const look = index < current ? 'passed' : index === current ? 'current' : 'later';
+          const look = index === current ? 'current' : passed(index) ? 'passed' : 'later';
           const isCurrent = index === current;
           return (
             <li key={name} className="flex-1">

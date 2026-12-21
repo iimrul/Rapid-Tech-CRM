@@ -12,21 +12,35 @@ const admin: Viewer = {
 const member: Viewer = { ...admin, id: 'm', role: 'member' };
 
 it('admins get the Admin section', () => {
-  expect(menuFor(admin).map((s) => s.id)).toEqual(['main', 'customers', 'work', 'admin']);
+  expect(menuFor(admin).map((s) => s.id)).toEqual(['main', 'sales', 'customers', 'work', 'admin']);
 });
 
 it('the Work section is there for everyone', () => {
-  expect(menuFor(member).map((s) => s.id)).toEqual(['main', 'customers', 'work']);
-  expect(menuFor(admin).map((s) => s.id)).toEqual(['main', 'customers', 'work', 'admin']);
+  expect(menuFor(member).map((s) => s.id)).toEqual(['main', 'sales', 'customers', 'work']);
+  expect(menuFor(admin).map((s) => s.id)).toEqual(['main', 'sales', 'customers', 'work', 'admin']);
   expect(newItemsFor(member)).toEqual([
+    { label: 'Lead', href: '/leads/new' },
     { label: 'Client', href: '/clients/new' },
     { label: 'Project', href: '/projects/new' },
     { label: 'Task', href: '/tasks/new' },
   ]);
 });
 
+it('Sales has Leads, right after My Work, for both roles; New offers a lead first', () => {
+  for (const viewer of [admin, member]) {
+    const [main, sales] = menuFor(viewer);
+    expect(main.items.at(-1)?.label).toBe('My Work');
+    expect({ ...sales, items: sales.items.map(({ id, label, href }) => ({ id, label, href })) }).toEqual({
+      id: 'sales',
+      label: 'Sales',
+      items: [{ id: 'leads', label: 'Leads', href: '/leads' }],
+    });
+    expect(newItemsFor(viewer)[0]).toEqual({ label: 'Lead', href: '/leads/new' });
+  }
+});
+
 it('members never get a link to Team', () => {
-  expect(menuFor(member).map((s) => s.id)).toEqual(['main', 'customers', 'work']);
+  expect(menuFor(member).map((s) => s.id)).toEqual(['main', 'sales', 'customers', 'work']);
   expect(
     menuFor(member)
       .flatMap((s) => s.items)
@@ -42,6 +56,7 @@ it('lists every section’s pages for an admin', () => {
   ).toEqual([
     ['Home', '/home'],
     ['My Work', '/my-work'],
+    ['Leads', '/leads'],
     ['Clients', '/clients'],
     ['Projects', '/projects'],
     ['Tasks', '/tasks'],
@@ -50,7 +65,7 @@ it('lists every section’s pages for an admin', () => {
 });
 
 it('everyone can start a new client', () => {
-  expect(newItemsFor(member)[0]).toEqual({ label: 'Client', href: '/clients/new' });
+  expect(newItemsFor(member)).toContainEqual({ label: 'Client', href: '/clients/new' });
 });
 
 it('a menu item is active on its own page and on pages beneath it', () => {

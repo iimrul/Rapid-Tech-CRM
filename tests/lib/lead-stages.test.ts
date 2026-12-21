@@ -6,6 +6,7 @@ import {
   LEAD_STAGES,
   leadName,
   OPEN_LEAD_STAGES,
+  passedStages,
 } from '@/lib/lead-stages';
 
 it('a lead moves through New, Contacted and Proposal sent to Won or Lost', () => {
@@ -32,4 +33,13 @@ it('a lead comes from one of five sources', () => {
 it('a lead is called by its company, else by its contact', () => {
   expect(leadName({ company: 'Acme', contactName: 'Sara Khan' })).toBe('Acme');
   expect(leadName({ company: null, contactName: 'Sara Khan' })).toBe('Sara Khan');
+});
+
+it('the stages before the current one are passed, but a lost lead never passed Won', () => {
+  const passed = (stage: (typeof LEAD_STAGES)[number]) =>
+    LEAD_STAGES.filter((_, index) => passedStages(stage)(index));
+  expect(passed('new')).toEqual([]);
+  expect(passed('proposal_sent')).toEqual(['new', 'contacted']);
+  expect(passed('won')).toEqual(['new', 'contacted', 'proposal_sent']);
+  expect(passed('lost')).toEqual(['new', 'contacted', 'proposal_sent']);
 });

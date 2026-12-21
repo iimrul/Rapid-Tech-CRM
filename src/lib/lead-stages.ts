@@ -45,3 +45,13 @@ export const LEAD_SOURCE_LABELS: Record<LeadSource, string> = {
 export function leadName(lead: { company: string | null; contactName: string }): string {
   return lead.company ?? lead.contactName;
 }
+
+/**
+ * Which stages of the bar a lead at `stage` has passed: those before it,
+ * except that a lost lead never passed Won.
+ */
+export function passedStages(stage: LeadStage): (index: number) => boolean {
+  const current = LEAD_STAGES.indexOf(stage);
+  const won = LEAD_STAGES.indexOf('won');
+  return (index) => index < current && !(stage === 'lost' && index === won);
+}

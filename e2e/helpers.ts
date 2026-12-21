@@ -2,10 +2,17 @@ import { expect, type Locator, type Page, type Route } from '@playwright/test';
 import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { user } from '@/db/schema';
+import { leadName, type LeadStage } from '@/lib/lead-stages';
 import { LAST_STAGE, type ServiceType } from '@/lib/project-stages';
 import type { TaskPriority } from '@/lib/task-labels';
 import type { Viewer } from '@/server/auth/viewer';
 import { createClient, setClientStatus, type ClientStatus } from '@/server/clients/service';
+import {
+  createLead,
+  markLeadLost,
+  setLeadStage,
+  winLead,
+} from '@/server/leads/service';
 import { createAccount } from '@/server/people/accounts';
 import { createProject, setProjectStage, setProjectStatus } from '@/server/projects/service';
 import { createTask } from '@/server/tasks/service';
@@ -134,6 +141,53 @@ export async function seedTask(
     projectId: input.projectId,
     clientId: input.clientId,
   });
+  return id;
+}
+
+/**
+ * Adds a lead through the service, as the member unless `as` says otherwise:
+ * an estimated value needs the admin. With `clientId` it is won into that
+ * client first (as a lead won before and reopened); then it is moved to
+ * `stage`. Won without a client makes a new client of the lead's name.
+ */
+export async function seedLead(
+  input: {
+    contactName: string;
+    company?: string;
+    email?: string;
+    phone?: string;
+    stage?: LeadStage;
+    ownerId?: string;
+    services?: ServiceType[];
+    estimatedValue?: string;
+    clientId?: string;
+  },
+  as: PersonKey = 'member',
+): Promise<string> {
+  const viewer = await viewerOf(as);
+  const { id } = await createLead(viewer, {
+    contactName: input.contactName,
+    company: input.company,
+    email: input.email,
+    phone: input.phone,
+    ownerId: input.ownerId,
+    services: input.services,
+    ...(input.estimatedValue === undefined ? {} : { estimatedValue: input.estimatedValue }),
+  });
+  if (input.clientId !== undefined) {
+    await winLead(viewer, id, { client: 'existing', clientId: input.clientId, addContact: false });
+  }
+  if (input.stage === 'won' && input.clientId === undefined) {
+    await winLead(viewer, id, {
+      client: 'new',
+      name: leadName({ company: input.company ?? null, contactName: input.contactName }),
+      contactName: input.contactName,
+    });
+  } else if (input.stage === 'lost') {
+    await markLeadLost(viewer, id, 'Went with another agency');
+  } else if (input.stage !== undefined && input.stage !== 'won') {
+    await setLeadStage(viewer, id, input.stage);
+  }
   return id;
 }
 

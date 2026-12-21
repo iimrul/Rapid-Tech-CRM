@@ -26,12 +26,14 @@ export function useChangedFields(stored: string) {
     setChanged((before) => (before.has(field) ? before : new Set(before).add(field)));
   }
 
-  /** The form's data, cut down to the fields that were changed. */
+  /**
+   * The form's data, cut down to the fields that were changed. A field with
+   * several values (ticked boxes of one name) keeps every one of them.
+   */
   function onlyChanged(form: FormData): FormData {
     const kept = new FormData();
     for (const name of changed) {
-      const value = form.get(name);
-      if (value !== null) kept.set(name, value);
+      for (const value of form.getAll(name)) kept.append(name, value);
     }
     return kept;
   }
