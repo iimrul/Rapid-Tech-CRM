@@ -14,7 +14,7 @@ const OPEN_PATHS = new Set(['/sign-in', '/ui-kit', '/jobs/daily']);
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (OPEN_PATHS.has(pathname) || pathname.startsWith('/api/auth/')) return NextResponse.next();
+  if (OPEN_PATHS.has(pathname)) return NextResponse.next();
   if (getSessionCookie(request)) return NextResponse.next();
   return NextResponse.redirect(new URL('/sign-in', request.url));
 }

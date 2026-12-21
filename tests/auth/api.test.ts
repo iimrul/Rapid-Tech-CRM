@@ -6,9 +6,10 @@ import { auth } from '@/server/auth/auth';
 import { createAccount } from '@/server/people/accounts';
 import { resetDb } from '../helpers/db';
 
-// The sign-in library also answers requests sent straight to /api/auth/*,
-// which the app's own screens never use. These tests send such requests the
-// way a signed-in person with a little know-how could.
+// The sign-in library can answer requests of its own (/api/auth/*). The app
+// gives it no web address (the screens sign in through server actions), so
+// none can reach it today; these tests send such requests straight to the
+// library, so that it stays safe even if it is given one again.
 
 const ORIGIN = 'http://localhost:3000';
 

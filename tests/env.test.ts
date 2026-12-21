@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { parseEnv } from '@/env';
 
@@ -34,4 +35,10 @@ it('reads the email settings: port 587 unless given, secure only when "true"', (
   expect(() => parseEnv({ ...full, SMTP_PORT: 'twenty' })).toThrow(/SMTP_PORT/);
   expect(() => parseEnv({ ...full, SMTP_SECURE: 'yes' })).toThrow(/SMTP_SECURE/);
   expect(() => parseEnv({ ...full, CRON_SECRET: 'short' })).toThrow(/CRON_SECRET/);
+});
+
+it('refuses the example secret: everyone can read it in .env.example', () => {
+  const example = /^BETTER_AUTH_SECRET=(.+)$/m.exec(readFileSync('.env.example', 'utf8'))?.[1];
+  expect(example).toBeTruthy();
+  expect(() => parseEnv({ ...full, BETTER_AUTH_SECRET: example })).toThrow(/BETTER_AUTH_SECRET/);
 });

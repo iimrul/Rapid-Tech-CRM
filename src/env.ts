@@ -18,9 +18,15 @@ const optionalSetting = () =>
     .transform((value) => (value === '' ? undefined : value))
     .optional();
 
+// The placeholder in .env.example. Anyone can read it, so it is never accepted.
+const EXAMPLE_SECRET = 'replace-me-with-a-generated-secret-of-32-plus-characters';
+
 const schema = z.object({
   DATABASE_URL: z.string().min(1),
-  BETTER_AUTH_SECRET: z.string().min(32),
+  BETTER_AUTH_SECRET: z
+    .string()
+    .min(32)
+    .refine((secret) => secret !== EXAMPLE_SECRET),
   BETTER_AUTH_URL: z.url(),
   // Which day counts as "today". Left out (or empty), the machine's own zone is used.
   BUSINESS_TIME_ZONE: z

@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { createAccount } from '@/server/people/accounts';
 import { PEOPLE } from './fixtures';
 import { openAndChoose, reseed, signIn } from './helpers';
 
@@ -94,5 +95,63 @@ test('a newcomer can sign out instead of choosing a password', async ({ page }) 
   await signIn(page, 'newcomer');
   await expect(page).toHaveURL(/\/change-password$/);
   await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test('the sign-in library has no web address of its own', async ({ page, request }) => {
+  // Signed out, its old address is turned away like any other.
+  const signedOut = await request.post('/api/auth/sign-in/email', {
+    data: { email: PEOPLE.admin.email, password: PEOPLE.admin.password },
+    maxRedirects: 0,
+  });
+  expect(signedOut.status()).toBe(307);
+  expect(signedOut.headers().location).toMatch(/\/sign-in$/);
+  // Signed in, the app's own "doesn't exist" page answers (an unknown address
+  // shows it inside the app), never the library: no session handed out, no
+  // name changed.
+  await signIn(page, 'admin');
+  const session = await page.request.get('/api/auth/get-session');
+  expect(session.headers()['content-type']).toMatch(/^text\/html/);
+  // The apostrophe arrives escaped, one way or another.
+  expect(await session.text()).toMatch(/This page doesn\S{1,6}t exist/);
+  const update = await page.request.post('/api/auth/update-user', { data: { name: 'Taken' } });
+  expect(update.headers()['content-type'] ?? '').not.toMatch(/json/);
+  await page.goto('/profile');
+  await expect(page.getByRole('button', { name: PEOPLE.admin.name })).toBeVisible();
+});
+
+/** Tries to sign in and waits for the answer. */
+async function trySignIn(page: Page, email: string, password: string): Promise<void> {
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(password);
+  await Promise.all([
+    page.waitForResponse(
+      (response) => response.request().method() === 'POST' && /\/sign-in$/.test(response.url()),
+    ),
+    page.getByRole('button', { name: 'Sign in' }).click(),
+  ]);
+}
+
+test('after five wrong passwords, even the right one has to wait', async ({ page }, info) => {
+  // A person and an address of this test's own, so its failures hold up no other test.
+  const email = `guarded-${info.project.name}@example.test`;
+  const password = 'the-right-one-123';
+  await createAccount({
+    name: 'Guarded',
+    email,
+    role: 'member',
+    password,
+    mustChangePassword: false,
+  });
+  await page.setExtraHTTPHeaders({
+    'x-forwarded-for': info.project.name === 'phone' ? '203.0.113.2' : '203.0.113.1',
+  });
+  await page.goto('/sign-in');
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    await trySignIn(page, email, 'not-the-password');
+    await expect(page.getByText('Email or password is incorrect.')).toBeVisible();
+  }
+  await trySignIn(page, email, password);
+  await expect(page.getByText('Too many attempts. Try again in 15 minutes.')).toBeVisible();
   await expect(page).toHaveURL(/\/sign-in$/);
 });

@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { normalizeEmail, setMustChangePassword } from '@/server/people/accounts';
 import { runAction, type ActionResult } from '@/server/result';
 import { auth, DEACTIVATED_MESSAGE, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from './auth';
+import { addressOf, signInThrottle, TOO_MANY_ATTEMPTS } from './throttle';
 import { requirePendingViewer, requireViewer } from './viewer';
 
 const SIGN_IN_FAILED = 'Email or password is incorrect.';
@@ -21,18 +22,27 @@ export async function signInAction(_prev: SignInState, form: FormData): Promise<
   const password = String(form.get('password') ?? '');
   if (!email || !password) return { error: SIGN_IN_FAILED, email };
 
+  // Too many failures lately, for this email or from this address: the
+  // password is not even checked (see throttle.ts).
+  const requestHeaders = await headers();
+  const address = addressOf(requestHeaders.get('x-forwarded-for'));
+  const wait = signInThrottle.minutesToWait(email, address, Date.now());
+  if (wait > 0) return { error: TOO_MANY_ATTEMPTS(wait), email };
+
   try {
-    await auth.api.signInEmail({ body: { email, password }, headers: await headers() });
+    await auth.api.signInEmail({ body: { email, password }, headers: requestHeaders });
   } catch (error) {
     if (isAPIError(error)) {
       // One message for an unknown email and a wrong password alike. The
       // deactivated message is only reached with the right password.
       const deactivated = error.message === DEACTIVATED_MESSAGE;
+      if (!deactivated) signInThrottle.failed(email, address, Date.now());
       return { error: deactivated ? DEACTIVATED_MESSAGE : SIGN_IN_FAILED, email };
     }
     console.error(error);
     return { error: UNEXPECTED, email };
   }
+  signInThrottle.succeeded(email);
 
   // The form then loads /home with a full page load, so nothing kept in the
   // browser from an earlier sign-in on this computer survives.
