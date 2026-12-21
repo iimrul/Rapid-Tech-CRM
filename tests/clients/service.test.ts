@@ -7,6 +7,7 @@ import {
   createClient,
   deleteClient,
   getClient,
+  getClientCounts,
   listClients,
   makePrimaryContact,
   removeContact,
@@ -16,8 +17,14 @@ import {
   type ClientStatus,
 } from '@/server/clients/service';
 import { deactivatePerson } from '@/server/people/service';
-import { createProject, deleteProject } from '@/server/projects/service';
+import {
+  createProject,
+  deleteProject,
+  setProjectStage,
+  setProjectStatus,
+} from '@/server/projects/service';
 import { ForbiddenError, NotFoundError, RuleError } from '@/server/result';
+import { completeTask, createTask, listTasks } from '@/server/tasks/service';
 import { resetDb, twoConnectionsOpen } from '../helpers/db';
 import { asViewer } from '../helpers/people';
 
@@ -358,4 +365,41 @@ it('a delete and a new project at the same moment never leave a project without 
     );
     expect(orphans.rows[0].n).toBe(0);
   }
+});
+
+it('counts a client’s open projects and open tasks', async () => {
+  const { id } = await createClient(member, acme);
+  const project = async (name: string) =>
+    (await createProject(member, { name, clientId: id, serviceType: 'web_software' })).id;
+  const active = await project('Active');
+  const held = await project('Held');
+  const finished = await project('Finished');
+  const dropped = await project('Dropped');
+  await setProjectStatus(member, held, 'on_hold');
+  await setProjectStage(member, finished, 4);
+  await setProjectStatus(member, dropped, 'cancelled');
+
+  const task = (more: object) => createTask(member, { title: 'T', assigneeId: member.id, ...more });
+  await task({ projectId: active });
+  await task({ clientId: id });
+  await completeTask(member, (await task({ clientId: id })).id);
+  // A general task belongs to no client.
+  await task({});
+  // Nor does another client's work.
+  const other = await createClient(member, { name: 'Other Co' });
+  await createProject(member, { name: 'Theirs', clientId: other.id, serviceType: 'it_support' });
+  await task({ clientId: other.id });
+
+  expect(await getClientCounts(member, id)).toEqual({ openProjects: 2, openTasks: 2 });
+  expect(await getClientCounts(member, other.id)).toEqual({ openProjects: 1, openTasks: 1 });
+  await expect(getClientCounts(member, 'not-a-uuid')).rejects.toThrow(NotFoundError);
+  await expect(getClientCounts(member, UNKNOWN_ID)).rejects.toThrow(NotFoundError);
+  await expect(getClientCounts(null as unknown as Viewer, id)).rejects.toThrow(ForbiddenError);
+});
+
+it('deleting a client deletes the tasks linked straight to it', async () => {
+  const { id } = await createClient(member, { name: 'Short Lived' });
+  await createTask(member, { title: 'Follow up', assigneeId: member.id, clientId: id });
+  await deleteClient(admin, id);
+  expect(await listTasks(member, { status: 'all' })).toEqual([]);
 });

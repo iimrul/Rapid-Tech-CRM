@@ -1,0 +1,410 @@
+import { and, asc, desc, eq, ilike, isNotNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import { db } from '@/db';
+import { clients, projects, tasks, user } from '@/db/schema';
+import { isPlainDate } from '@/lib/dates';
+import type { TaskPriority, TaskStatus } from '@/lib/task-labels';
+import { recordActivity } from '@/server/activity/record';
+import { isAdmin } from '@/server/auth/permissions';
+import type { Viewer } from '@/server/auth/viewer';
+import { ForbiddenError, NotFoundError, RuleError } from '@/server/result';
+import {
+  asChosenId,
+  asId,
+  asPlainText,
+  assertActivePerson,
+  assertSignedIn,
+  cleanSearch,
+  type Transaction,
+} from '@/server/shared';
+import { taskListStatusSchema, taskPrioritySchema, taskSchema, type TaskInput } from './schema';
+
+// Tasks: one thing to do, for one person, optionally for a project or a
+// client. Everyone signed in may see and edit them; a task is deleted by an
+// admin or by the person who created it.
+
+export {
+  TASK_PRIORITY_LABELS,
+  TASK_STATUS_LABELS,
+  type TaskPriority,
+  type TaskStatus,
+} from '@/lib/task-labels';
+export type { TaskInput } from './schema';
+
+export type TaskSummary = {
+  id: string;
+  title: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  dueDate: string | null;
+  assigneeId: string;
+  assigneeName: string;
+  projectId: string | null;
+  projectName: string | null;
+  /** The client it is linked to, or its project's client. */
+  clientId: string | null;
+  clientName: string | null;
+};
+
+export type TaskDetail = TaskSummary & {
+  description: string | null;
+  /** What the task itself is linked to. A project's task shows its client too, but is linked to the project. */
+  linkedTo: 'project' | 'client' | null;
+  createdByName: string;
+  completedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  /** An admin, or the person who created it. The server checks again when it is used. */
+  canDelete: boolean;
+};
+
+export type TaskFilter = {
+  search?: string;
+  assigneeId?: string;
+  /** `open` is everything not done. */
+  status?: TaskStatus | 'open' | 'all';
+  priority?: TaskPriority;
+  projectId?: string;
+  /** Tasks linked to this client directly or through one of its projects. */
+  clientId?: string;
+  /** Only tasks with a due date on or before this day. */
+  dueOnOrBefore?: string;
+};
+
+const ASSIGNEE_MUST_BE_ACTIVE = 'Choose an active team member.';
+const ONE_LINK = 'Link a task to a project or a client, not both.';
+const CHOOSE_PROJECT = 'Choose a project from the list.';
+const CHOOSE_CLIENT = 'Choose a client from the list.';
+
+const assignee = alias(user, 'assignee');
+const creator = alias(user, 'creator');
+// The client a task is linked to itself, and the client of the project it is
+// linked to. A task has at most one of the two.
+const ownClient = alias(clients, 'own_client');
+const projectClient = alias(clients, 'project_client');
+
+// Exactly the fields of TaskSummary.
+const summaryColumns = {
+  id: tasks.id,
+  title: tasks.title,
+  status: tasks.status,
+  priority: tasks.priority,
+  dueDate: tasks.dueDate,
+  assigneeId: tasks.assigneeId,
+  assigneeName: assignee.name,
+  projectId: tasks.projectId,
+  projectName: projects.name,
+  clientId: sql<string | null>`coalesce(${tasks.clientId}, ${projects.clientId})`,
+  clientName: sql<string | null>`coalesce(${ownClient.name}, ${projectClient.name})`,
+};
+
+/** Where a task hangs, and the client its timeline lines belong to. */
+type Link = { projectId: string | null; clientId: string | null; timelineClientId: string | null };
+
+/**
+ * Checks what a task is to be linked to: at most one of a project and a
+ * client, and it must exist. Its row is held until the transaction ends, so
+ * it cannot be deleted in the same moment.
+ */
+async function resolveLink(
+  tx: Transaction,
+  projectId: string | null,
+  clientId: string | null,
+): Promise<Link> {
+  if (projectId !== null && clientId !== null) throw new RuleError(ONE_LINK);
+
+  if (projectId !== null) {
+    const id = asChosenId(projectId, CHOOSE_PROJECT);
+    const [project] = await tx
+      .select({ clientId: projects.clientId })
+      .from(projects)
+      .where(eq(projects.id, id))
+      .for('share');
+    if (!project) throw new RuleError(CHOOSE_PROJECT);
+    return { projectId: id, clientId: null, timelineClientId: project.clientId };
+  }
+
+  if (clientId !== null) {
+    const id = asChosenId(clientId, CHOOSE_CLIENT);
+    const [client] = await tx
+      .select({ id: clients.id })
+      .from(clients)
+      .where(eq(clients.id, id))
+      .for('share');
+    if (!client) throw new RuleError(CHOOSE_CLIENT);
+    return { projectId: null, clientId: id, timelineClientId: id };
+  }
+
+  return { projectId: null, clientId: null, timelineClientId: null };
+}
+
+/** The link a stored task has, for its timeline lines. */
+async function storedLink(
+  tx: Transaction,
+  task: { projectId: string | null; clientId: string | null },
+): Promise<Link> {
+  if (task.projectId === null) {
+    return { projectId: null, clientId: task.clientId, timelineClientId: task.clientId };
+  }
+  const [project] = await tx
+    .select({ clientId: projects.clientId })
+    .from(projects)
+    .where(eq(projects.id, task.projectId));
+  return {
+    projectId: task.projectId,
+    clientId: null,
+    timelineClientId: project?.clientId ?? null,
+  };
+}
+
+/**
+ * Holds the task's row until the transaction ends, so two changes to it never
+ * overlap: the second waits and then sees the first's result.
+ */
+async function lockTask(tx: Transaction, taskId: string) {
+  const [current] = await tx
+    .select({
+      title: tasks.title,
+      status: tasks.status,
+      assigneeId: tasks.assigneeId,
+      projectId: tasks.projectId,
+      clientId: tasks.clientId,
+      createdById: tasks.createdById,
+    })
+    .from(tasks)
+    .where(eq(tasks.id, taskId))
+    .for('update');
+  if (!current) throw new NotFoundError();
+  return current;
+}
+
+async function recordCompleted(
+  tx: Transaction,
+  viewer: Viewer,
+  taskId: string,
+  title: string,
+  link: Link,
+): Promise<void> {
+  await recordActivity(tx, {
+    kind: 'task_completed',
+    actorId: viewer.id,
+    taskId,
+    projectId: link.projectId,
+    clientId: link.timelineClientId,
+    detail: { title },
+  });
+}
+
+/**
+ * Tasks by due date, the earliest first and those without one last; then the
+ * most pressing; then by title. Shows what is not done unless asked otherwise.
+ */
+export async function listTasks(viewer: Viewer, filter: TaskFilter = {}): Promise<TaskSummary[]> {
+  assertSignedIn(viewer);
+  const status = taskListStatusSchema.parse(filter.status ?? 'open');
+  const search = cleanSearch(filter.search);
+
+  const conditions: (SQL | undefined)[] = [];
+  if (status === 'open') conditions.push(ne(tasks.status, 'done'));
+  else if (status !== 'all') conditions.push(eq(tasks.status, status));
+  if (filter.assigneeId !== undefined) {
+    conditions.push(eq(tasks.assigneeId, String(filter.assigneeId)));
+  }
+  if (filter.priority !== undefined) {
+    conditions.push(eq(tasks.priority, taskPrioritySchema.parse(filter.priority)));
+  }
+  if (filter.projectId !== undefined) conditions.push(eq(tasks.projectId, asId(filter.projectId)));
+  if (filter.clientId !== undefined) {
+    const clientId = asId(filter.clientId);
+    conditions.push(or(eq(tasks.clientId, clientId), eq(projects.clientId, clientId)));
+  }
+  if (filter.dueOnOrBefore !== undefined) {
+    if (typeof filter.dueOnOrBefore !== 'string' || !isPlainDate(filter.dueOnOrBefore)) {
+      throw new RuleError('Enter a real date.');
+    }
+    conditions.push(and(isNotNull(tasks.dueDate), lte(tasks.dueDate, filter.dueOnOrBefore)));
+  }
+  if (search !== '') conditions.push(ilike(tasks.title, `%${asPlainText(search)}%`));
+
+  return (
+    db
+      .select(summaryColumns)
+      .from(tasks)
+      .innerJoin(assignee, eq(assignee.id, tasks.assigneeId))
+      .leftJoin(projects, eq(projects.id, tasks.projectId))
+      .leftJoin(ownClient, eq(ownClient.id, tasks.clientId))
+      .leftJoin(projectClient, eq(projectClient.id, projects.clientId))
+      .where(and(...conditions))
+      // Ascending puts "no date" last. Priorities sort low, medium, high.
+      .orderBy(asc(tasks.dueDate), desc(tasks.priority), sql`lower(${tasks.title})`, tasks.id)
+  );
+}
+
+export async function getTask(viewer: Viewer, id: string): Promise<TaskDetail> {
+  assertSignedIn(viewer);
+  const taskId = asId(id);
+
+  const [task] = await db
+    .select({
+      ...summaryColumns,
+      description: tasks.description,
+      ownClientId: tasks.clientId,
+      createdById: tasks.createdById,
+      createdByName: creator.name,
+      completedAt: tasks.completedAt,
+      createdAt: tasks.createdAt,
+      updatedAt: tasks.updatedAt,
+    })
+    .from(tasks)
+    .innerJoin(assignee, eq(assignee.id, tasks.assigneeId))
+    .innerJoin(creator, eq(creator.id, tasks.createdById))
+    .leftJoin(projects, eq(projects.id, tasks.projectId))
+    .leftJoin(ownClient, eq(ownClient.id, tasks.clientId))
+    .leftJoin(projectClient, eq(projectClient.id, projects.clientId))
+    .where(eq(tasks.id, taskId));
+  if (!task) throw new NotFoundError();
+
+  const { ownClientId, createdById, ...shown } = task;
+  return {
+    ...shown,
+    linkedTo: task.projectId ? 'project' : ownClientId ? 'client' : null,
+    canDelete: isAdmin(viewer) || createdById === viewer.id,
+  };
+}
+
+/** A new task is to do, at medium priority, unless it says otherwise. */
+export async function createTask(viewer: Viewer, input: TaskInput): Promise<{ id: string }> {
+  assertSignedIn(viewer);
+  const task = taskSchema.parse(input);
+  const status = task.status ?? 'todo';
+
+  return db.transaction(async (tx) => {
+    await assertActivePerson(tx, task.assigneeId, ASSIGNEE_MUST_BE_ACTIVE);
+    const link = await resolveLink(tx, task.projectId ?? null, task.clientId ?? null);
+
+    const [created] = await tx
+      .insert(tasks)
+      .values({
+        ...task,
+        priority: task.priority ?? 'medium',
+        status,
+        projectId: link.projectId,
+        clientId: link.clientId,
+        completedAt: status === 'done' ? new Date() : null,
+        createdById: viewer.id,
+      })
+      .returning({ id: tasks.id });
+
+    await recordActivity(tx, {
+      kind: 'task_added',
+      actorId: viewer.id,
+      taskId: created.id,
+      projectId: link.projectId,
+      clientId: link.timelineClientId,
+      detail: { title: task.title },
+    });
+    if (status === 'done') await recordCompleted(tx, viewer, created.id, task.title, link);
+    return created;
+  });
+}
+
+/** Changes what is given, clears what is given empty, and leaves the rest. */
+export async function updateTask(
+  viewer: Viewer,
+  id: string,
+  input: Partial<TaskInput>,
+): Promise<void> {
+  assertSignedIn(viewer);
+  const taskId = asId(id);
+  // Only what is given is changed; a title, when given, must still be a title.
+  const changes = taskSchema.partial().parse(input);
+
+  await db.transaction(async (tx) => {
+    const current = await lockTask(tx, taskId);
+    const set: Partial<typeof tasks.$inferInsert> = { ...changes, updatedAt: new Date() };
+
+    // Someone who was deactivated after being given the task may keep it;
+    // only a newly chosen person has to be active.
+    if (changes.assigneeId !== undefined && changes.assigneeId !== current.assigneeId) {
+      await assertActivePerson(tx, changes.assigneeId, ASSIGNEE_MUST_BE_ACTIVE);
+    }
+
+    // The links are judged on what will be stored, so also when only one of
+    // the two is changed.
+    let link: Link | null = null;
+    if (changes.projectId !== undefined || changes.clientId !== undefined) {
+      link = await resolveLink(
+        tx,
+        changes.projectId !== undefined ? changes.projectId : current.projectId,
+        changes.clientId !== undefined ? changes.clientId : current.clientId,
+      );
+      set.projectId = link.projectId;
+      set.clientId = link.clientId;
+    }
+
+    // Moving the status to Done, or away from it, is the same as the Done
+    // tick and Reopen.
+    if (changes.status !== undefined && changes.status !== current.status) {
+      if (changes.status === 'done') {
+        set.completedAt = new Date();
+        await recordCompleted(
+          tx,
+          viewer,
+          taskId,
+          changes.title ?? current.title,
+          link ?? (await storedLink(tx, current)),
+        );
+      } else if (current.status === 'done') {
+        set.completedAt = null;
+      }
+    }
+
+    await tx.update(tasks).set(set).where(eq(tasks.id, taskId));
+  });
+}
+
+/** Marks the task done. On a task already done (a second click) it does nothing. */
+export async function completeTask(viewer: Viewer, id: string): Promise<void> {
+  assertSignedIn(viewer);
+  const taskId = asId(id);
+
+  await db.transaction(async (tx) => {
+    const current = await lockTask(tx, taskId);
+    if (current.status === 'done') return;
+
+    const now = new Date();
+    await tx
+      .update(tasks)
+      .set({ status: 'done', completedAt: now, updatedAt: now })
+      .where(eq(tasks.id, taskId));
+    await recordCompleted(tx, viewer, taskId, current.title, await storedLink(tx, current));
+  });
+}
+
+/** Puts a done task back to "to do". On a task that is not done it does nothing. */
+export async function reopenTask(viewer: Viewer, id: string): Promise<void> {
+  assertSignedIn(viewer);
+  const taskId = asId(id);
+
+  await db.transaction(async (tx) => {
+    const current = await lockTask(tx, taskId);
+    if (current.status !== 'done') return;
+
+    await tx
+      .update(tasks)
+      .set({ status: 'todo', completedAt: null, updatedAt: new Date() })
+      .where(eq(tasks.id, taskId));
+  });
+}
+
+/** Removes the task for good. Its timeline lines stay. An admin, or the person who created it. */
+export async function deleteTask(viewer: Viewer, id: string): Promise<void> {
+  assertSignedIn(viewer);
+  const taskId = asId(id);
+
+  await db.transaction(async (tx) => {
+    const current = await lockTask(tx, taskId);
+    if (!isAdmin(viewer) && current.createdById !== viewer.id) throw new ForbiddenError();
+    await tx.delete(tasks).where(eq(tasks.id, taskId));
+  });
+}

@@ -1,7 +1,7 @@
-import { and, desc, eq, exists, ilike, or, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, exists, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db';
-import { clients, contacts, projects, user } from '@/db/schema';
+import { clients, contacts, projects, tasks, user } from '@/db/schema';
 import { nameOfPerson, recordActivity } from '@/server/activity/record';
 import { assertAdmin } from '@/server/auth/permissions';
 import type { Viewer } from '@/server/auth/viewer';
@@ -173,6 +173,39 @@ export async function getClient(viewer: Viewer, id: string): Promise<ClientDetai
     .orderBy(desc(contacts.isPrimary), contacts.createdAt, contacts.id);
 
   return { ...client, contacts: people };
+}
+
+/**
+ * How much is open for a client: its projects that are active or on hold, and
+ * the tasks not done yet that are linked to it or to one of its projects.
+ */
+export async function getClientCounts(
+  viewer: Viewer,
+  id: string,
+): Promise<{ openProjects: number; openTasks: number }> {
+  assertSignedIn(viewer);
+  const clientId = asId(id);
+
+  const [client] = await db.select({ id: clients.id }).from(clients).where(eq(clients.id, clientId));
+  if (!client) throw new NotFoundError();
+
+  const [[openProjects], [openTasks]] = await Promise.all([
+    db
+      .select({ n: count() })
+      .from(projects)
+      .where(and(eq(projects.clientId, clientId), inArray(projects.status, ['active', 'on_hold']))),
+    db
+      .select({ n: count() })
+      .from(tasks)
+      .leftJoin(projects, eq(projects.id, tasks.projectId))
+      .where(
+        and(
+          ne(tasks.status, 'done'),
+          or(eq(tasks.clientId, clientId), eq(projects.clientId, clientId)),
+        ),
+      ),
+  ]);
+  return { openProjects: openProjects.n, openTasks: openTasks.n };
 }
 
 export async function createClient(viewer: Viewer, input: NewClientInput): Promise<{ id: string }> {
