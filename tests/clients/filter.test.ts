@@ -45,7 +45,11 @@ it('reads the tab from the address, falling back to Summary', () => {
   expect(readTab({ tab: 'projects' })).toBe('projects');
   expect(readTab({ tab: 'tasks' })).toBe('tasks');
   expect(readTab({ tab: ['activity', 'tasks'] })).toBe('activity');
-  expect(readTab({ tab: 'invoices' })).toBe('summary');
+  // A tab for admins only: the page itself shows a member the Summary instead.
+  expect(readTab({ tab: 'invoices' })).toBe('invoices');
+  expect(readTab({ tab: 'comments' })).toBe('comments');
+  expect(readTab({ tab: 'files' })).toBe('files');
+  expect(readTab({ tab: 'payments' })).toBe('summary');
   expect(readTab({ tab: 'Projects' })).toBe('summary');
 });
 

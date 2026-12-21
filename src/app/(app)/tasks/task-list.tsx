@@ -103,7 +103,7 @@ async function AllTasks({
     listProjects(viewer, { status: 'all' }),
     listClients(viewer, { status: 'all' }),
   ]);
-  const today = businessToday();
+  const today = await businessToday();
   const unfiltered =
     filter.q === '' &&
     filter.status === 'open' &&
@@ -239,7 +239,7 @@ async function MyWork({
     assigneeId: viewer.id,
     status: showDone ? 'all' : 'open',
   });
-  const today = businessToday();
+  const today = await businessToday();
   const done = showDone ? '?done=1' : '';
 
   return (

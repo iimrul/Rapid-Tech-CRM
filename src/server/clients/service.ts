@@ -1,10 +1,24 @@
-import { and, count, desc, eq, exists, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  exists,
+  ilike,
+  inArray,
+  isNotNull,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db';
-import { clients, contacts, projects, tasks, user } from '@/db/schema';
+import { activity, clients, contacts, invoices, projects, tasks, user } from '@/db/schema';
 import { nameOfPerson, recordActivity } from '@/server/activity/record';
 import { assertAdmin } from '@/server/auth/permissions';
 import type { Viewer } from '@/server/auth/viewer';
+import { removeStoredFiles, storedFilesUnder } from '@/server/files/service';
 import { NotFoundError, RuleError } from '@/server/result';
 import {
   asId,
@@ -24,6 +38,7 @@ import {
   type ContactInput,
   type NewClientInput,
 } from './schema';
+import { insertClient, insertContact } from './writes';
 
 // Clients and the people we talk to at each one. Everyone signed in may see
 // and edit them; only admins may delete a client.
@@ -70,6 +85,8 @@ export type ClientDetail = {
 const OWNER_MUST_BE_ACTIVE = 'Choose an active team member as owner.';
 const CLIENT_HAS_PROJECTS =
   'This client has projects, so it cannot be deleted. Set it to Inactive instead.';
+const CLIENT_HAS_INVOICES =
+  'This client has invoices, so it cannot be deleted. Set it to Inactive instead.';
 
 // Exactly the fields of Contact.
 const contactColumns = {
@@ -210,26 +227,11 @@ export async function getClientCounts(
 
 export async function createClient(viewer: Viewer, input: NewClientInput): Promise<{ id: string }> {
   assertSignedIn(viewer);
-  const { firstContact, ...client } = newClientSchema.parse(input);
+  const client = newClientSchema.parse(input);
 
   return db.transaction(async (tx) => {
     if (client.ownerId) await assertActivePerson(tx, client.ownerId, OWNER_MUST_BE_ACTIVE);
-
-    const [created] = await tx
-      .insert(clients)
-      .values({ ...client, createdById: viewer.id })
-      .returning({ id: clients.id });
-
-    if (firstContact) {
-      await tx.insert(contacts).values({ ...firstContact, clientId: created.id, isPrimary: true });
-    }
-    await recordActivity(tx, {
-      kind: 'client_created',
-      actorId: viewer.id,
-      clientId: created.id,
-      detail: { name: client.name },
-    });
-    return created;
+    return insertClient(tx, viewer, client);
   });
 }
 
@@ -305,7 +307,7 @@ export async function deleteClient(viewer: Viewer, id: string): Promise<void> {
   assertAdmin(viewer);
   const clientId = asId(id);
 
-  await db.transaction(async (tx) => {
+  const stored = await db.transaction(async (tx) => {
     // Holding the row makes a project that is being added at this very moment
     // either finish first (and be found below) or wait and find no client.
     await lockClient(tx, clientId);
@@ -317,8 +319,26 @@ export async function deleteClient(viewer: Viewer, id: string): Promise<void> {
       .limit(1);
     if (project) throw new RuleError(CLIENT_HAS_PROJECTS);
 
+    // Its invoices must stay: they are the business's records of money.
+    const [invoice] = await tx
+      .select({ id: invoices.id })
+      .from(invoices)
+      .where(eq(invoices.clientId, clientId))
+      .limit(1);
+    if (invoice) throw new RuleError(CLIENT_HAS_INVOICES);
+
+    // A lead won into this client outlives it: the lines about the lead and its
+    // follow-ups stay on the lead's timeline instead of going with the client.
+    await tx
+      .update(activity)
+      .set({ clientId: null })
+      .where(and(eq(activity.clientId, clientId), isNotNull(activity.leadId)));
+    // Its files and its tasks' files go with it: their bytes are removed below.
+    const under = await storedFilesUnder(tx, { clientId });
     await tx.delete(clients).where(eq(clients.id, clientId));
+    return under;
   });
+  await removeStoredFiles(stored);
 }
 
 /** Adds a contact. A client's first contact becomes its main contact. */
@@ -333,17 +353,7 @@ export async function addContact(
 
   return db.transaction(async (tx) => {
     await lockClient(tx, id);
-
-    const [main] = await tx
-      .select({ id: contacts.id })
-      .from(contacts)
-      .where(and(eq(contacts.clientId, id), eq(contacts.isPrimary, true)));
-
-    const [created] = await tx
-      .insert(contacts)
-      .values({ ...contact, clientId: id, isPrimary: !main })
-      .returning({ id: contacts.id });
-    return created;
+    return insertContact(tx, id, contact);
   });
 }
 

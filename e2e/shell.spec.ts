@@ -1,21 +1,55 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { PEOPLE } from './fixtures';
-import { cutOffActions, openAndChoose, reseed, signIn } from './helpers';
+import { cutOffActions, openAndChoose, openMenuIfPhone, reseed, signIn } from './helpers';
 
 test.beforeEach(reseed);
-
-const openMenuIfPhone = async (page: Page, project: string) => {
-  if (project === 'phone') await page.getByRole('button', { name: 'Open menu' }).click();
-};
 
 test('an admin sees every section of the menu', async ({ page }, info) => {
   await signIn(page, 'admin');
   await openMenuIfPhone(page, info.project.name);
-  for (const name of ['Home', 'My Work', 'Clients', 'Projects', 'Tasks', 'Team']) {
+  for (const name of [
+    'Home',
+    'My Work',
+    'Leads',
+    'Clients',
+    'Projects',
+    'Tasks',
+    'Invoices',
+    'Team',
+    'Settings',
+  ]) {
     await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
   }
   // Kept for comparing the shell with the design by eye.
   await page.screenshot({ path: `test-results/home-${info.project.name}.png`, fullPage: true });
+});
+
+test('the Rapid Tech logo is on the sign-in page and its mark beside the name in the app', async ({
+  page,
+}) => {
+  await page.goto('/sign-in');
+  // The white logo sits on a dark panel; with the word "CRM" it is the page's heading.
+  const heading = page.getByRole('heading', { name: 'Rapid Tech CRM' });
+  await expect(heading.getByRole('img', { name: 'Rapid Tech' })).toBeVisible();
+
+  await signIn(page, 'member');
+  const home = page.getByRole('link', { name: 'Rapid Tech CRM' });
+  await expect(home.locator('img')).toBeVisible();
+  await expect(home.locator('img')).toHaveAttribute('src', /rapid-tech-mark/);
+});
+
+test("the browser tab shows the Rapid Tech icon, not the framework's", async ({ page }) => {
+  await page.goto('/sign-in');
+  const icon = page.locator('head link[rel="icon"]');
+  await expect(icon).toHaveCount(1);
+  await expect(icon).toHaveAttribute('href', /^\/icon\.png/);
+
+  const served = await page.request.get((await icon.getAttribute('href')) ?? '');
+  expect(served.status()).toBe(200);
+  expect(served.headers()['content-type']).toBe('image/png');
+  // The framework's own icon is gone: its old address is now just an unknown page.
+  const old = await page.request.get('/favicon.ico');
+  expect(old.headers()['content-type']).not.toMatch(/^image\//);
 });
 
 test('a member sees no Team link', async ({ page }, info) => {
@@ -121,4 +155,12 @@ test('when something breaks, a plain page says so and offers to try again', asyn
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByLabel('Your name')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Something went wrong' })).toHaveCount(0);
+});
+
+test('Profile has no morning email switch while email is not set up', async ({ page }) => {
+  await signIn(page, 'member');
+  await page.goto('/profile');
+  await expect(page.getByRole('heading', { name: 'Password' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Morning email' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Morning email' })).toHaveCount(0);
 });

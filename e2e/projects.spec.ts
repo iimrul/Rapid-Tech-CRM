@@ -283,7 +283,7 @@ test('a member has no Delete; an admin deletes after confirming', async ({ page 
   await page.getByRole('link', { name: /Short lived/ }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(
-    page.getByText('The project and its tasks will be removed. This cannot be undone.'),
+    page.getByText('The project, its tasks, and their comments and files will be removed. This cannot be undone.'),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Delete project' }).click();
   await expect(page).toHaveURL(/\/projects$/);

@@ -9,7 +9,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 // active - is requireViewer(), which every page and every action runs against
 // the database.
 
-const OPEN_PATHS = new Set(['/sign-in', '/ui-kit']);
+// /jobs/daily checks its own secret: a scheduler has no session.
+const OPEN_PATHS = new Set(['/sign-in', '/ui-kit', '/jobs/daily']);
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -19,6 +20,9 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Every address except the framework's own files (scripts, styles, fonts).
-  matcher: ['/((?!_next/|__nextjs|favicon.ico).*)'],
+  // Every address except the framework's own files (scripts, styles, fonts)
+  // and the browser-tab icons, which the sign-in page shows too.
+  // The upload address is left out: the proxy would cut a body at 10 MB, and
+  // the address checks who is signed in itself.
+  matcher: ['/((?!_next/|__nextjs|favicon.ico|icon.png|apple-icon.png|files/upload).*)'],
 };

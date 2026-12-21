@@ -1,6 +1,8 @@
+import { CommentsCard } from '@/components/collab/comments-card';
+import { FilesCard } from '@/components/collab/files-card';
 import { ListDetail } from '@/components/shell/list-detail';
 import { requireViewer } from '@/server/auth/viewer';
-import { businessToday } from '@/server/today';
+import { businessTimeZone, businessToday } from '@/server/today';
 import { readFilter, withFilter } from '../filter';
 import { openTask, taskChoices } from '../open-task';
 import { TaskDetailView } from '../task-detail';
@@ -33,9 +35,20 @@ export default async function TaskPage({ params, searchParams }: PageProps<'/tas
           task={task}
           assignees={assignees}
           links={links}
-          today={businessToday()}
+          today={await businessToday()}
           backTo="/tasks"
-        />
+        >
+          <FilesCard
+            viewer={viewer}
+            target={{ kind: 'task', id: task.id }}
+            timeZone={await businessTimeZone()}
+          />
+          <CommentsCard
+            viewer={viewer}
+            target={{ kind: 'task', id: task.id }}
+            timeZone={await businessTimeZone()}
+          />
+        </TaskDetailView>
       }
       hasSelection
       backHref={withFilter('/tasks', filter)}

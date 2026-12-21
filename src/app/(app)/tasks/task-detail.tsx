@@ -12,6 +12,7 @@ import { useChangedFields } from '@/components/ui/use-changed-fields';
 import { useSendForm } from '@/components/ui/use-send-form';
 import { formatDate } from '@/lib/dates';
 import type { Choice } from '@/lib/person-choices';
+import { describeRepeat } from '@/lib/repeat';
 import { TASK_STATUS_LABELS, type TaskStatus } from '@/lib/task-labels';
 import type { ActionResult } from '@/server/result';
 import {
@@ -49,10 +50,19 @@ type TaskDetailViewProps = {
   today: string;
   /** The list the task was opened from: where the browser goes after a delete. */
   backTo: '/tasks' | '/my-work';
+  /** What goes under the task's details (its files and comments), drawn on the server. */
+  children?: ReactNode;
 };
 
 /** The right-hand panel for one task: action bar, header and its form. */
-export function TaskDetailView({ task, assignees, links, today, backTo }: TaskDetailViewProps) {
+export function TaskDetailView({
+  task,
+  assignees,
+  links,
+  today,
+  backTo,
+  children,
+}: TaskDetailViewProps) {
   // Other tasks' pages may still be in the document, hidden, so the form's
   // id must be this page's own for the Save button to find the right form.
   const formId = useId();
@@ -73,6 +83,8 @@ export function TaskDetailView({ task, assignees, links, today, backTo }: TaskDe
       task.dueDate,
       task.priority,
       task.status,
+      task.repeatUnit,
+      task.repeatEvery,
       link,
     ]),
   );
@@ -144,7 +156,7 @@ export function TaskDetailView({ task, assignees, links, today, backTo }: TaskDe
           <ConfirmDialog
             trigger={<PillButton icon={Trash}>Delete</PillButton>}
             title="Delete this task?"
-            description="This cannot be undone."
+            description="Its comments and files will be removed too. This cannot be undone."
             confirmLabel="Delete task"
             tone="danger"
             onConfirm={deleteTask}
@@ -174,6 +186,11 @@ export function TaskDetailView({ task, assignees, links, today, backTo }: TaskDe
             <Badge tone={STATUS_TONES[task.status]}>{TASK_STATUS_LABELS[task.status]}</Badge>
             {task.priority === 'high' ? <Badge tone="danger">High priority</Badge> : null}
             {overdue ? <Badge tone="danger">Overdue</Badge> : null}
+            {task.repeatUnit && task.repeatEvery ? (
+              <Badge tone="neutral">
+                Repeats {describeRepeat(task.repeatEvery, task.repeatUnit).toLowerCase()}
+              </Badge>
+            ) : null}
           </div>
           <dl className="flex flex-wrap gap-x-8 gap-y-2">
             <Fact label="Assigned to">{task.assigneeName}</Fact>
@@ -187,12 +204,21 @@ export function TaskDetailView({ task, assignees, links, today, backTo }: TaskDe
                 <Link href={`/clients/${task.clientId}`} className="underline underline-offset-2">
                   {task.clientName}
                 </Link>
+              ) : task.linkedTo === 'lead' && task.leadId ? (
+                <Link href={`/leads/${task.leadId}`} className="underline underline-offset-2">
+                  {task.leadName}
+                </Link>
               ) : (
                 'General task'
               )}
             </Fact>
           </dl>
         </div>
+        {done && task.hasNext ? (
+          <p className="text-sm text-ink-soft">
+            This task repeats: its next one has been added to the list.
+          </p>
+        ) : null}
       </header>
 
       <form
@@ -214,6 +240,7 @@ export function TaskDetailView({ task, assignees, links, today, backTo }: TaskDe
           </div>
         </Card>
       </form>
+      {children ? <div className="flex max-w-2xl flex-col gap-4">{children}</div> : null}
     </>
   );
 }

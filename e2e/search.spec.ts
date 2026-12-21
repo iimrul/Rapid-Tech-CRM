@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { reseed, seedClient, seedProject, seedTask, shown, signIn } from './helpers';
+import { reseed, seedClient, seedLead, seedProject, seedTask, shown, signIn } from './helpers';
 
 test.beforeEach(reseed);
 
@@ -39,6 +39,24 @@ test('search from the top bar finds each kind and opens a result', async ({ page
   await expect(page.getByRole('heading', { name: 'Acme website' })).toBeVisible();
 });
 
+test('search finds a lead and opens it', async ({ page }) => {
+  await seedClient('Sara Interiors');
+  const lead = await seedLead({
+    contactName: 'Sara Khan',
+    company: 'Bright Bakery',
+    stage: 'contacted',
+  });
+  await signIn(page, 'member');
+  await page.goto('/search?q=sara');
+  // Leads come first: they are the newest names in the business.
+  await expect(page.getByRole('region')).toHaveText([/^Leads/, /^Clients/]);
+  const hit = group(page, 'Leads').getByRole('link', { name: /Bright Bakery/ });
+  await expect(hit).toContainText('Contacted · Sara Khan');
+  await hit.click();
+  await expect(page).toHaveURL(new RegExp(`/leads/${lead}$`));
+  await expect(page.getByRole('heading', { name: 'Bright Bakery' })).toBeVisible();
+});
+
 test('a contact found by name leads to its client', async ({ page }) => {
   const acme = await seedClient('Acme Trading', { contactName: 'Nadia Islam' });
   await signIn(page, 'member');
@@ -58,7 +76,7 @@ test('searching for what does not exist says so, and an empty search explains it
   await expect(page.getByText('Nothing found for “zebra”.')).toBeVisible();
   await page.goto('/search');
   await expect(
-    page.getByText('Type a name or a title to find clients, contacts, projects and tasks.'),
+    page.getByText('Type a name or a title to find leads, clients, contacts, projects and tasks.'),
   ).toBeVisible();
   await page.goto('/search?q=%25');
   await expect(page.getByText('Nothing found for “%”.')).toBeVisible();

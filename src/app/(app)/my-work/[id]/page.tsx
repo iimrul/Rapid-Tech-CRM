@@ -1,6 +1,8 @@
+import { CommentsCard } from '@/components/collab/comments-card';
+import { FilesCard } from '@/components/collab/files-card';
 import { ListDetail } from '@/components/shell/list-detail';
 import { requireViewer } from '@/server/auth/viewer';
-import { businessToday } from '@/server/today';
+import { businessTimeZone, businessToday } from '@/server/today';
 import { readShowDone } from '../../tasks/filter';
 import { openTask, taskChoices } from '../../tasks/open-task';
 import { TaskDetailView } from '../../tasks/task-detail';
@@ -37,9 +39,20 @@ export default async function MyTaskPage({
           task={task}
           assignees={assignees}
           links={links}
-          today={businessToday()}
+          today={await businessToday()}
           backTo="/my-work"
-        />
+        >
+          <FilesCard
+            viewer={viewer}
+            target={{ kind: 'task', id: task.id }}
+            timeZone={await businessTimeZone()}
+          />
+          <CommentsCard
+            viewer={viewer}
+            target={{ kind: 'task', id: task.id }}
+            timeZone={await businessTimeZone()}
+          />
+        </TaskDetailView>
       }
       hasSelection
       backHref={showDone ? '/my-work?done=1' : '/my-work'}

@@ -44,9 +44,16 @@ type ClientDetailViewProps = {
   tab: ClientTab;
   /** What is open for this client: shown on Summary, each a link to its tab. */
   counts: { openProjects: number; openTasks: number };
-  /** This page's own addresses, list filter included: where the tabs point. */
-  tabHrefs: Record<ClientTab, string>;
-  /** The body of the Projects, Tasks or Activity tab, drawn on the server. */
+  /** The leads won into this client, as a card drawn on the server; none, no card. */
+  leads?: ReactNode;
+  /** What the client's invoices come to, as a card drawn on the server: admins only. */
+  money?: ReactNode;
+  /**
+   * This page's own addresses, list filter included: where the tabs point.
+   * Without an address for Invoices (anyone but an admin) there is no such tab.
+   */
+  tabHrefs: Record<Exclude<ClientTab, 'invoices'>, string> & { invoices?: string };
+  /** The body of the Projects, Tasks, Activity or Invoices tab, drawn on the server. */
   children?: ReactNode;
 };
 
@@ -60,6 +67,8 @@ export function ClientDetailView({
   canDelete,
   tab,
   counts,
+  leads,
+  money,
   tabHrefs,
   children,
 }: ClientDetailViewProps) {
@@ -144,7 +153,7 @@ export function ClientDetailView({
           <ConfirmDialog
             trigger={<PillButton icon={Trash}>Delete</PillButton>}
             title="Delete this client?"
-            description="The client, its contacts and the tasks linked to it will be removed. This cannot be undone."
+            description="The client, its contacts, the tasks linked to it, and their comments and files will be removed. This cannot be undone."
             confirmLabel="Delete client"
             tone="danger"
             onConfirm={deleteClient}
@@ -196,6 +205,11 @@ export function ClientDetailView({
           { id: 'projects', label: 'Projects', href: tabHrefs.projects },
           { id: 'tasks', label: 'Tasks', href: tabHrefs.tasks },
           { id: 'activity', label: 'Activity', href: tabHrefs.activity },
+          { id: 'comments', label: 'Comments', href: tabHrefs.comments },
+          { id: 'files', label: 'Files', href: tabHrefs.files },
+          ...(tabHrefs.invoices === undefined
+            ? []
+            : [{ id: 'invoices', label: 'Invoices', href: tabHrefs.invoices }]),
         ]}
         activeId={tab}
       />
@@ -214,11 +228,13 @@ export function ClientDetailView({
               <CountLink href={tabHrefs.tasks} label="Open tasks" count={counts.openTasks} />
             </div>
           </Card>
+          {money}
           <ContactsCard
             clientId={client.id}
             contacts={client.contacts}
             onResult={setActionError}
           />
+          {leads}
         </div>
 
         <form

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  blankToNull,
+  optionalEmail,
   optionalPersonId,
   optionalText,
   requiredText,
@@ -42,15 +42,6 @@ const website = z
   )
   .optional();
 
-const email = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .max(254, 'This email address is too long.')
-  .transform(blankToNull)
-  .pipe(z.email('Enter a valid email address.').nullable())
-  .optional();
-
 export const clientSchema = z.object({
   name: requiredText(200, 'Enter the client’s name.'),
   industry: optionalText(100),
@@ -64,7 +55,7 @@ export const clientSchema = z.object({
 export const contactSchema = z.object({
   name: requiredText(200, 'Enter the contact’s name.'),
   jobTitle: optionalText(100),
-  email,
+  email: optionalEmail(),
   phone: optionalText(50),
   mobile: optionalText(50),
 });

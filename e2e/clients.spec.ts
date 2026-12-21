@@ -5,6 +5,7 @@ import {
   openAndChoose,
   reseed,
   seedClient,
+  seedLead,
   seedProject,
   seedTask,
   shown,
@@ -546,6 +547,27 @@ test('a client’s page shows its projects, its tasks and what happened', async 
   await expect(page.getByRole('link', { name: 'Open tasks 1' })).toBeVisible();
 });
 
+test('a client won from a lead links back to the lead', async ({ page }) => {
+  const acme = await seedClient('Acme Trading');
+  const lead = await seedLead({ contactName: 'Sara Khan', company: 'Bright Bakery', clientId: acme });
+  await signIn(page, 'member');
+  await page.goto(`/clients/${acme}`);
+  const card = page.getByRole('region', { name: 'Leads' });
+  await expect(card.getByRole('link', { name: /Bright Bakery/ })).toContainText('Won');
+  await card.getByRole('link', { name: /Bright Bakery/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/leads/${lead}$`));
+  await page.getByRole('group', { name: 'Lead facts' }).getByRole('link', { name: 'Acme Trading' }).click();
+  await expect(page).toHaveURL(new RegExp(`/clients/${acme}$`));
+});
+
+test('a client no lead was won into has no Leads card', async ({ page }) => {
+  const acme = await seedClient('Acme Trading');
+  await signIn(page, 'member');
+  await page.goto(`/clients/${acme}`);
+  await expect(page.getByRole('link', { name: 'Open tasks 0' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Leads' })).toHaveCount(0);
+});
+
 test('the count links on a client’s Summary open their tabs', async ({ page }) => {
   const acme = await seedClient('Acme Trading');
   await seedProject({ name: 'Website redesign', clientId: acme });
@@ -600,7 +622,7 @@ test('a client with a project cannot be deleted, and the page says why', async (
       .getByRole('alertdialog')
       .filter({
         hasText:
-          'The client, its contacts and the tasks linked to it will be removed. This cannot be undone.',
+          'The client, its contacts, the tasks linked to it, and their comments and files will be removed. This cannot be undone.',
       })
       .getByRole('button', { name: 'Delete client' }),
   );
