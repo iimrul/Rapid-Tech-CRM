@@ -3,10 +3,14 @@ import { addDays } from '@/lib/dates';
 import * as activityService from '@/server/activity/service';
 import type { Viewer } from '@/server/auth/viewer';
 import * as clientsService from '@/server/clients/service';
+import * as commentsService from '@/server/comments/service';
+import * as filesService from '@/server/files/service';
 import * as pdfService from '@/server/invoices/pdf';
 import * as invoicesService from '@/server/invoices/service';
 import * as totalsService from '@/server/invoices/totals';
 import * as leadsService from '@/server/leads/service';
+import * as notificationsService from '@/server/notifications/service';
+import * as preferencesService from '@/server/people/preferences';
 import * as peopleService from '@/server/people/service';
 import * as projectsService from '@/server/projects/service';
 import { ForbiddenError } from '@/server/result';
@@ -25,6 +29,10 @@ import { asViewer } from '../helpers/people';
 
 const { listActivity } = activityService;
 const { createClient, getClient, getClientCounts, listClients } = clientsService;
+const { addComment, listComments } = commentsService;
+const { addFile, listFiles, readFileForDownload } = filesService;
+const { countUnread, listNotifications } = notificationsService;
+const { getMorningEmail } = preferencesService;
 const { listPeople } = peopleService;
 const {
   countOpenLeadsByStage,
@@ -77,6 +85,12 @@ const SWEPT = [
   'getLead',
   'countOpenLeadsByStage',
   'listLeadsAddedSince',
+  'listComments',
+  'listFiles',
+  'readFileForDownload',
+  'listNotifications',
+  'countUnread',
+  'getMorningEmail',
 ];
 
 /** Every function that changes something. They answer with an id or with nothing. */
@@ -120,7 +134,18 @@ const CHANGES = [
   'updateSettings',
   'setLogo',
   'removeLogo',
+  'addComment',
+  'editComment',
+  'deleteComment',
+  'addFile',
+  'removeFile',
+  'openNotification',
+  'markAllRead',
+  'setMorningEmail',
 ];
+
+/** Helpers other services call inside their own work. They take no person and answer no one. */
+const INTERNAL = ['storedFilesUnder', 'removeStoredFiles'];
 
 /** Every function that reads money. Each refuses a member: see the sweep below. */
 const REFUSED = [
@@ -147,6 +172,8 @@ let lead: string;
 let lostLead: string;
 /** The id of INV-0001: 8,642,097.53, with 1,357,908.64 paid. */
 let invoice: string;
+/** The id of a file the admin attached to the project. */
+let brief: string;
 let today: string;
 
 beforeEach(async () => {
@@ -208,6 +235,19 @@ beforeEach(async () => {
     amount: '1,357,908.64',
     method: 'bank_transfer',
   });
+
+  // Working together on the same records: comments, a file, and so the
+  // member's bell (the admin gave them the task, then commented on it).
+  await addComment(admin, { kind: 'project', id: site }, { body: 'The sitemap is ready.' });
+  await addComment(admin, { kind: 'task', id: task }, { body: 'Thanks, looks good.' });
+  await addComment(admin, { kind: 'client', id: acme }, { body: 'Prefers calls to email.' });
+  brief = (
+    await addFile(
+      admin,
+      { kind: 'project', id: site },
+      { name: 'brief.txt', type: 'text/plain', bytes: new TextEncoder().encode('Website brief') },
+    )
+  ).id;
 });
 
 it('nothing a member can ask for carries the budget', async () => {
@@ -252,6 +292,19 @@ it('nothing a member can ask for carries the budget', async () => {
       await searchEverything(member, 'INV'),
       await searchEverything(member, 'inv-0001'),
     ],
+    listComments: [
+      await listComments(member, { kind: 'project', id: site }),
+      await listComments(member, { kind: 'task', id: task }),
+      await listComments(member, { kind: 'client', id: acme }),
+    ],
+    listFiles: await listFiles(member, { kind: 'project', id: site }),
+    readFileForDownload: await readFileForDownload(member, brief).then((file) => ({
+      name: file.name,
+      text: new TextDecoder().decode(file.bytes),
+    })),
+    listNotifications: await listNotifications(member),
+    countUnread: await countUnread(member),
+    getMorningEmail: await getMorningEmail(member),
   };
   expect(Object.keys(answers).sort()).toEqual([...SWEPT].sort());
 
@@ -262,6 +315,9 @@ it('nothing a member can ask for carries the budget', async () => {
   expect(answers.searchEverything[0].projects.hits).toHaveLength(1);
   expect(answers.listLeads[0]).toHaveLength(2);
   expect(answers.listLeadsAddedSince).toHaveLength(2);
+  expect(answers.listComments.map((thread) => thread.length)).toEqual([1, 1, 1]);
+  expect(answers.listFiles).toHaveLength(1);
+  expect(answers.listNotifications).toHaveLength(2);
 
   for (const [name, answer] of Object.entries(answers)) {
     expect(JSON.stringify(answer), name).not.toMatch(TRACE);
@@ -349,11 +405,15 @@ it('every service function is either swept above or one that changes things', ()
     totalsService,
     settingsService,
     pdfService,
+    commentsService,
+    filesService,
+    notificationsService,
+    preferencesService,
   ];
   const exported = modules.flatMap((module) =>
     Object.entries(module)
       .filter(([, value]) => typeof value === 'function')
       .map(([name]) => name),
   );
-  expect(exported.sort()).toEqual([...SWEPT, ...CHANGES, ...REFUSED].sort());
+  expect(exported.sort()).toEqual([...SWEPT, ...CHANGES, ...REFUSED, ...INTERNAL].sort());
 });

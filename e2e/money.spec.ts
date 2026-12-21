@@ -64,6 +64,8 @@ test('no page and no data sent to a member contains a budget or an estimated val
     'admin',
   );
   const followUp = await seedTask({ title: 'Send the proposal', leadId: lead });
+  // Given by the admin, so the member's bell has something on it.
+  await seedTask({ title: 'Review the homepage', projectId: project }, 'admin');
   // Billed and paid for the same amount: for admins only.
   const invoice = await seedPaidInvoice(acme, project);
 
@@ -86,6 +88,8 @@ test('no page and no data sent to a member contains a budget or an estimated val
     `/projects/${project}`,
     `/projects/${project}?tab=tasks`,
     `/projects/${project}?tab=activity`,
+    `/projects/${project}?tab=comments`,
+    `/projects/${project}?tab=files`,
     `/projects/${project}?tab=invoices`,
     '/projects/new',
     '/tasks',
@@ -97,12 +101,18 @@ test('no page and no data sent to a member contains a budget or an estimated val
     `/leads/${lead}`,
     `/leads/${lead}?tab=tasks`,
     `/leads/${lead}?tab=activity`,
+    `/leads/${lead}?tab=comments`,
+    `/leads/${lead}?tab=files`,
     '/leads/new',
     `/clients/${acme}`,
     `/clients/${acme}?tab=projects`,
     `/clients/${acme}?tab=tasks`,
     `/clients/${acme}?tab=activity`,
+    `/clients/${acme}?tab=comments`,
+    `/clients/${acme}?tab=files`,
     `/clients/${acme}?tab=invoices`,
+    '/notifications',
+    '/profile',
     '/search?q=website',
     '/search?q=INV',
     '/search?q=bright',
