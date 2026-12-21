@@ -123,6 +123,7 @@ const CHANGES = [
   'setLeadStage',
   'markLeadLost',
   'winLead',
+  'changeLeadClient',
   'deleteLead',
   'createInvoice',
   'updateInvoice',

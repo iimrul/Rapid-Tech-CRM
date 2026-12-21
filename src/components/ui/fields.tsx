@@ -21,7 +21,7 @@ type FieldBase = {
   className?: string;
 };
 
-const controlClass =
+export const controlClass =
   'w-full border-b border-line bg-transparent py-1.5 text-sm text-ink outline-none transition-colors placeholder:text-ink-soft/60 focus:border-ink aria-invalid:border-danger disabled:cursor-not-allowed disabled:border-dashed disabled:text-ink-soft';
 
 // The star is drawn by CSS, with empty alternative text (the part after the
@@ -29,7 +29,7 @@ const controlClass =
 // says "Name, required", not "Name star".
 const requiredMark = "after:ml-0.5 after:text-danger after:content-['*'_/_'']";
 
-function FieldShell({
+export function FieldShell({
   id,
   label,
   required,
@@ -66,7 +66,8 @@ function FieldShell({
   );
 }
 
-function describe(id: string, error?: string, hint?: string) {
+/** Marks a control as invalid, and names the hint and error lines that describe it. */
+export function fieldAria(id: string, error?: string, hint?: string) {
   const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean);
   return {
     'aria-invalid': error ? (true as const) : undefined,
@@ -101,7 +102,7 @@ export function TextField({
         name={name}
         required={required}
         className={controlClass}
-        {...describe(id, error, hint)}
+        {...fieldAria(id, error, hint)}
         {...input}
       />
     </FieldShell>
@@ -137,7 +138,7 @@ export function TextAreaField({
         required={required}
         rows={rows}
         className={cn(controlClass, 'resize-y')}
-        {...describe(id, error, hint)}
+        {...fieldAria(id, error, hint)}
         {...textarea}
       />
     </FieldShell>
@@ -174,7 +175,7 @@ export function SelectField({
         name={name}
         required={required}
         className={controlClass}
-        {...describe(id, error, hint)}
+        {...fieldAria(id, error, hint)}
         {...select}
       >
         {options.map((option) => (

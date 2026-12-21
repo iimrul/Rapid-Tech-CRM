@@ -33,7 +33,7 @@ import type { LeadDetail } from '@/server/leads/service';
 import type { ActionResult } from '@/server/result';
 import { LeadFields } from './lead-form';
 import { LostDialog } from './lost-dialog';
-import { WinDialog } from './win-dialog';
+import { ChangeClientDialog, WinDialog } from './win-dialog';
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -50,7 +50,7 @@ type LeadDetailViewProps = {
   /** As the service gave it: the estimated value is in it for an admin only. */
   lead: LeadDetail;
   owners: Choice[];
-  /** The active clients, by id and name, for winning the lead into one of them. */
+  /** The active clients, by id and name: who the lead may be won into, or moved to once won. */
   clients: Choice[];
   /** Only admins see Delete. The server checks again when it is used. */
   canDelete: boolean;
@@ -79,7 +79,9 @@ export function LeadDetailView({
   // that works clears it.
   const [problem, setProblem] = useState<string | null>(null);
   const [working, startTransition] = useTransition();
-  const [asking, setAsking] = useState<'win' | 'win-again' | 'lose' | null>(null);
+  const [asking, setAsking] = useState<'win' | 'win-again' | 'lose' | 'change-client' | null>(
+    null,
+  );
 
   // A page that was visited is kept, hidden, so that going back to it is
   // instant. A dialog left open should not be waiting there on return.
@@ -239,6 +241,12 @@ export function LeadDetailView({
         open={asking === 'win'}
         onOpenChange={(open) => setAsking(open ? 'win' : null)}
       />
+      <ChangeClientDialog
+        lead={lead}
+        clients={clients}
+        open={asking === 'change-client'}
+        onOpenChange={(open) => setAsking(open ? 'change-client' : null)}
+      />
       <ConfirmDialog
         title="Mark this lead as won?"
         description={`It stays linked to ${lead.clientName ?? 'its client'}.`}
@@ -283,7 +291,16 @@ export function LeadDetailView({
         <Card title="Outcome">
           <div className="flex flex-col gap-2 text-sm">
             {lead.stage === 'won' ? (
-              <p>{client ? <>Won: {client} is the client.</> : 'Won. Its client has since been deleted.'}</p>
+              <>
+                <p>
+                  {client ? <>Won: {client} is the client.</> : 'Won. Its client has since been deleted.'}
+                </p>
+                <div>
+                  <PillButton onClick={() => setAsking('change-client')}>
+                    {client ? 'Change client' : 'Choose a client'}
+                  </PillButton>
+                </div>
+              </>
             ) : lead.stage === 'lost' ? (
               <>
                 <p>Lost, because:</p>

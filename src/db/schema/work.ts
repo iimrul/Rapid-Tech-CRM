@@ -47,6 +47,7 @@ export const activityKind = pgEnum('activity_kind', [
   'lead_created',
   'lead_stage_changed',
   'lead_owner_changed',
+  'lead_client_changed',
   // Money: written for admins' eyes only, and left out for everyone else.
   'invoice_created',
   'invoice_sent',

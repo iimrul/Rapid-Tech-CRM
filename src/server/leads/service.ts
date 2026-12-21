@@ -2,7 +2,7 @@ import { and, arrayContains, desc, eq, ilike, inArray, or, sql, type SQL } from 
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { db } from '@/db';
-import { clients, leads, tasks, user } from '@/db/schema';
+import { activity, clients, leads, tasks, user } from '@/db/schema';
 import { isPlainDate } from '@/lib/dates';
 import {
   LEAD_STAGE_LABELS,
@@ -89,6 +89,7 @@ export type LeadFilter = {
 
 const OWNER_MUST_BE_ACTIVE = 'Choose an active team member as owner.';
 const CHOOSE_ACTIVE_CLIENT = 'Choose an active client.';
+const ONLY_WON_CHANGES_CLIENT = "Only a won lead's client can be changed.";
 
 // Exactly the fields of LeadSummary. The estimated value is not among them:
 // no list carries money, for anyone.
@@ -357,6 +358,54 @@ export async function winLead(
       .set({ stage: 'won', clientId, lostReason: null, updatedAt: new Date() })
       .where(eq(leads.id, leadId));
     await recordStageChange(tx, viewer, { id: leadId, clientId }, lead.stage, 'won');
+    return { clientId };
+  });
+}
+
+/**
+ * Links a Won lead to another client: a new one made as when winning, or an
+ * active one chosen. The lead's lines that carry its old client move with it,
+ * and one line says what changed. Choosing the client it has changes nothing.
+ * The old client stays; an admin may delete it.
+ */
+export async function changeLeadClient(
+  viewer: Viewer,
+  id: string,
+  choice: WinChoice,
+): Promise<{ clientId: string }> {
+  assertSignedIn(viewer);
+  const leadId = asId(id);
+
+  return db.transaction(async (tx) => {
+    const lead = await lockLead(tx, leadId);
+    if (lead.stage !== 'won') throw new RuleError(ONLY_WON_CHANGES_CLIENT);
+    const from = lead.clientId;
+    if (from && choice.client === 'existing' && choice.clientId === from) return { clientId: from };
+
+    const clientId = await clientWonInto(tx, viewer, lead, choice);
+    if (clientId === from) return { clientId };
+
+    const named = await tx
+      .select({ id: clients.id, name: clients.name })
+      .from(clients)
+      .where(inArray(clients.id, from ? [from, clientId] : [clientId]));
+    const nameOf = (clientIdOrNull: string | null) =>
+      named.find((client) => client.id === clientIdOrNull)?.name ?? null;
+
+    await tx.update(leads).set({ clientId, updatedAt: new Date() }).where(eq(leads.id, leadId));
+    if (from) {
+      await tx
+        .update(activity)
+        .set({ clientId })
+        .where(and(eq(activity.leadId, leadId), eq(activity.clientId, from)));
+    }
+    await recordActivity(tx, {
+      kind: 'lead_client_changed',
+      actorId: viewer.id,
+      leadId,
+      clientId,
+      detail: { from: nameOf(from), to: nameOf(clientId) },
+    });
     return { clientId };
   });
 }

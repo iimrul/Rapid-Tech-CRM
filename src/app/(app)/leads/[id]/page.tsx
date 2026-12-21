@@ -44,8 +44,9 @@ export default async function LeadPage({ params, searchParams }: PageProps<'/lea
     throw error;
   }
 
-  // Only a lead that has never had a client asks which client it became.
-  const asksForClient = lead.stage !== 'won' && lead.clientId === null;
+  // A lead that has never had a client asks which client it became; a won one
+  // may be moved to another. A reopened lead goes back to the client it has.
+  const asksForClient = lead.stage === 'won' || lead.clientId === null;
   const [people, activeClients, entries, tasks] = await Promise.all([
     listPeople(viewer),
     asksForClient ? listClients(viewer, { status: 'active' }) : [],

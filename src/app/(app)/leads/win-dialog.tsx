@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import { ClientPicker } from '@/components/ui/client-picker';
 import { Dialog } from '@/components/ui/dialog';
-import { SelectField, TextField } from '@/components/ui/fields';
+import { TextField } from '@/components/ui/fields';
 import { PillButton } from '@/components/ui/pill-button';
 import { useSendForm } from '@/components/ui/use-send-form';
 import type { Choice } from '@/lib/person-choices';
-import { winLeadAction } from '@/server/leads/actions';
+import { changeLeadClientAction, winLeadAction } from '@/server/leads/actions';
+import type { ActionResult } from '@/server/result';
 
 type WonLead = {
   id: string;
@@ -28,28 +30,75 @@ type WinDialogProps = {
 export function WinDialog({ lead, clients, open, onOpenChange }: WinDialogProps) {
   return (
     <Dialog title="Win this lead" open={open} onOpenChange={onOpenChange}>
-      <WinForm lead={lead} clients={clients} onWon={() => onOpenChange(false)} />
+      <ClientForm
+        lead={lead}
+        clients={clients}
+        startWith="new"
+        send={(form) => winLeadAction(lead.id, form)}
+        submitLabel="Mark as won"
+        onDone={() => onOpenChange(false)}
+      />
+    </Dialog>
+  );
+}
+
+type ChangeClientDialogProps = {
+  lead: WonLead & { clientId: string | null; clientName: string | null };
+  /** The active clients, by id and name. The lead's own is left out. */
+  clients: Choice[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+};
+
+/** Puts right who a won lead became: another client we have, or a new one made from it. */
+export function ChangeClientDialog({ lead, clients, open, onOpenChange }: ChangeClientDialogProps) {
+  const others = clients.filter((client) => client.value !== lead.clientId);
+  return (
+    <Dialog
+      title={lead.clientId ? 'Change the client' : 'Choose the client'}
+      description={
+        lead.clientName
+          ? `The lead and its activity move to the client you choose. ${lead.clientName} stays in your clients.`
+          : 'Its client was deleted. The lead and its activity go to the client you choose.'
+      }
+      open={open}
+      onOpenChange={onOpenChange}
+    >
+      <ClientForm
+        lead={lead}
+        clients={others}
+        startWith={others.length > 0 ? 'existing' : 'new'}
+        send={(form) => changeLeadClientAction(lead.id, form)}
+        submitLabel="Change client"
+        onDone={() => onOpenChange(false)}
+      />
     </Dialog>
   );
 }
 
 const radio = 'size-4 accent-teal-deep';
 
-function WinForm({
+function ClientForm({
   lead,
   clients,
-  onWon,
+  startWith,
+  send,
+  submitLabel,
+  onDone,
 }: {
   lead: WonLead;
   clients: Choice[];
-  onWon: () => void;
+  startWith: 'new' | 'existing';
+  send: (form: FormData) => Promise<ActionResult<{ clientId: string }>>;
+  submitLabel: string;
+  onDone: () => void;
 }) {
-  const [becomes, setBecomes] = useState<'new' | 'existing'>('new');
+  const [becomes, setBecomes] = useState<'new' | 'existing'>(startWith);
   const { submit, pending, refusal, errors } = useSendForm(async (form) => {
-    const result = await winLeadAction(lead.id, form);
+    const result = await send(form);
     // Which client it became shows on the page itself once it is redrawn.
     return result.ok ? { ok: true, data: undefined } : result;
-  }, onWon);
+  }, onDone);
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
@@ -128,11 +177,10 @@ function WinForm({
         </>
       ) : (
         <>
-          <SelectField
+          <ClientPicker
             label="Client"
             name="clientId"
-            options={[{ value: '', label: 'Choose a client…' }, ...clients]}
-            defaultValue=""
+            clients={clients}
             required
             error={errors.clientId}
           />
@@ -145,7 +193,7 @@ function WinForm({
 
       <div className="flex justify-end gap-2">
         <PillButton type="submit" variant="primary" disabled={pending}>
-          Mark as won
+          {submitLabel}
         </PillButton>
       </div>
     </form>

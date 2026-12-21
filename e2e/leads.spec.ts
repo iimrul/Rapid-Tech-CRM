@@ -200,9 +200,15 @@ test("winning into an existing client offers the lead's contact as a new contact
   await page.goto(`/leads/${id}`);
   const dialog = page.getByRole('dialog', { name: 'Win this lead' });
   await openAndChoose(stage(page, 'Won'), dialog.getByRole('radio', { name: 'An existing client' }));
+  // A search box: the inactive client is not offered, and typing narrows the matches.
   const client = dialog.getByRole('combobox', { name: 'Client' });
-  await expect(client.locator('option')).toHaveText(['Choose a client…', 'Acme Trading']);
-  await client.selectOption({ label: 'Acme Trading' });
+  const matches = dialog.getByRole('listbox', { name: 'Client' });
+  await client.click();
+  await expect(matches.getByRole('option')).toHaveText(['Acme Trading']);
+  await client.fill('acm');
+  await matches.getByRole('option', { name: 'Acme Trading' }).click();
+  await expect(client).toHaveValue('Acme Trading');
+  await expect(matches).toHaveCount(0);
   await expect(dialog.getByRole('checkbox', { name: 'Add Sara Khan as a contact' })).toBeChecked();
   await dialog.getByRole('button', { name: 'Mark as won' }).click();
   await expect(dialog).toHaveCount(0);
@@ -212,6 +218,57 @@ test("winning into an existing client offers the lead's contact as a new contact
   const contacts = page.getByRole('region', { name: 'Contacts' });
   await expect(contacts.getByText('Sara Khan')).toBeVisible();
   await expect(contacts.getByText('Nadia Islam')).toBeVisible();
+});
+
+test("a won lead's client can be changed, and its activity moves with it", async ({ page }) => {
+  await seedClient('Acme Trading');
+  const right = await seedClient('Bright Bakery');
+  await seedClient('Bright Lights');
+  const id = await seedLead({
+    contactName: 'Sara Khan',
+    company: 'Bright Bakery',
+    clientId: await seedClient('Acme Traders'),
+    stage: 'won',
+  });
+  await signIn(page, 'member');
+  await page.goto(`/leads/${id}`);
+  await expect(facts(page).getByRole('link', { name: 'Acme Traders' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Change client' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Change the client' });
+  await expect(dialog.getByRole('radio', { name: 'An existing client' })).toBeChecked();
+  const client = dialog.getByRole('combobox', { name: 'Client' });
+  const matches = dialog.getByRole('listbox', { name: 'Client' });
+  await client.click();
+  // Its own client is not offered.
+  await expect(matches.getByRole('option')).toHaveText([
+    'Acme Trading',
+    'Bright Bakery',
+    'Bright Lights',
+  ]);
+  await client.fill('bri');
+  await expect(matches.getByRole('option')).toHaveText(['Bright Bakery', 'Bright Lights']);
+  // Escape closes the matches, not the dialog.
+  await client.press('Escape');
+  await expect(matches).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  // Every word typed must match: then the keyboard picks it.
+  await client.fill('bri bak');
+  await expect(matches.getByRole('option')).toHaveText(['Bright Bakery']);
+  await client.press('Enter');
+  await expect(client).toHaveValue('Bright Bakery');
+  await dialog.getByRole('checkbox', { name: 'Add Sara Khan as a contact' }).uncheck();
+  await dialog.getByRole('button', { name: 'Change client' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await facts(page).getByRole('link', { name: 'Bright Bakery' }).click();
+  await expect(page).toHaveURL(new RegExp(`/clients/${right}$`));
+  await tab(page, 'Activity').click();
+  const lines = page.getByRole('list', { name: 'Activity' });
+  await expect(
+    lines.getByText('changed the client of Bright Bakery from Acme Traders to Bright Bakery'),
+  ).toBeVisible();
+  await expect(lines.getByText('moved Bright Bakery from New to Won')).toBeVisible();
 });
 
 test('a reopened won lead is won again into the same client after one confirmation', async ({

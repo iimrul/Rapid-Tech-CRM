@@ -39,6 +39,8 @@ export function describeActivity(
       return `moved ${lead} from ${detail.from ?? '?'} to ${detail.to ?? '?'}`;
     case 'lead_owner_changed':
       return `changed the owner of ${lead} from ${detail.from ?? NO_OWNER} to ${detail.to ?? NO_OWNER}`;
+    case 'lead_client_changed':
+      return `changed the client of ${lead} from ${detail.from ?? 'no client'} to ${detail.to ?? client}`;
     case 'invoice_created':
       return `created a draft invoice for ${client}`;
     case 'invoice_sent':

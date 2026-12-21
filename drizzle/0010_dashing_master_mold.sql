@@ -1,0 +1,1 @@
+ALTER TYPE "public"."activity_kind" ADD VALUE 'lead_client_changed' BEFORE 'invoice_created';

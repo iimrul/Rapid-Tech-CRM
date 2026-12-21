@@ -7,6 +7,7 @@ import { redrawApp } from '@/server/redraw';
 import { runAction, type ActionResult } from '@/server/result';
 import { leadChangesFromForm, leadFromForm, winChoiceFromForm } from './forms';
 import {
+  changeLeadClient,
   createLead,
   deleteLead,
   markLeadLost,
@@ -64,6 +65,17 @@ export async function winLeadAction(
 ): Promise<ActionResult<{ clientId: string }>> {
   const viewer = await requireViewer();
   const result = await runAction(() => winLead(viewer, leadId, winChoiceFromForm(form)));
+  redrawApp();
+  return result;
+}
+
+/** Links a won lead to another client, new or existing, and says which. */
+export async function changeLeadClientAction(
+  leadId: string,
+  form: FormData,
+): Promise<ActionResult<{ clientId: string }>> {
+  const viewer = await requireViewer();
+  const result = await runAction(() => changeLeadClient(viewer, leadId, winChoiceFromForm(form)));
   redrawApp();
   return result;
 }

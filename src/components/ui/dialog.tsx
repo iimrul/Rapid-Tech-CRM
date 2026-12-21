@@ -25,6 +25,17 @@ export function Dialog({ trigger, title, description, children, open, onOpenChan
         <RadixDialog.Content
           className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[min(92vw,30rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-panel bg-card p-6 shadow-xl focus:outline-none"
           {...(description ? {} : { 'aria-describedby': undefined })}
+          onEscapeKeyDown={(event) => {
+            // Escape in a search box whose matches are showing closes the matches only.
+            const target = event.target;
+            if (
+              target instanceof HTMLElement &&
+              target.getAttribute('role') === 'combobox' &&
+              target.getAttribute('aria-expanded') === 'true'
+            ) {
+              event.preventDefault();
+            }
+          }}
         >
           <div className="mb-4 flex items-start justify-between gap-4">
             <RadixDialog.Title className="text-xl font-medium">{title}</RadixDialog.Title>
