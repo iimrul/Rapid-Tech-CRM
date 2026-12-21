@@ -12,6 +12,7 @@ import {
   setClientStatus,
 } from '@/server/clients/service';
 import { createLead, getLead, setLeadStage, winLead } from '@/server/leads/service';
+import { completeTask, createTask } from '@/server/tasks/service';
 import { runAction } from '@/server/result';
 import { resetDb, twoConnectionsOpen } from '../helpers/db';
 import { asViewer } from '../helpers/people';
@@ -161,6 +162,25 @@ it('a lead whose client was deleted is won like a new one', async () => {
   const again = await winLead(member, lead, newClient);
   expect(again.clientId).not.toBe(clientId);
   expect(await clientCount()).toBe(1);
+});
+
+it('deleting the client a lead was won into keeps the whole timeline of the lead', async () => {
+  const { clientId } = await winLead(member, lead, newClient);
+  // A follow-up after the win: its lines carry the client too.
+  const followUp = await createTask(member, {
+    title: 'Send the welcome pack',
+    assigneeId: member.id,
+    leadId: lead,
+  });
+  await completeTask(member, followUp.id);
+  const kinds = async () => (await listActivity(member, { leadId: lead })).map((e) => e.kind);
+  const before = await kinds();
+  expect(before).toEqual(
+    expect.arrayContaining(['lead_stage_changed', 'task_added', 'task_completed']),
+  );
+
+  await deleteClient(admin, clientId);
+  expect(await kinds()).toEqual(before);
 });
 
 it('a member can win a lead', async () => {

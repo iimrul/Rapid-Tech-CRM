@@ -1,7 +1,20 @@
-import { and, count, desc, eq, exists, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  exists,
+  ilike,
+  inArray,
+  isNotNull,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db';
-import { clients, contacts, projects, tasks, user } from '@/db/schema';
+import { activity, clients, contacts, projects, tasks, user } from '@/db/schema';
 import { nameOfPerson, recordActivity } from '@/server/activity/record';
 import { assertAdmin } from '@/server/auth/permissions';
 import type { Viewer } from '@/server/auth/viewer';
@@ -303,6 +316,12 @@ export async function deleteClient(viewer: Viewer, id: string): Promise<void> {
       .limit(1);
     if (project) throw new RuleError(CLIENT_HAS_PROJECTS);
 
+    // A lead won into this client outlives it: the lines about the lead and its
+    // follow-ups stay on the lead's timeline instead of going with the client.
+    await tx
+      .update(activity)
+      .set({ clientId: null })
+      .where(and(eq(activity.clientId, clientId), isNotNull(activity.leadId)));
     await tx.delete(clients).where(eq(clients.id, clientId));
   });
 }

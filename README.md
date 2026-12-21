@@ -115,7 +115,7 @@ To start again later: open Docker Desktop, then `pnpm db:up` and `pnpm start`.
 - **Follow-ups** are ordinary tasks linked to the lead: **New task** on the lead's page.
 - **The estimated value** of a lead is for admins only, like a project's budget. Members never see it on any page and cannot set it. It is not shown in any list, on Home or in search, for admins either.
 - **Home** counts the open leads at each stage and lists the leads added in the last 7 days.
-- **Deleting a lead** is for admins. It also removes the lead's tasks and its timeline; a client it was won into stays. Deleting a client keeps the leads won into it; each then says its client was deleted.
+- **Deleting a lead** is for admins. It also removes the lead's tasks and its timeline; a client it was won into stays. Deleting a client keeps the leads won into it, with their whole history; each then says its client was deleted.
 
 ## Run the checks
 
