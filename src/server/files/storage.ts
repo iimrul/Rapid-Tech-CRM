@@ -44,6 +44,13 @@ class FolderStore implements FileStore {
   }
 }
 
+/**
+ * The folder named by FILES_DIR, or storage/files in the app's own folder. It
+ * is only known when the app runs, so the build is told not to look into it
+ * (otherwise it would pack the whole project with the server).
+ */
 export function fileStore(): FileStore {
-  return new FolderStore(path.resolve(env.FILES_DIR ?? 'storage/files'));
+  return new FolderStore(
+    path.resolve(/* turbopackIgnore: true */ process.cwd(), env.FILES_DIR ?? 'storage/files'),
+  );
 }
