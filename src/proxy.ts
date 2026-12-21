@@ -19,6 +19,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Every address except the framework's own files (scripts, styles, fonts).
-  matcher: ['/((?!_next/|__nextjs|favicon.ico).*)'],
+  // Every address except the framework's own files (scripts, styles, fonts)
+  // and the browser-tab icons, which the sign-in page shows too.
+  matcher: ['/((?!_next/|__nextjs|favicon.ico|icon.png|apple-icon.png).*)'],
 };

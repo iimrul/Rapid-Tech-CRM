@@ -3,6 +3,7 @@
 import { Menu as MenuIcon, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useTransition } from 'react';
+import { BrandMark } from '@/components/brand/brand';
 import { Avatar } from '@/components/ui/avatar';
 import { IconButton } from '@/components/ui/icon-button';
 import { Menu } from '@/components/ui/menu';
@@ -29,9 +30,10 @@ export function TopBar({ viewer, onOpenMenu }: TopBarProps) {
           it ends in "…" rather than taking a second line. */}
       <Link
         href="/home"
-        className="min-w-0 truncate rounded-full px-2 py-1 text-base font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:text-lg"
+        className="flex min-w-0 items-center gap-2 rounded-full px-2 py-1 text-base font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:text-lg"
       >
-        Rapid Tech CRM
+        <BrandMark className="h-5 shrink-0 md:h-6" />
+        <span className="truncate">Rapid Tech CRM</span>
       </Link>
 
       {/* From 768 px the search box sits in the bar. Below that a round link

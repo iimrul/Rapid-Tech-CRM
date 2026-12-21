@@ -18,6 +18,34 @@ test('an admin sees every section of the menu', async ({ page }, info) => {
   await page.screenshot({ path: `test-results/home-${info.project.name}.png`, fullPage: true });
 });
 
+test('the Rapid Tech logo is on the sign-in page and its mark beside the name in the app', async ({
+  page,
+}) => {
+  await page.goto('/sign-in');
+  // The white logo sits on a dark panel; with the word "CRM" it is the page's heading.
+  const heading = page.getByRole('heading', { name: 'Rapid Tech CRM' });
+  await expect(heading.getByRole('img', { name: 'Rapid Tech' })).toBeVisible();
+
+  await signIn(page, 'member');
+  const home = page.getByRole('link', { name: 'Rapid Tech CRM' });
+  await expect(home.locator('img')).toBeVisible();
+  await expect(home.locator('img')).toHaveAttribute('src', /rapid-tech-mark/);
+});
+
+test("the browser tab shows the Rapid Tech icon, not the framework's", async ({ page }) => {
+  await page.goto('/sign-in');
+  const icon = page.locator('head link[rel="icon"]');
+  await expect(icon).toHaveCount(1);
+  await expect(icon).toHaveAttribute('href', /^\/icon\.png/);
+
+  const served = await page.request.get((await icon.getAttribute('href')) ?? '');
+  expect(served.status()).toBe(200);
+  expect(served.headers()['content-type']).toBe('image/png');
+  // The framework's own icon is gone: its old address is now just an unknown page.
+  const old = await page.request.get('/favicon.ico');
+  expect(old.headers()['content-type']).not.toMatch(/^image\//);
+});
+
 test('a member sees no Team link', async ({ page }, info) => {
   await signIn(page, 'member');
   await openMenuIfPhone(page, info.project.name);
