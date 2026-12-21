@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { ListDetail } from '@/components/shell/list-detail';
 import { requireAdmin } from '@/server/auth/viewer';
+import { pdfMissesLetters } from '@/server/invoices/pdf-model';
 import { getInvoice, type InvoiceDetail } from '@/server/invoices/service';
 import { NotFoundError } from '@/server/result';
 import { getSettings } from '@/server/settings/service';
@@ -55,6 +56,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps<'/
           projects={projects}
           currency={currency}
           today={today}
+          pdfMissesLetters={pdfMissesLetters(invoice, settings)}
         />
       }
       hasSelection

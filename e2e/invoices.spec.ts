@@ -225,6 +225,51 @@ test('New invoice from + New, and with a client already chosen', async ({ page }
   await expect(choice(page, 'Client').locator('option:checked')).toHaveText('Acme Trading');
 });
 
+test('changes must be saved before sending, recording a payment or downloading the PDF', async ({
+  page,
+}) => {
+  const id = await seedInvoice(await seedClient('Acme Trading'));
+  await signIn(page, 'admin');
+  await page.goto(`/invoices/${id}`);
+  const send = page.getByRole('button', { name: 'Mark as sent' });
+  const unsaved = shown(page.getByText('You have unsaved changes.', { exact: false }));
+  await expect(send).toBeEnabled();
+  await expect(unsaved).toHaveCount(0);
+
+  await field(page, 'Price, line 1').fill('1,200');
+  await expect(send).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Download PDF' })).toBeDisabled();
+  await expect(unsaved).toBeVisible();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(shown(page.getByText('Saved.'))).toBeVisible();
+  await expect(unsaved).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Download PDF' })).toBeVisible();
+
+  // Removing a line is a change too.
+  await page.getByRole('button', { name: 'Remove line 2' }).click();
+  await expect(send).toBeDisabled();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(shown(page.getByText('Saved.'))).toBeVisible();
+
+  await openAndChoose(send, confirm(page, 'Mark as sent'));
+  await expect(page.getByRole('heading', { name: 'INV-0001' })).toBeVisible();
+  await expect(total(page, 'Total')).toHaveText('1,200.00');
+  await field(page, 'Notes').fill('Thank you');
+  await expect(page.getByRole('button', { name: 'Record payment' })).toBeDisabled();
+});
+
+test('an invoice with letters the PDF cannot print says so', async ({ page }) => {
+  const plain = await seedInvoice(await seedClient('Acme Trading'));
+  const bengali = await seedInvoice(await seedClient('\u09b0\u09b9\u09bf\u09ae Traders'));
+  const note = shown(page.getByText('show there as ?', { exact: false }));
+  await signIn(page, 'admin');
+  await page.goto(`/invoices/${bengali}`);
+  await expect(note).toBeVisible();
+  await page.goto(`/invoices/${plain}`);
+  await expect(page.getByRole('heading', { name: 'Draft invoice' })).toBeVisible();
+  await expect(note).toHaveCount(0);
+});
+
 test('a member has no Money menu, no Invoice in + New, and gets not-found at every invoice address', async ({
   page,
 }) => {

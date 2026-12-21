@@ -41,6 +41,8 @@ type InvoiceFieldsProps = {
   locked?: Locked;
   /** What has been paid, for the balance under the totals. Left out on a new invoice. */
   paid?: number;
+  /** Told when a line is added or removed: typing is seen by the form itself. */
+  onLinesChanged?: () => void;
 };
 
 type KeyedLine = LineValues & { key: number };
@@ -67,6 +69,7 @@ export function InvoiceFields({
   errors,
   locked = 'nothing',
   paid,
+  onLinesChanged,
 }: InvoiceFieldsProps) {
   const nextKey = useRef(values.lines.length);
   const [clientId, setClientId] = useState(values.clientId);
@@ -96,6 +99,12 @@ export function InvoiceFields({
   function addLine() {
     nextKey.current += 1;
     setLines((before) => [...before, { ...EMPTY_LINE, key: nextKey.current }]);
+    onLinesChanged?.();
+  }
+
+  function removeLine(key: number) {
+    setLines((before) => before.filter((other) => other.key !== key));
+    onLinesChanged?.();
   }
 
   function chooseClient(next: string) {
@@ -196,7 +205,7 @@ export function InvoiceFields({
                 fixed={fixed}
                 errors={errors}
                 onChange={(field, value) => changeLine(line.key, field, value)}
-                onRemove={() => setLines((before) => before.filter((other) => other.key !== line.key))}
+                onRemove={() => removeLine(line.key)}
               />
             ))}
           </ol>

@@ -45,6 +45,8 @@ type InvoiceDetailViewProps = {
   projects: ProjectChoice[];
   currency: Currency;
   today: string;
+  /** Whether the PDF has to show some of this invoice's letters as ?. */
+  pdfMissesLetters: boolean;
 };
 
 export function InvoiceDetailView({
@@ -53,9 +55,14 @@ export function InvoiceDetailView({
   projects,
   currency,
   today,
+  pdfMissesLetters,
 }: InvoiceDetailViewProps) {
   const formId = useId();
+  const unsavedId = useId();
   const [saved, setSaved] = useState(false);
+  // Sending, a payment and the PDF all use the saved invoice: while something
+  // typed is not saved yet, they wait for it, so nothing typed is lost.
+  const [unsaved, setUnsaved] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   // A page left open stays mounted while hidden: its dialog must not be open on return.
@@ -72,8 +79,16 @@ export function InvoiceDetailView({
       setProblem(result.ok ? null : result.error);
       return result;
     },
-    () => setSaved(true),
+    () => {
+      setSaved(true);
+      setUnsaved(false);
+    },
   );
+  const changed = () => {
+    setSaved(false);
+    setUnsaved(true);
+  };
+  const waits = unsaved ? { disabled: true, 'aria-describedby': unsavedId } : {};
 
   /** After a confirmation: asks the server, and shows what it answered. */
   async function confirmed(action: () => Promise<ActionResult>) {
@@ -97,7 +112,11 @@ export function InvoiceDetailView({
         )}
         {invoice.status === 'draft' ? (
           <ConfirmDialog
-            trigger={<PillButton icon={Send}>Mark as sent</PillButton>}
+            trigger={
+              <PillButton icon={Send} {...waits}>
+                Mark as sent
+              </PillButton>
+            }
             title="Mark this invoice as sent?"
             description="It gets the next invoice number, which never changes. A sent invoice is never deleted, only voided."
             confirmLabel="Mark as sent"
@@ -105,13 +124,19 @@ export function InvoiceDetailView({
           />
         ) : null}
         {invoice.status === 'sent' && invoice.balance > 0 ? (
-          <PillButton icon={Banknote} onClick={() => setPaying(true)}>
+          <PillButton icon={Banknote} onClick={() => setPaying(true)} {...waits}>
             Record payment
           </PillButton>
         ) : null}
-        <PillAnchor href={`/invoices/${invoice.id}/pdf`} icon={FileDown} download>
-          Download PDF
-        </PillAnchor>
+        {unsaved ? (
+          <PillButton icon={FileDown} {...waits}>
+            Download PDF
+          </PillButton>
+        ) : (
+          <PillAnchor href={`/invoices/${invoice.id}/pdf`} icon={FileDown} download>
+            Download PDF
+          </PillAnchor>
+        )}
         {invoice.status === 'sent' && !hasPayments ? (
           <ConfirmDialog
             trigger={<PillButton icon={Ban}>Void</PillButton>}
@@ -138,6 +163,17 @@ export function InvoiceDetailView({
           </p>
         ) : null}
       </div>
+      {unsaved ? (
+        <p id={unsavedId} className="text-sm text-ink-soft">
+          You have unsaved changes. Save them before sending, recording a payment or downloading
+          the PDF.
+        </p>
+      ) : null}
+      {pdfMissesLetters ? (
+        <p className="text-sm text-ink-soft">
+          Some letters on this invoice can&apos;t be printed in the PDF, so they show there as ?.
+        </p>
+      ) : null}
       {problem ? (
         <p role="alert" className="text-sm text-danger">
           {problem}
@@ -182,7 +218,7 @@ export function InvoiceDetailView({
           id={formId}
           key={invoice.id + invoice.status + invoice.payments.length}
           onSubmit={details.submit}
-          onInput={() => setSaved(false)}
+          onInput={changed}
         >
           <InvoiceFields
             formId={formId}
@@ -206,6 +242,7 @@ export function InvoiceDetailView({
             errors={details.errors}
             locked={locked}
             paid={invoice.status === 'draft' ? undefined : invoice.paid}
+            onLinesChanged={changed}
           />
         </form>
 

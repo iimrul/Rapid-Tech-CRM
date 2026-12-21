@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { invoicePdfModel } from '@/server/invoices/pdf-model';
+import { invoicePdfModel, pdfMissesLetters } from '@/server/invoices/pdf-model';
 import type { InvoiceDetail } from '@/server/invoices/service';
 import type { BusinessSettings } from '@/server/settings/service';
 
@@ -132,4 +132,26 @@ it('the model shows the payments and the balance due', () => {
   expect(plain.totals.map((line) => line.label)).toEqual(['Subtotal', 'Total']);
   expect(plain.payments).toEqual([]);
   expect(plain.balance).toEqual([{ label: 'Balance due', value: '$2,044.10' }]);
+});
+
+it('letters the PDF font cannot print come out as ?, never as other letters, and are pointed out', () => {
+  const bengali: InvoiceDetail = {
+    ...invoice,
+    clientName: '\u09b0\u09b9\u09bf\u09ae Traders',
+    lines: [{ ...invoice.lines[0], description: 'Logo \u{1f3a8} design' }],
+  };
+  const dhaka = { ...settings, address: 'Dhaka \u09e7\u09e8\u09e6\u09eb' };
+  const model = invoicePdfModel(bengali, dhaka);
+  expect(model.billTo.name).toBe('???? Traders');
+  expect(model.lines[0].description).toBe('Logo ? design');
+  expect(model.business.lines[0]).toBe('Dhaka ????');
+  expect(pdfMissesLetters(bengali, settings)).toBe(true);
+  expect(pdfMissesLetters(invoice, dhaka)).toBe(true);
+
+  // The font has typographic marks and accented letters: these stay as typed.
+  const typographic = { ...invoice, notes: 'It\u2019s \u201cfine\u201d \u2013 \u20ac5\u2026 cafe\u0301' };
+  expect(invoicePdfModel(typographic, settings).notes).toBe(
+    'It\u2019s \u201cfine\u201d \u2013 \u20ac5\u2026 caf\u00e9',
+  );
+  expect(pdfMissesLetters(typographic, settings)).toBe(false);
 });
