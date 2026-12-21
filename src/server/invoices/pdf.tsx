@@ -1,8 +1,18 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { Document, Image, Page, StyleSheet, Text, View, renderToBuffer } from '@react-pdf/renderer';
+import {
+  Document,
+  Font,
+  Image,
+  Page,
+  StyleSheet,
+  Text,
+  View,
+  renderToBuffer,
+} from '@react-pdf/renderer';
 import type { Viewer } from '@/server/auth/viewer';
 import { getSettings, readLogo } from '@/server/settings/service';
+import { bengaliFontSource } from './bengali-font';
 import { invoicePdfModel, type PdfModel } from './pdf-model';
 import { getInvoice } from './service';
 
@@ -14,18 +24,35 @@ const SOFT = '#5e5e66';
 const LINE = '#d9d9dd';
 const LIME = '#e6f86c';
 
+// Helvetica is built into every PDF reader. What it lacks (Bengali, ৳) is
+// printed in Hind Siliguri: the PDF picks the font letter by letter, the
+// first in the list that has it, so English stays in Helvetica. The model
+// sends no letter that neither has (see pdf-model.ts).
+Font.register({
+  family: 'HindSiliguri',
+  fonts: [
+    { src: bengaliFontSource('regular'), fontWeight: 400 },
+    { src: bengaliFontSource('bold'), fontWeight: 700 },
+  ],
+});
+
+const REGULAR = { fontFamily: ['Helvetica', 'HindSiliguri'], fontWeight: 400 };
+const BOLD = { fontFamily: ['Helvetica-Bold', 'HindSiliguri'], fontWeight: 700 };
+
 /** Used when Settings has no logo of its own. */
 const MARK = path.join(process.cwd(), 'src/components/brand/rapid-tech-mark.png');
 
 const styles = StyleSheet.create({
-  page: { padding: 40, fontFamily: 'Helvetica', fontSize: 10, color: INK, lineHeight: 1.35 },
+  page: { padding: 40, ...REGULAR, fontSize: 10, color: INK, lineHeight: 1.35 },
   header: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 28 },
   business: { flexDirection: 'row', gap: 12, maxWidth: '55%' },
   logo: { width: 44, height: 44, objectFit: 'contain' },
-  businessName: { fontFamily: 'Helvetica-Bold', fontSize: 13, marginBottom: 2 },
+  businessName: { ...BOLD, fontSize: 13, marginBottom: 2 },
   soft: { color: SOFT },
   titleBlock: { alignItems: 'flex-end' },
-  title: { fontFamily: 'Helvetica-Bold', fontSize: 22, letterSpacing: 2 },
+  // Its own line height: the page's 1.35 is worked out from the page's 10 pt
+  // text, and would put the number over the title.
+  title: { ...BOLD, fontSize: 22, letterSpacing: 2, lineHeight: 1.2 },
   number: { fontSize: 12, marginTop: 2 },
   mark: {
     marginTop: 6,
@@ -33,14 +60,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     backgroundColor: LIME,
     borderRadius: 8,
-    fontFamily: 'Helvetica-Bold',
+    ...BOLD,
     fontSize: 9,
     letterSpacing: 1,
   },
   fact: { flexDirection: 'row', gap: 6, marginTop: 2 },
   sectionLabel: { fontSize: 8, color: SOFT, letterSpacing: 1, marginBottom: 3 },
   billTo: { marginBottom: 22 },
-  strong: { fontFamily: 'Helvetica-Bold' },
+  strong: { ...BOLD },
   table: { borderTopWidth: 1, borderColor: INK },
   row: { flexDirection: 'row', paddingVertical: 6, borderBottomWidth: 1, borderColor: LINE },
   headRow: { flexDirection: 'row', paddingVertical: 5, borderBottomWidth: 1, borderColor: INK },
@@ -57,7 +84,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
     borderTopWidth: 1,
     borderColor: INK,
-    fontFamily: 'Helvetica-Bold',
+    ...BOLD,
   },
   block: { marginTop: 22 },
   footer: {

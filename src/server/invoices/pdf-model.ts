@@ -4,6 +4,7 @@ import { formatQuantity } from '@/lib/invoice-math';
 import { PAYMENT_METHOD_LABELS } from '@/lib/payments';
 import { formatPercent } from '@/lib/percent';
 import type { BusinessSettings } from '@/server/settings/service';
+import { bengaliFontLetters } from './bengali-font';
 import type { InvoiceDetail } from './service';
 
 // Everything the invoice PDF prints, as text, worked out from the stored
@@ -29,8 +30,9 @@ export type PdfModel = {
 };
 
 /**
- * What the PDF's built-in font prints besides Latin-1: the typographic marks
- * the PDF library maps to the font's own codes (its WIN_ANSI_MAP).
+ * What the PDF's built-in font, Helvetica, prints besides Latin-1: the
+ * typographic marks the PDF library maps to the font's own codes (its
+ * WIN_ANSI_MAP).
  */
 const TYPOGRAPHIC = new Set([
   0x0152, 0x0153, 0x0160, 0x0161, 0x0178, 0x017d, 0x017e, 0x0192, 0x02c6, 0x02dc, 0x2010,
@@ -38,31 +40,44 @@ const TYPOGRAPHIC = new Set([
   0x2022, 0x2026, 0x2030, 0x2039, 0x203a, 0x202f, 0x20ac, 0x2122,
 ]);
 
+function inHelvetica(code: number): boolean {
+  return (code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff) || TYPOGRAPHIC.has(code);
+}
+
 /**
- * Whether the built-in font prints this letter. Any other letter would come
- * out as a different one, since only the low byte of its code is kept.
+ * Whether the PDF prints this letter: in Helvetica, or else in Hind Siliguri
+ * (Bengali, ৳). The PDF picks the font letter by letter, in that order (see
+ * pdf.tsx). A letter neither has would come out as a different one or as a
+ * box, so it is never sent.
  */
 function canPrint(char: string): boolean {
   const code = char.codePointAt(0) ?? 0;
-  return (
-    char === '\n' ||
-    (code >= 0x20 && code <= 0x7e) ||
-    (code >= 0xa0 && code <= 0xff) ||
-    TYPOGRAPHIC.has(code)
-  );
+  const control = code < 0x20 || (code >= 0x7f && code <= 0x9f);
+  return char === '\n' || (!control && (inHelvetica(code) || bengaliFontLetters().has(code)));
+}
+
+/**
+ * The text's letters, one by one. A variation selector (it asks for an emoji
+ * to be drawn in colour, say) is left out: it is not a letter of its own.
+ */
+function lettersOf(text: string): string[] {
+  return [
+    ...text
+      .normalize('NFC')
+      .replace(/\r\n?/g, '\n')
+      .replace(/[\uFE00-\uFE0F]|\uDB40[\uDD00-\uDDEF]/g, ''),
+  ];
 }
 
 /** Text as the PDF can print it: a letter it cannot print becomes ?. */
 function printable(text: string): string {
-  return [...text.normalize('NFC').replace(/\r\n?/g, '\n')]
+  return lettersOf(text)
     .map((char) => (canPrint(char) ? char : /\s/.test(char) ? ' ' : '?'))
     .join('');
 }
 
 function missesLetters(text: string): boolean {
-  return [...text.normalize('NFC').replace(/\r\n?/g, '\n')].some(
-    (char) => !canPrint(char) && !/\s/.test(char),
-  );
+  return lettersOf(text).some((char) => !canPrint(char) && !/\s/.test(char));
 }
 
 /** Every piece of text in the model, changed by `change`. */
@@ -78,7 +93,7 @@ function eachText<T>(value: T, change: (text: string) => string): T {
 }
 
 /**
- * A currency symbol the font cannot print (৳, say) is left out, and the
+ * A currency symbol the PDF cannot print (an emoji, say) is left out, and the
  * currency code is printed instead.
  */
 function pdfCurrency(settings: BusinessSettings): Currency {
@@ -91,8 +106,8 @@ const linesOf = (...parts: (string | null | undefined)[]): string[] =>
   parts.flatMap((part) => (part ? part.split(/\r?\n/).map((line) => line.trim()) : [])).filter(Boolean);
 
 /**
- * Everything the invoice PDF prints. A letter the PDF's font cannot print
- * (Bengali, say, or an emoji) comes out as ?, never as some other letter.
+ * Everything the invoice PDF prints. A letter neither of the PDF's fonts has
+ * (an emoji, say, or Chinese) comes out as ?, never as some other letter.
  */
 export function invoicePdfModel(invoice: InvoiceDetail, settings: BusinessSettings): PdfModel {
   return eachText(modelAsTyped(invoice, settings), printable);

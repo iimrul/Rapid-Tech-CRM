@@ -103,15 +103,18 @@ it('a draft says DRAFT where the number goes, and a void invoice is marked VOID'
   );
 });
 
-it('a symbol the PDF font cannot print is written as the currency code', () => {
+it('the taka sign prints; a symbol neither font has is written as the currency code', () => {
   const taka = { ...settings, currencyCode: 'BDT', currencySymbol: '৳' };
   expect(invoicePdfModel(invoice, taka).totals.at(-1)).toEqual({
     label: 'Total',
-    value: 'BDT 2,044.10',
+    value: '৳2,044.10',
   });
   const euro = { ...settings, currencyCode: 'EUR', currencySymbol: '€' };
   expect(invoicePdfModel(invoice, euro).totals.at(-1)?.value).toBe('€2,044.10');
-  const none = { ...settings, currencyCode: null, currencySymbol: '৳' };
+  // A coin emoji: in no font the PDF has.
+  const coin = { ...settings, currencyCode: 'BDT', currencySymbol: '\u{1fa99}' };
+  expect(invoicePdfModel(invoice, coin).totals.at(-1)?.value).toBe('BDT 2,044.10');
+  const none = { ...settings, currencyCode: null, currencySymbol: '\u{1fa99}' };
   expect(invoicePdfModel(invoice, none).totals.at(-1)?.value).toBe('2,044.10');
 });
 
@@ -134,19 +137,34 @@ it('the model shows the payments and the balance due', () => {
   expect(plain.balance).toEqual([{ label: 'Balance due', value: '$2,044.10' }]);
 });
 
-it('letters the PDF font cannot print come out as ?, never as other letters, and are pointed out', () => {
+it('Bengali prints as typed, mixed with English', () => {
   const bengali: InvoiceDetail = {
     ...invoice,
-    clientName: '\u09b0\u09b9\u09bf\u09ae Traders',
-    lines: [{ ...invoice.lines[0], description: 'Logo \u{1f3a8} design' }],
+    clientName: 'রহিম ট্রেডার্স',
+    lines: [{ ...invoice.lines[0], description: 'লোগো design, ২টি কপি।' }],
   };
-  const dhaka = { ...settings, address: 'Dhaka \u09e7\u09e8\u09e6\u09eb' };
+  const dhaka = { ...settings, businessName: 'র‍্যাপিড টেক', address: 'Dhaka ১২০৫' };
   const model = invoicePdfModel(bengali, dhaka);
-  expect(model.billTo.name).toBe('???? Traders');
-  expect(model.lines[0].description).toBe('Logo ? design');
-  expect(model.business.lines[0]).toBe('Dhaka ????');
-  expect(pdfMissesLetters(bengali, settings)).toBe(true);
-  expect(pdfMissesLetters(invoice, dhaka)).toBe(true);
+  expect(model.billTo.name).toBe('রহিম ট্রেডার্স');
+  expect(model.lines[0].description).toBe('লোগো design, ২টি কপি।');
+  // The joiner in র‍্যা stays: it chooses how the letters join.
+  expect(model.business.name).toBe('র\u200d্যাপিড টেক');
+  expect(model.business.lines[0]).toBe('Dhaka ১২০৫');
+  expect(pdfMissesLetters(bengali, dhaka)).toBe(false);
+});
+
+it('letters neither font has come out as ?, never as other letters, and are pointed out', () => {
+  const strange: InvoiceDetail = {
+    ...invoice,
+    clientName: 'Bright \u6f22 Ltd',
+    // An emoji drawn in colour (it ends in a variation selector) and a bell character.
+    lines: [{ ...invoice.lines[0], description: 'Logo \u{1f3a8}\ufe0f design\u0007' }],
+  };
+  const model = invoicePdfModel(strange, settings);
+  expect(model.billTo.name).toBe('Bright ? Ltd');
+  expect(model.lines[0].description).toBe('Logo ? design?');
+  expect(pdfMissesLetters(strange, settings)).toBe(true);
+  expect(pdfMissesLetters(invoice, settings)).toBe(false);
 
   // The font has typographic marks and accented letters: these stay as typed.
   const typographic = { ...invoice, notes: 'It\u2019s \u201cfine\u201d \u2013 \u20ac5\u2026 cafe\u0301' };
