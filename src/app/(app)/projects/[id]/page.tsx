@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { Timeline } from '@/components/activity/timeline';
+import { TaskRows } from '@/components/tasks/task-rows';
 import { ListDetail } from '@/components/shell/list-detail';
 import { Card } from '@/components/ui/card';
 import { personChoices } from '@/lib/person-choices';
@@ -10,7 +11,8 @@ import { listClients } from '@/server/clients/service';
 import { listPeople } from '@/server/people/service';
 import { getProject, type ProjectDetail } from '@/server/projects/service';
 import { NotFoundError } from '@/server/result';
-import { businessTimeZone } from '@/server/today';
+import { listTasks } from '@/server/tasks/service';
+import { businessTimeZone, businessToday } from '@/server/today';
 import { readFilter, withFilter } from '../filter';
 import { ProjectDetailView, type ProjectTab } from '../project-detail';
 import { ProjectList } from '../project-list';
@@ -24,7 +26,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps<'/
   const viewer = await requireViewer();
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const filter = readFilter(query);
-  const tab: ProjectTab = first(query.tab) === 'activity' ? 'activity' : 'summary';
+  const wanted = first(query.tab);
+  const tab: ProjectTab = wanted === 'tasks' || wanted === 'activity' ? wanted : 'summary';
 
   let project: ProjectDetail;
   try {
@@ -36,10 +39,11 @@ export default async function ProjectPage({ params, searchParams }: PageProps<'/
     throw error;
   }
 
-  const [people, activeClients, entries] = await Promise.all([
+  const [people, activeClients, entries, tasks] = await Promise.all([
     listPeople(viewer),
     listClients(viewer, { status: 'active' }),
     tab === 'activity' ? listActivity(viewer, { projectId: project.id }) : null,
+    tab === 'tasks' ? listTasks(viewer, { projectId: project.id, status: 'all' }) : null,
   ]);
 
   const owners = personChoices(people, project.ownerId, 'No owner');
@@ -62,9 +66,26 @@ export default async function ProjectPage({ params, searchParams }: PageProps<'/
           owners={owners}
           canDelete={isAdmin(viewer)}
           tab={tab}
-          summaryHref={withFilter(path, filter)}
-          activityHref={withFilter(path, filter, { tab: 'activity' })}
+          tabHrefs={{
+            summary: withFilter(path, filter),
+            tasks: withFilter(path, filter, { tab: 'tasks' }),
+            activity: withFilter(path, filter, { tab: 'activity' }),
+          }}
         >
+          {tasks ? (
+            <Card title="Tasks">
+              {tasks.length === 0 ? (
+                <p className="text-sm text-ink-soft">No tasks yet.</p>
+              ) : (
+                <TaskRows
+                  tasks={tasks}
+                  hrefFor={(task) => `/tasks/${task.id}`}
+                  today={businessToday()}
+                  on="card"
+                />
+              )}
+            </Card>
+          ) : null}
           {entries ? (
             <Card title="Activity">
               <Timeline

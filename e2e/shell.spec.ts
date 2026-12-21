@@ -8,10 +8,10 @@ const openMenuIfPhone = async (page: Page, project: string) => {
   if (project === 'phone') await page.getByRole('button', { name: 'Open menu' }).click();
 };
 
-test('an admin sees Home, Clients, Projects and Team', async ({ page }, info) => {
+test('an admin sees every section of the menu', async ({ page }, info) => {
   await signIn(page, 'admin');
   await openMenuIfPhone(page, info.project.name);
-  for (const name of ['Home', 'Clients', 'Projects', 'Team']) {
+  for (const name of ['Home', 'My Work', 'Clients', 'Projects', 'Tasks', 'Team']) {
     await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
   }
   // Kept for comparing the shell with the design by eye.

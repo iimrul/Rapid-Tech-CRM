@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown, Save, Trash } from 'lucide-react';
+import { ChevronDown, ListPlus, Save, Trash } from 'lucide-react';
 import Link from 'next/link';
 import { useId, useState, useTransition, type ReactNode } from 'react';
 import { answerOf } from '@/components/ui/answer-of';
@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Menu, type MenuItemSpec } from '@/components/ui/menu';
-import { PillButton } from '@/components/ui/pill-button';
+import { PillButton, PillLink } from '@/components/ui/pill-button';
 import { StageBar } from '@/components/ui/stage-bar';
 import { Tabs } from '@/components/ui/tabs';
 import { useChangedFields } from '@/components/ui/use-changed-fields';
@@ -42,7 +42,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export type ProjectTab = 'summary' | 'activity';
+export type ProjectTab = 'summary' | 'tasks' | 'activity';
 
 type ProjectDetailViewProps = {
   /** As the service gave it: the budget is in it for an admin only. */
@@ -54,8 +54,7 @@ type ProjectDetailViewProps = {
   canDelete: boolean;
   tab: ProjectTab;
   /** This page's own addresses, list filter included: where the tabs point. */
-  summaryHref: string;
-  activityHref: string;
+  tabHrefs: Record<ProjectTab, string>;
   /** What the open tab shows, when it is not Summary. Drawn on the server. */
   children?: ReactNode;
 };
@@ -67,8 +66,7 @@ export function ProjectDetailView({
   owners,
   canDelete,
   tab,
-  summaryHref,
-  activityHref,
+  tabHrefs,
   children,
 }: ProjectDetailViewProps) {
   // Other projects' pages may still be in the document, hidden, so the form's
@@ -164,6 +162,9 @@ export function ProjectDetailView({
             Save
           </PillButton>
         ) : null}
+        <PillLink href={`/tasks/new?project=${project.id}`} icon={ListPlus}>
+          New task
+        </PillLink>
         <Menu
           align="start"
           trigger={
@@ -234,8 +235,9 @@ export function ProjectDetailView({
 
       <Tabs
         tabs={[
-          { id: 'summary', label: 'Summary', href: summaryHref },
-          { id: 'activity', label: 'Activity', href: activityHref },
+          { id: 'summary', label: 'Summary', href: tabHrefs.summary },
+          { id: 'tasks', label: 'Tasks', href: tabHrefs.tasks },
+          { id: 'activity', label: 'Activity', href: tabHrefs.activity },
         ]}
         activeId={tab}
       />

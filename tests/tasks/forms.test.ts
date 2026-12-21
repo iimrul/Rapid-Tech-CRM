@@ -1,0 +1,57 @@
+import { expect, it } from 'vitest';
+import { linkFromField, taskChangesFromForm, taskFromForm } from '@/server/tasks/forms';
+
+const form = (fields: Record<string, string>): FormData => {
+  const data = new FormData();
+  for (const [name, value] of Object.entries(fields)) data.set(name, value);
+  return data;
+};
+
+it('reads the link select into one link at most', () => {
+  expect(linkFromField('project:p1')).toEqual({ projectId: 'p1', clientId: null });
+  expect(linkFromField('client:c1')).toEqual({ projectId: null, clientId: 'c1' });
+  for (const none of ['', 'lead:l1', 'project:', 'client:', 'nonsense', 'project']) {
+    expect(linkFromField(none), none).toEqual({ projectId: null, clientId: null });
+  }
+});
+
+it('the new-task form reads its fields as text, and a priority or status only when it has one', () => {
+  expect(
+    taskFromForm(form({ title: 'Call', assigneeId: 'u1', link: 'client:c1' })),
+  ).toStrictEqual({
+    title: 'Call',
+    description: '',
+    assigneeId: 'u1',
+    dueDate: '',
+    projectId: null,
+    clientId: 'c1',
+  });
+  expect(
+    taskFromForm(form({ title: 'Call', assigneeId: 'u1', priority: 'high' })),
+  ).toMatchObject({ priority: 'high', projectId: null, clientId: null });
+  expect(taskFromForm(form({ title: 'Call', assigneeId: 'u1', status: 'done' }))).toMatchObject({
+    status: 'done',
+  });
+});
+
+it('an edit carries only the fields the form has, and both halves of a link', () => {
+  expect(taskChangesFromForm(form({ title: 'Call back' }))).toStrictEqual({ title: 'Call back' });
+  expect(taskChangesFromForm(form({ link: 'project:p1' }))).toStrictEqual({
+    projectId: 'p1',
+    clientId: null,
+  });
+  expect(taskChangesFromForm(form({ link: '' }))).toStrictEqual({
+    projectId: null,
+    clientId: null,
+  });
+  expect(
+    taskChangesFromForm(form({ dueDate: '', priority: 'low', status: 'todo', assigneeId: 'u2' })),
+  ).toStrictEqual({ dueDate: '', priority: 'low', status: 'todo', assigneeId: 'u2' });
+  expect(taskChangesFromForm(form({}))).toStrictEqual({});
+});
+
+it('a field that is not part of a task is not carried', () => {
+  expect(taskChangesFromForm(form({ title: 'Call', createdBy: 'u9', id: 't9' }))).toStrictEqual({
+    title: 'Call',
+  });
+});

@@ -21,6 +21,7 @@ it('the Work section is there for everyone', () => {
   expect(newItemsFor(member)).toEqual([
     { label: 'Client', href: '/clients/new' },
     { label: 'Project', href: '/projects/new' },
+    { label: 'Task', href: '/tasks/new' },
   ]);
 });
 
@@ -33,15 +34,17 @@ it('members never get a link to Team', () => {
   ).not.toContain('/team');
 });
 
-it('lists Home, Clients, Projects and Team for an admin', () => {
+it('lists every section’s pages for an admin', () => {
   expect(
     menuFor(admin)
       .flatMap((s) => s.items)
       .map((i) => [i.label, i.href]),
   ).toEqual([
     ['Home', '/home'],
+    ['My Work', '/my-work'],
     ['Clients', '/clients'],
     ['Projects', '/projects'],
+    ['Tasks', '/tasks'],
     ['Team', '/team'],
   ]);
 });
@@ -55,4 +58,7 @@ it('a menu item is active on its own page and on pages beneath it', () => {
   expect(isActivePath('/clients/new', '/clients')).toBe(true);
   expect(isActivePath('/clients-archive', '/clients')).toBe(false);
   expect(isActivePath('/home', '/clients')).toBe(false);
+  // My Work's own task pages light up My Work, not Tasks.
+  expect(isActivePath('/my-work/t1', '/my-work')).toBe(true);
+  expect(isActivePath('/my-work/t1', '/tasks')).toBe(false);
 });
