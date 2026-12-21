@@ -12,9 +12,13 @@ export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 export type ActivityRecord = {
   kind: ActivityKind;
   actorId: string;
-  /** Every record the line concerns: a project's line also has its client's id. */
+  /**
+   * Every record the line concerns: a project's line also has its client's
+   * id, and a lead's line the id of the client it was won into.
+   */
   clientId?: string | null;
   projectId?: string | null;
+  leadId?: string | null;
   taskId?: string | null;
   /** Names as they are now, so the line still reads right after a rename. Never money. */
   detail: Record<string, string | null>;
@@ -26,6 +30,7 @@ export async function recordActivity(tx: Transaction, entry: ActivityRecord): Pr
     actorId: entry.actorId,
     clientId: entry.clientId ?? null,
     projectId: entry.projectId ?? null,
+    leadId: entry.leadId ?? null,
     taskId: entry.taskId ?? null,
     detail: entry.detail,
   });

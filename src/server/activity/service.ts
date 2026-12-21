@@ -1,6 +1,6 @@
-import { desc, eq, type SQL } from 'drizzle-orm';
+import { desc, eq, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db';
-import { activity, clients, projects, user } from '@/db/schema';
+import { activity, clients, leads, projects, user } from '@/db/schema';
 import type { Viewer } from '@/server/auth/viewer';
 import { asId, assertSignedIn } from '@/server/shared';
 import type { ActivityKind } from './record';
@@ -19,14 +19,21 @@ export type ActivityEntry = {
   projectId: string | null;
   /** The project's name as it is now. */
   projectName: string | null;
+  leadId: string | null;
+  /** The lead's name as it is now: its company, else its contact. */
+  leadName: string | null;
   /** Null once the task has been deleted. */
   taskId: string | null;
   /** Names as they were when it happened. */
   detail: Record<string, string | null>;
 };
 
-/** Everything, or what concerns one client, or one project. */
-export type ActivityScope = 'all' | { clientId: string } | { projectId: string };
+/** Everything, or what concerns one client, one project or one lead. */
+export type ActivityScope =
+  | 'all'
+  | { clientId: string }
+  | { projectId: string }
+  | { leadId: string };
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
@@ -34,6 +41,7 @@ const MAX_LIMIT = 200;
 function scopeCondition(scope: ActivityScope): SQL | undefined {
   if (scope === 'all') return undefined;
   if ('clientId' in scope) return eq(activity.clientId, asId(scope.clientId));
+  if ('leadId' in scope) return eq(activity.leadId, asId(scope.leadId));
   return eq(activity.projectId, asId(scope.projectId));
 }
 
@@ -58,6 +66,8 @@ export async function listActivity(
       clientName: clients.name,
       projectId: activity.projectId,
       projectName: projects.name,
+      leadId: activity.leadId,
+      leadName: sql<string | null>`coalesce(${leads.company}, ${leads.contactName})`,
       taskId: activity.taskId,
       detail: activity.detail,
     })
@@ -65,6 +75,7 @@ export async function listActivity(
     .innerJoin(user, eq(user.id, activity.actorId))
     .leftJoin(clients, eq(clients.id, activity.clientId))
     .leftJoin(projects, eq(projects.id, activity.projectId))
+    .leftJoin(leads, eq(leads.id, activity.leadId))
     .where(condition)
     .orderBy(desc(activity.createdAt), desc(activity.id))
     .limit(count);

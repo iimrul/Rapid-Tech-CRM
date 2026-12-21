@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { activityHref, describeActivity } from '@/lib/activity-text';
 import type { ActivityKind } from '@/server/activity/record';
 
-const names = { clientName: 'Acme', projectName: 'Website' };
+const names = { clientName: 'Acme', projectName: 'Website', leadName: 'Bright Bakery' };
 
 it('says what happened in plain words', () => {
   const say = (kind: ActivityKind, detail: Record<string, string | null>) =>
@@ -21,11 +21,26 @@ it('says what happened in plain words', () => {
   );
   expect(say('task_added', { title: 'Call back' })).toBe('added task Call back');
   expect(say('task_completed', { title: 'Call back' })).toBe('completed task Call back');
+  expect(say('lead_created', { name: 'Bright Bakery' })).toBe('added lead Bright Bakery');
+  expect(say('lead_stage_changed', { from: 'Contacted', to: 'Won' })).toBe(
+    'moved Bright Bakery from Contacted to Won',
+  );
+  expect(say('lead_owner_changed', { from: null, to: 'Mo' })).toBe(
+    'changed the owner of Bright Bakery from no owner to Mo',
+  );
+});
+
+it('a lead that has gone is still named by what it was called', () => {
+  expect(
+    describeActivity({ ...names, leadName: null, kind: 'lead_created', detail: { name: 'Old' } }),
+  ).toBe('added lead Old');
 });
 
 it('links to the most specific record that still exists', () => {
-  expect(activityHref({ taskId: 't', projectId: 'p', clientId: 'c' })).toBe('/tasks/t');
-  expect(activityHref({ taskId: null, projectId: 'p', clientId: 'c' })).toBe('/projects/p');
-  expect(activityHref({ taskId: null, projectId: null, clientId: 'c' })).toBe('/clients/c');
-  expect(activityHref({ taskId: null, projectId: null, clientId: null })).toBeNull();
+  const none = { taskId: null, projectId: null, leadId: null, clientId: null };
+  expect(activityHref({ ...none, taskId: 't', projectId: 'p', clientId: 'c' })).toBe('/tasks/t');
+  expect(activityHref({ ...none, projectId: 'p', clientId: 'c' })).toBe('/projects/p');
+  expect(activityHref({ ...none, leadId: 'l', clientId: 'c' })).toBe('/leads/l');
+  expect(activityHref({ ...none, clientId: 'c' })).toBe('/clients/c');
+  expect(activityHref(none)).toBeNull();
 });

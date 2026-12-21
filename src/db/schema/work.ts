@@ -12,10 +12,12 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { PROJECT_STATUSES, SERVICE_TYPES } from '../../lib/project-stages';
+import { PROJECT_STATUSES } from '../../lib/project-stages';
 import { TASK_PRIORITIES, TASK_STATUSES } from '../../lib/task-labels';
 import { user } from './auth';
 import { clients } from './clients';
+import { leads } from './sales';
+import { serviceType } from './service-type';
 
 // The work itself: projects, the tasks to do, and the timeline of what
 // happened. Accounts are never deleted, so a column that points at a person
@@ -24,7 +26,6 @@ import { clients } from './clients';
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
 
-export const serviceType = pgEnum('service_type', SERVICE_TYPES);
 export const projectStatus = pgEnum('project_status', PROJECT_STATUSES);
 export const taskStatus = pgEnum('task_status', TASK_STATUSES);
 // In this order, so that sorting by priority puts high last (or first, descending).
@@ -37,6 +38,9 @@ export const activityKind = pgEnum('activity_kind', [
   'project_owner_changed',
   'task_added',
   'task_completed',
+  'lead_created',
+  'lead_stage_changed',
+  'lead_owner_changed',
 ]);
 
 export const projects = pgTable(
@@ -86,9 +90,10 @@ export const tasks = pgTable(
     dueDate: date({ mode: 'string' }),
     priority: taskPriority().notNull().default('medium'),
     status: taskStatus().notNull().default('todo'),
-    // A task belongs to a project, or to a client, or to neither.
+    // A task belongs to a project, a client or a lead, or to none of them.
     projectId: uuid().references(() => projects.id, { onDelete: 'cascade' }),
     clientId: uuid().references(() => clients.id, { onDelete: 'cascade' }),
+    leadId: uuid().references(() => leads.id, { onDelete: 'cascade' }),
     completedAt: timestamp({ withTimezone: true }),
     createdById: text()
       .notNull()
@@ -97,11 +102,15 @@ export const tasks = pgTable(
     updatedAt: updatedAt(),
   },
   (table) => [
-    // Never both, whatever the code above it does.
-    check('tasks_one_link', sql`num_nonnulls(${table.projectId}, ${table.clientId}) <= 1`),
+    // Never two of them, whatever the code above it does.
+    check(
+      'tasks_one_link',
+      sql`num_nonnulls(${table.projectId}, ${table.clientId}, ${table.leadId}) <= 1`,
+    ),
     index('tasks_assignee_due_date_idx').on(table.assigneeId, table.dueDate),
     index('tasks_project_id_idx').on(table.projectId),
     index('tasks_client_id_idx').on(table.clientId),
+    index('tasks_lead_id_idx').on(table.leadId),
     index('tasks_title_lower_idx').on(sql`lower(${table.title})`),
   ],
 );
@@ -114,9 +123,11 @@ export const activity = pgTable(
     actorId: text()
       .notNull()
       .references(() => user.id),
-    // Every record the line concerns: a project's line also names its client.
+    // Every record the line concerns: a project's line also names its client,
+    // and a lead's line the client it was won into.
     clientId: uuid().references(() => clients.id, { onDelete: 'cascade' }),
     projectId: uuid().references(() => projects.id, { onDelete: 'cascade' }),
+    leadId: uuid().references(() => leads.id, { onDelete: 'cascade' }),
     // A line outlives its task: "completed task X" stays after X is deleted.
     taskId: uuid().references(() => tasks.id, { onDelete: 'set null' }),
     // Names as they were at the time. Never anything about money.
@@ -131,5 +142,6 @@ export const activity = pgTable(
     index('activity_created_at_idx').on(table.createdAt),
     index('activity_client_id_created_at_idx').on(table.clientId, table.createdAt),
     index('activity_project_id_created_at_idx').on(table.projectId, table.createdAt),
+    index('activity_lead_id_created_at_idx').on(table.leadId, table.createdAt),
   ],
 );

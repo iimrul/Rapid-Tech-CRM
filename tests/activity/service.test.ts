@@ -1,4 +1,8 @@
+import { eq } from 'drizzle-orm';
 import { beforeEach, expect, it } from 'vitest';
+import { db } from '@/db';
+import { leads } from '@/db/schema';
+import { recordActivity } from '@/server/activity/record';
 import { listActivity, type ActivityScope } from '@/server/activity/service';
 import type { Viewer } from '@/server/auth/viewer';
 import { createClient, updateClient } from '@/server/clients/service';
@@ -82,4 +86,52 @@ it('a malformed id is not found', async () => {
 
 it('nobody who is not signed in reads the timeline', async () => {
   await expect(listActivity(null as unknown as Viewer, 'all')).rejects.toThrow(ForbiddenError);
+});
+
+it("a lead's lines are listed under the lead, newest first, named as the lead is called now", async () => {
+  const [lead] = await db
+    .insert(leads)
+    .values({ contactName: 'Sara Khan', company: 'Bright Bakery', createdById: member.id })
+    .returning({ id: leads.id });
+  const [other] = await db
+    .insert(leads)
+    .values({ contactName: 'Omar', createdById: member.id })
+    .returning({ id: leads.id });
+  await db.transaction(async (tx) => {
+    await recordActivity(tx, {
+      kind: 'lead_created',
+      actorId: member.id,
+      leadId: lead.id,
+      detail: { name: 'Bright Bakery' },
+    });
+    await recordActivity(tx, {
+      kind: 'lead_created',
+      actorId: member.id,
+      leadId: other.id,
+      detail: { name: 'Omar' },
+    });
+    await recordActivity(tx, {
+      kind: 'lead_stage_changed',
+      actorId: admin.id,
+      leadId: lead.id,
+      detail: { from: 'New', to: 'Contacted' },
+    });
+  });
+  await db.update(leads).set({ company: 'Bright Bakes' }).where(eq(leads.id, lead.id));
+
+  expect(await listActivity(member, { leadId: lead.id })).toEqual([
+    expect.objectContaining({
+      kind: 'lead_stage_changed',
+      leadId: lead.id,
+      leadName: 'Bright Bakes',
+    }),
+    expect.objectContaining({ kind: 'lead_created', leadId: lead.id, leadName: 'Bright Bakes' }),
+  ]);
+  const [omar] = await listActivity(member, { leadId: other.id });
+  // Without a company, a lead is called by its contact.
+  expect(omar).toEqual(expect.objectContaining({ leadName: 'Omar' }));
+});
+
+it('a lead scope with a malformed id finds nothing', async () => {
+  await expect(listActivity(member, { leadId: 'not-an-id' })).rejects.toThrow(NotFoundError);
 });
