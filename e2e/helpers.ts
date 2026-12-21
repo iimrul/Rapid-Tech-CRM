@@ -1,4 +1,4 @@
-import type { Locator, Page, Route } from '@playwright/test';
+import { expect, type Locator, type Page, type Route } from '@playwright/test';
 import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { user } from '@/db/schema';
@@ -159,4 +159,20 @@ export async function cutOffActions(page: Page): Promise<() => Promise<void>> {
       : route.continue();
   await page.route('**/*', cut);
   return () => page.unroute('**/*', cut);
+}
+
+/**
+ * Opens a menu or a confirmation with `opener` and presses `choice` in it.
+ * Menus and dialogs close themselves when their page is put away (in a
+ * `useLayoutEffect` cleanup, as the Next.js guides advise), and on the
+ * development server React runs that cleanup once more just after their page
+ * appears (strict mode): one opened in that first instant shuts again. It is
+ * then opened again. Use this for the first menu or confirmation opened after
+ * signing in, going to a page, reloading, or arriving on a new record.
+ */
+export async function openAndChoose(opener: Locator, choice: Locator): Promise<void> {
+  await expect(async () => {
+    if (!(await choice.isVisible())) await opener.click({ timeout: 2_000 });
+    await choice.click({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
 }

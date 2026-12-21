@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PEOPLE } from './fixtures';
 import {
   cutOffActions,
+  openAndChoose,
   reseed,
   seedClient,
   seedProject,
@@ -273,8 +274,10 @@ test('a member has no Delete; an admin deletes after confirming', async ({ page 
   await page.context().clearCookies();
   await signIn(page, 'admin');
   await page.goto(url);
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await page.getByRole('button', { name: 'Delete client' }).click();
+  await openAndChoose(
+    page.getByRole('button', { name: 'Delete', exact: true }),
+    page.getByRole('button', { name: 'Delete client' }),
+  );
   await expect(page).toHaveURL(/\/clients$/);
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(page.getByRole('link', { name: /Short Lived/ })).toHaveCount(0);
@@ -294,8 +297,10 @@ test('an owner who was deactivated later stays the owner when the client is save
   const url = page.url();
 
   await page.goto('/team');
-  await page.getByRole('button', { name: `Actions for ${PEOPLE.member.name}` }).click();
-  await page.getByRole('menuitem', { name: 'Deactivate' }).click();
+  await openAndChoose(
+    page.getByRole('button', { name: `Actions for ${PEOPLE.member.name}` }),
+    page.getByRole('menuitem', { name: 'Deactivate' }),
+  );
   await page.getByRole('button', { name: 'Deactivate' }).click();
   await expect(page.getByText('Deactivated')).toBeVisible();
 
@@ -364,13 +369,17 @@ test('the other client buttons say so too when the server cannot be reached', as
   await expect(page.getByRole('button', { name: 'Set inactive' })).toBeVisible();
 
   await page.reload();
-  await page.getByRole('button', { name: 'Actions for Omar Faruk' }).click();
-  await page.getByRole('menuitem', { name: 'Make main contact' }).click();
+  await openAndChoose(
+    page.getByRole('button', { name: 'Actions for Omar Faruk' }),
+    page.getByRole('menuitem', { name: 'Make main contact' }),
+  );
   await expect(page.getByText(NOT_REACHED)).toBeVisible();
 
   await page.reload();
-  await page.getByRole('button', { name: 'Actions for Omar Faruk' }).click();
-  await page.getByRole('menuitem', { name: 'Remove' }).click();
+  await openAndChoose(
+    page.getByRole('button', { name: 'Actions for Omar Faruk' }),
+    page.getByRole('menuitem', { name: 'Remove' }),
+  );
   await page.getByRole('button', { name: 'Remove contact' }).click();
   await expect(page.getByText(NOT_REACHED)).toBeVisible();
   await expect(contactRow(page, 'Omar Faruk')).toBeVisible();
@@ -390,8 +399,10 @@ test('an admin’s Delete says so too when the server cannot be reached', async 
   await signIn(page, 'admin');
   await newClient(page, 'Short Lived');
   const restore = await cutOffActions(page);
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await page.getByRole('button', { name: 'Delete client' }).click();
+  await openAndChoose(
+    page.getByRole('button', { name: 'Delete', exact: true }),
+    page.getByRole('button', { name: 'Delete client' }),
+  );
   await expect(shown(page.getByText(NOT_REACHED))).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Short Lived' })).toBeVisible();
 
@@ -582,13 +593,17 @@ test('a client with a project cannot be deleted, and the page says why', async (
   await signIn(page, 'admin');
   await page.goto('/clients');
   await page.getByRole('link', { name: /Acme Trading/ }).click();
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await expect(
-    page.getByText(
-      'The client, its contacts and the tasks linked to it will be removed. This cannot be undone.',
-    ),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Delete client' }).click();
+  // The confirmation says what deleting removes; its button is pressed there.
+  await openAndChoose(
+    page.getByRole('button', { name: 'Delete', exact: true }),
+    page
+      .getByRole('alertdialog')
+      .filter({
+        hasText:
+          'The client, its contacts and the tasks linked to it will be removed. This cannot be undone.',
+      })
+      .getByRole('button', { name: 'Delete client' }),
+  );
   await expect(
     shown(
       page.getByText(

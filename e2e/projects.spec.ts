@@ -3,6 +3,7 @@ import { PEOPLE } from './fixtures';
 import {
   cutOffActions,
   NOT_REACHED,
+  openAndChoose,
   reseed,
   seedClient,
   seedProject,
@@ -435,7 +436,9 @@ test('on a phone the list and the project are separate screens', async ({ page }
 
 test('+ New offers a project', async ({ page }) => {
   await signIn(page, 'member');
-  await page.getByRole('button', { name: 'New', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Project' }).click();
+  await openAndChoose(
+    page.getByRole('button', { name: 'New', exact: true }),
+    page.getByRole('menuitem', { name: 'Project' }),
+  );
   await expect(page).toHaveURL(/\/projects\/new$/);
 });

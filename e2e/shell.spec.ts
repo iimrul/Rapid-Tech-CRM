@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PEOPLE } from './fixtures';
-import { cutOffActions, reseed, signIn } from './helpers';
+import { cutOffActions, openAndChoose, reseed, signIn } from './helpers';
 
 test.beforeEach(reseed);
 
@@ -62,8 +62,10 @@ test('the page you are on is marked in the menu', async ({ page }, info) => {
 
 test('the + New menu offers a new client', async ({ page }) => {
   await signIn(page, 'member');
-  await page.getByRole('button', { name: 'New' }).click();
-  await page.getByRole('menuitem', { name: 'Client' }).click();
+  await openAndChoose(
+    page.getByRole('button', { name: 'New' }),
+    page.getByRole('menuitem', { name: 'Client' }),
+  );
   await expect(page).toHaveURL(/\/clients\/new$/);
 });
 

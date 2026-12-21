@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { PEOPLE } from './fixtures';
-import { reseed, signIn } from './helpers';
+import { openAndChoose, reseed, signIn } from './helpers';
 
 test.beforeEach(reseed);
 
@@ -45,8 +45,10 @@ test('an admin signs in and out', async ({ page }) => {
   await signIn(page, 'admin');
   await expect(page).toHaveURL(/\/home$/);
   // The round button with your initials carries your name and opens your menu.
-  await page.getByRole('button', { name: PEOPLE.admin.name }).click();
-  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await openAndChoose(
+    page.getByRole('button', { name: PEOPLE.admin.name }),
+    page.getByRole('menuitem', { name: 'Sign out' }),
+  );
   await expect(page).toHaveURL(/\/sign-in$/);
 
   // Signed out for real: the app is closed again.

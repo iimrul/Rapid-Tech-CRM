@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PEOPLE } from './fixtures';
-import { cutOffActions, reseed, signIn, switchOffBehindTheApp } from './helpers';
+import { cutOffActions, openAndChoose, reseed, signIn, switchOffBehindTheApp } from './helpers';
 
 test.beforeEach(reseed);
 
@@ -8,8 +8,12 @@ test.beforeEach(reseed);
 const rowOf = (page: Page, email: string) =>
   page.getByRole('listitem').filter({ hasText: email });
 
-const openActions = (page: Page, name: string) =>
-  page.getByRole('button', { name: `Actions for ${name}` }).click();
+/** Opens a person's actions menu on the Team screen and chooses one. */
+const chooseAction = (page: Page, name: string, action: string) =>
+  openAndChoose(
+    page.getByRole('button', { name: `Actions for ${name}` }),
+    page.getByRole('menuitem', { name: action }),
+  );
 
 test('an admin adds a person, who then signs in and sets a password', async ({ page }) => {
   await signIn(page, 'admin');
@@ -79,28 +83,24 @@ test('an admin makes a member an admin and back', async ({ page }) => {
   const row = rowOf(page, PEOPLE.member.email);
   await expect(row.getByText('Member', { exact: true })).toBeVisible();
 
-  await openActions(page, PEOPLE.member.name);
-  await page.getByRole('menuitem', { name: 'Make admin' }).click();
+  await chooseAction(page, PEOPLE.member.name, 'Make admin');
   await expect(row.getByText('Admin', { exact: true })).toBeVisible();
 
-  await openActions(page, PEOPLE.member.name);
-  await page.getByRole('menuitem', { name: 'Make member' }).click();
+  await chooseAction(page, PEOPLE.member.name, 'Make member');
   await expect(row.getByText('Member', { exact: true })).toBeVisible();
 });
 
 test('an admin deactivates a person and reactivates them', async ({ page }) => {
   await signIn(page, 'admin');
   await page.goto('/team');
-  await openActions(page, PEOPLE.member.name);
-  await page.getByRole('menuitem', { name: 'Deactivate' }).click();
+  await chooseAction(page, PEOPLE.member.name, 'Deactivate');
   await expect(
     page.getByText('They will be signed out and will not be able to sign in.'),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Deactivate' }).click();
   await expect(page.getByText('Deactivated')).toBeVisible();
 
-  await openActions(page, PEOPLE.member.name);
-  await page.getByRole('menuitem', { name: 'Reactivate' }).click();
+  await chooseAction(page, PEOPLE.member.name, 'Reactivate');
   await expect(page.getByText('Deactivated')).toHaveCount(0);
 });
 
@@ -109,8 +109,7 @@ test('an admin resets a password, and the person must then choose a new one', as
 }) => {
   await signIn(page, 'admin');
   await page.goto('/team');
-  await openActions(page, PEOPLE.member.name);
-  await page.getByRole('menuitem', { name: 'Reset password' }).click();
+  await chooseAction(page, PEOPLE.member.name, 'Reset password');
   await page.getByLabel('Temporary password').fill('new-temp-4567');
   await page.getByRole('button', { name: 'Reset password' }).click();
   await expect(
@@ -134,8 +133,7 @@ test('a person deactivated while signed in is refused on their next page', async
   const boss = await (await browser.newContext({ baseURL })).newPage();
   await signIn(boss, 'admin');
   await boss.goto('/team');
-  await boss.getByRole('button', { name: `Actions for ${PEOPLE.member.name}` }).click();
-  await boss.getByRole('menuitem', { name: 'Deactivate' }).click();
+  await chooseAction(boss, PEOPLE.member.name, 'Deactivate');
   await boss.getByRole('button', { name: 'Deactivate' }).click();
   await expect(boss.getByText('Deactivated')).toBeVisible();
   await staff.goto('/home');
@@ -154,8 +152,7 @@ test('a person deactivated while signed in cannot save from a page they still ha
   const boss = await (await browser.newContext({ baseURL })).newPage();
   await signIn(boss, 'admin');
   await boss.goto('/team');
-  await openActions(boss, PEOPLE.member.name);
-  await boss.getByRole('menuitem', { name: 'Deactivate' }).click();
+  await chooseAction(boss, PEOPLE.member.name, 'Deactivate');
   await boss.getByRole('button', { name: 'Deactivate' }).click();
   await expect(boss.getByText('Deactivated')).toBeVisible();
 
@@ -210,19 +207,16 @@ test('Team says so when the server cannot be reached, and keeps what was typed',
 
   // A reload between steps, so each message seen is that step's own.
   await page.reload();
-  await openActions(page, PEOPLE.member.name);
-  await page.getByRole('menuitem', { name: 'Make admin' }).click();
+  await chooseAction(page, PEOPLE.member.name, 'Make admin');
   await expect(row.getByRole('alert')).toContainText('Could not reach the server');
 
   await page.reload();
-  await openActions(page, PEOPLE.member.name);
-  await page.getByRole('menuitem', { name: 'Deactivate' }).click();
+  await chooseAction(page, PEOPLE.member.name, 'Deactivate');
   await page.getByRole('button', { name: 'Deactivate' }).click();
   await expect(row.getByRole('alert')).toContainText('Could not reach the server');
 
   await page.reload();
-  await openActions(page, PEOPLE.member.name);
-  await page.getByRole('menuitem', { name: 'Reset password' }).click();
+  await chooseAction(page, PEOPLE.member.name, 'Reset password');
   const resetting = page.getByRole('dialog');
   await resetting.getByLabel('Temporary password').fill('temp-pass-456');
   await resetting.getByRole('button', { name: 'Reset password' }).click();
