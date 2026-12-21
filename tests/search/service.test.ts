@@ -1,6 +1,7 @@
 import { beforeEach, expect, it } from 'vitest';
 import type { Viewer } from '@/server/auth/viewer';
 import { createClient, setClientStatus } from '@/server/clients/service';
+import { createInvoice, markInvoiceSent } from '@/server/invoices/service';
 import { createLead, markLeadLost, setLeadStage, winLead } from '@/server/leads/service';
 import { createProject, setProjectStage } from '@/server/projects/service';
 import { ForbiddenError } from '@/server/result';
@@ -164,4 +165,30 @@ it('a lead hit has exactly id, title, subtitle and href', async () => {
   expect(leads.hits).toHaveLength(1);
   expect(Object.keys(leads.hits[0]).sort()).toEqual(['href', 'id', 'subtitle', 'title']);
   expect(JSON.stringify(leads)).not.toMatch(/8[,.]?642[,.]?097|864209753/);
+});
+
+it('an admin finds invoices by number, newest first; a member never does', async () => {
+  const admin = await asViewer('admin', 'boss@example.test');
+  const invoice = () =>
+    createInvoice(admin, {
+      clientId: acme,
+      issueDate: '2026-12-01',
+      dueDate: '2026-12-15',
+      lines: [{ description: 'Design', quantity: '1', unitPrice: '1,000' }],
+    });
+  const first = (await invoice()).id;
+  const second = (await invoice()).id;
+  await markInvoiceSent(admin, first);
+  await markInvoiceSent(admin, second);
+  await invoice(); // A draft has no number to be found by.
+
+  const { invoices } = await searchEverything(admin, 'inv-000');
+  expect(invoices.hits).toEqual([
+    { id: second, title: 'INV-0002', subtitle: 'Acme Trading', href: `/invoices/${second}` },
+    { id: first, title: 'INV-0001', subtitle: 'Acme Trading', href: `/invoices/${first}` },
+  ]);
+  // By number only: the client's name finds the client, not its invoices.
+  expect((await searchEverything(admin, 'acme')).invoices.hits).toEqual([]);
+  expect((await searchEverything(member, 'inv')).invoices).toEqual({ hits: [], more: false });
+  expect((await searchEverything(admin, '  ')).invoices).toEqual({ hits: [], more: false });
 });

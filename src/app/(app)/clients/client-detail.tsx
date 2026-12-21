@@ -46,9 +46,14 @@ type ClientDetailViewProps = {
   counts: { openProjects: number; openTasks: number };
   /** The leads won into this client, as a card drawn on the server; none, no card. */
   leads?: ReactNode;
-  /** This page's own addresses, list filter included: where the tabs point. */
-  tabHrefs: Record<ClientTab, string>;
-  /** The body of the Projects, Tasks or Activity tab, drawn on the server. */
+  /** What the client's invoices come to, as a card drawn on the server: admins only. */
+  money?: ReactNode;
+  /**
+   * This page's own addresses, list filter included: where the tabs point.
+   * Without an address for Invoices (anyone but an admin) there is no such tab.
+   */
+  tabHrefs: Record<Exclude<ClientTab, 'invoices'>, string> & { invoices?: string };
+  /** The body of the Projects, Tasks, Activity or Invoices tab, drawn on the server. */
   children?: ReactNode;
 };
 
@@ -63,6 +68,7 @@ export function ClientDetailView({
   tab,
   counts,
   leads,
+  money,
   tabHrefs,
   children,
 }: ClientDetailViewProps) {
@@ -199,6 +205,9 @@ export function ClientDetailView({
           { id: 'projects', label: 'Projects', href: tabHrefs.projects },
           { id: 'tasks', label: 'Tasks', href: tabHrefs.tasks },
           { id: 'activity', label: 'Activity', href: tabHrefs.activity },
+          ...(tabHrefs.invoices === undefined
+            ? []
+            : [{ id: 'invoices', label: 'Invoices', href: tabHrefs.invoices }]),
         ]}
         activeId={tab}
       />
@@ -217,6 +226,7 @@ export function ClientDetailView({
               <CountLink href={tabHrefs.tasks} label="Open tasks" count={counts.openTasks} />
             </div>
           </Card>
+          {money}
           <ContactsCard
             clientId={client.id}
             contacts={client.contacts}

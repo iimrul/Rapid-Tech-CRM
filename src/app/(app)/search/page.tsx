@@ -1,6 +1,7 @@
 import { SearchBox } from '@/components/shell/search-box';
 import { ListCard } from '@/components/ui/list-card';
 import { Panel } from '@/components/ui/panel';
+import { canSeeMoney } from '@/server/auth/permissions';
 import { requireViewer } from '@/server/auth/viewer';
 import { SEARCH_LIMIT, searchEverything } from '@/server/search/service';
 import { cleanSearch } from '@/server/shared';
@@ -17,6 +18,8 @@ const KINDS = [
   { key: 'contacts', label: 'Contacts' },
   { key: 'projects', label: 'Projects' },
   { key: 'tasks', label: 'Tasks' },
+  // Admins only: anyone else's results never have any.
+  { key: 'invoices', label: 'Invoices' },
 ] as const;
 
 export default async function SearchPage({ searchParams }: PageProps<'/search'>) {
@@ -39,7 +42,8 @@ export default async function SearchPage({ searchParams }: PageProps<'/search'>)
 
       {found === null ? (
         <p className="text-sm text-ink-soft">
-          Type a name or a title to find leads, clients, contacts, projects and tasks.
+          Type a name or a title to find leads, clients, contacts, projects and tasks
+          {canSeeMoney(viewer) ? ', or a number to find an invoice' : ''}.
         </p>
       ) : kinds.length === 0 ? (
         <p className="text-sm text-ink-soft">Nothing found for “{query}”.</p>

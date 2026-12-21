@@ -42,7 +42,8 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export type ProjectTab = 'summary' | 'tasks' | 'activity';
+/** The tabs of a project's page. Invoices is for admins only. */
+export type ProjectTab = 'summary' | 'tasks' | 'activity' | 'invoices';
 
 type ProjectDetailViewProps = {
   /** As the service gave it: the budget is in it for an admin only. */
@@ -53,8 +54,13 @@ type ProjectDetailViewProps = {
   /** Only admins see Delete. The server checks again when it is used. */
   canDelete: boolean;
   tab: ProjectTab;
-  /** This page's own addresses, list filter included: where the tabs point. */
-  tabHrefs: Record<ProjectTab, string>;
+  /**
+   * This page's own addresses, list filter included: where the tabs point.
+   * Without an address for Invoices (anyone but an admin) there is no such tab.
+   */
+  tabHrefs: Record<Exclude<ProjectTab, 'invoices'>, string> & { invoices?: string };
+  /** The budget beside what was invoiced and paid, as a card drawn on the server: admins only. */
+  money?: ReactNode;
   /** What the open tab shows, when it is not Summary. Drawn on the server. */
   children?: ReactNode;
 };
@@ -67,6 +73,7 @@ export function ProjectDetailView({
   canDelete,
   tab,
   tabHrefs,
+  money,
   children,
 }: ProjectDetailViewProps) {
   // Other projects' pages may still be in the document, hidden, so the form's
@@ -238,6 +245,9 @@ export function ProjectDetailView({
           { id: 'summary', label: 'Summary', href: tabHrefs.summary },
           { id: 'tasks', label: 'Tasks', href: tabHrefs.tasks },
           { id: 'activity', label: 'Activity', href: tabHrefs.activity },
+          ...(tabHrefs.invoices === undefined
+            ? []
+            : [{ id: 'invoices', label: 'Invoices', href: tabHrefs.invoices }]),
         ]}
         activeId={tab}
       />
@@ -264,13 +274,16 @@ export function ProjectDetailView({
           </Card>
         </form>
 
-        <Card title="Progress">
-          <p className="text-sm">
-            {project.taskCount === 0
-              ? 'No tasks yet.'
-              : `${project.tasksDone} of ${project.taskCount} tasks done`}
-          </p>
-        </Card>
+        <div className="flex flex-col gap-4">
+          <Card title="Progress">
+            <p className="text-sm">
+              {project.taskCount === 0
+                ? 'No tasks yet.'
+                : `${project.tasksDone} of ${project.taskCount} tasks done`}
+            </p>
+          </Card>
+          {money}
+        </div>
       </div>
 
       {tab === 'summary' ? null : children}

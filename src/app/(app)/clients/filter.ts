@@ -27,8 +27,11 @@ export function readFilter(params: AddressParams): ClientFilter {
   };
 }
 
-/** The tabs of a client's page. The tab is in the address too (?tab=…). */
-export const CLIENT_TABS = ['summary', 'projects', 'tasks', 'activity'] as const;
+/**
+ * The tabs of a client's page. The tab is in the address too (?tab=…).
+ * Invoices is for admins only: the page shows anyone else Summary instead.
+ */
+export const CLIENT_TABS = ['summary', 'projects', 'tasks', 'activity', 'invoices'] as const;
 
 export type ClientTab = (typeof CLIENT_TABS)[number];
 
