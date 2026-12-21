@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Timeline } from '@/components/activity/timeline';
 import { CommentsCard } from '@/components/collab/comments-card';
+import { FilesCard } from '@/components/collab/files-card';
 import { InvoiceRows } from '@/components/invoices/invoice-rows';
 import { LeadLinks } from '@/components/leads/lead-links';
 import { ListDetail } from '@/components/shell/list-detail';
@@ -124,6 +125,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<'/c
             tasks: withFilter(path, filter, { tab: 'tasks' }),
             activity: withFilter(path, filter, { tab: 'activity' }),
             comments: withFilter(path, filter, { tab: 'comments' }),
+            files: withFilter(path, filter, { tab: 'files' }),
             ...(admin ? { invoices: invoicesHref } : {}),
           }}
         >
@@ -244,6 +246,13 @@ export default async function ClientPage({ params, searchParams }: PageProps<'/c
           ) : null}
           {tab === 'comments' ? (
             <CommentsCard
+              viewer={viewer}
+              target={{ kind: 'client', id: client.id }}
+              timeZone={await businessTimeZone()}
+            />
+          ) : null}
+          {tab === 'files' ? (
+            <FilesCard
               viewer={viewer}
               target={{ kind: 'client', id: client.id }}
               timeZone={await businessTimeZone()}

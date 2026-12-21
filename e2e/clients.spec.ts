@@ -622,7 +622,7 @@ test('a client with a project cannot be deleted, and the page says why', async (
       .getByRole('alertdialog')
       .filter({
         hasText:
-          'The client, its contacts and the tasks linked to it will be removed. This cannot be undone.',
+          'The client, its contacts, the tasks linked to it, and their comments and files will be removed. This cannot be undone.',
       })
       .getByRole('button', { name: 'Delete client' }),
   );

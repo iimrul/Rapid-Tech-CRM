@@ -7,6 +7,7 @@ import type { TaskPriority, TaskStatus } from '@/lib/task-labels';
 import { recordActivity } from '@/server/activity/record';
 import { isAdmin } from '@/server/auth/permissions';
 import type { Viewer } from '@/server/auth/viewer';
+import { removeStoredFiles, storedFilesUnder } from '@/server/files/service';
 import { ForbiddenError, NotFoundError, RuleError } from '@/server/result';
 import {
   asChosenId,
@@ -454,9 +455,13 @@ export async function deleteTask(viewer: Viewer, id: string): Promise<void> {
   assertSignedIn(viewer);
   const taskId = asId(id);
 
-  await db.transaction(async (tx) => {
+  const stored = await db.transaction(async (tx) => {
     const current = await lockTask(tx, taskId);
     if (!isAdmin(viewer) && current.createdById !== viewer.id) throw new ForbiddenError();
+    // Its files go with it: their bytes are removed below.
+    const under = await storedFilesUnder(tx, { taskId });
     await tx.delete(tasks).where(eq(tasks.id, taskId));
+    return under;
   });
+  await removeStoredFiles(stored);
 }

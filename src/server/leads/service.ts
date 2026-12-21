@@ -18,6 +18,7 @@ import { assertAdmin, canSeeMoney, withoutMoney } from '@/server/auth/permission
 import type { Viewer } from '@/server/auth/viewer';
 import type { ClientStatus } from '@/server/clients/service';
 import { insertClient, insertContact } from '@/server/clients/writes';
+import { removeStoredFiles, storedFilesUnder } from '@/server/files/service';
 import { serviceTypeSchema } from '@/server/projects/schema';
 import { ForbiddenError, NotFoundError, RuleError } from '@/server/result';
 import {
@@ -414,8 +415,15 @@ export async function deleteLead(viewer: Viewer, id: string): Promise<void> {
   assertAdmin(viewer);
   const leadId = asId(id);
 
-  const removed = await db.delete(leads).where(eq(leads.id, leadId)).returning({ id: leads.id });
-  if (removed.length === 0) throw new NotFoundError();
+  const stored = await db.transaction(async (tx) => {
+    // Held, so a file or a follow-up being added at this moment is found or refused.
+    await lockLead(tx, leadId);
+    // Its files and its follow-ups' files go with it: their bytes are removed below.
+    const under = await storedFilesUnder(tx, { leadId });
+    await tx.delete(leads).where(eq(leads.id, leadId));
+    return under;
+  });
+  await removeStoredFiles(stored);
 }
 
 /** How many leads stand at each open stage. */

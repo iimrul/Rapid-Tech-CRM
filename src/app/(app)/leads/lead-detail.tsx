@@ -44,7 +44,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export type LeadTab = 'summary' | 'tasks' | 'activity' | 'comments';
+export type LeadTab = 'summary' | 'tasks' | 'activity' | 'comments' | 'files';
 
 type LeadDetailViewProps = {
   /** As the service gave it: the estimated value is in it for an admin only. */
@@ -183,7 +183,7 @@ export function LeadDetailView({
           <ConfirmDialog
             trigger={<PillButton icon={Trash}>Delete</PillButton>}
             title="Delete this lead?"
-            description="The lead and its tasks will be removed. This cannot be undone."
+            description="The lead, its tasks, and their comments and files will be removed. This cannot be undone."
             confirmLabel="Delete lead"
             tone="danger"
             onConfirm={deleteLead}
@@ -260,6 +260,7 @@ export function LeadDetailView({
           { id: 'tasks', label: 'Tasks', href: tabHrefs.tasks },
           { id: 'activity', label: 'Activity', href: tabHrefs.activity },
           { id: 'comments', label: 'Comments', href: tabHrefs.comments },
+          { id: 'files', label: 'Files', href: tabHrefs.files },
         ]}
         activeId={tab}
       />

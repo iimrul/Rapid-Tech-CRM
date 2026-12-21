@@ -255,7 +255,7 @@ test('a member sees no estimated value and no Delete; an admin sees both', async
   await expect(box(page, 'Estimated value')).toHaveValue(VALUE);
   await openAndChoose(
     page.getByRole('button', { name: 'Delete', exact: true }),
-    page.getByText('The lead and its tasks will be removed. This cannot be undone.'),
+    page.getByText('The lead, its tasks, and their comments and files will be removed. This cannot be undone.'),
   );
   await page.getByRole('button', { name: 'Delete lead' }).click();
   await expect(page).toHaveURL(/\/leads$/);

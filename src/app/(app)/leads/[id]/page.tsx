@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { Timeline } from '@/components/activity/timeline';
 import { CommentsCard } from '@/components/collab/comments-card';
+import { FilesCard } from '@/components/collab/files-card';
 import { ListDetail } from '@/components/shell/list-detail';
 import { TaskRows } from '@/components/tasks/task-rows';
 import { Card } from '@/components/ui/card';
@@ -29,7 +30,9 @@ export default async function LeadPage({ params, searchParams }: PageProps<'/lea
   const filter = readFilter(query);
   const wanted = first(query.tab);
   const tab: LeadTab =
-    wanted === 'tasks' || wanted === 'activity' || wanted === 'comments' ? wanted : 'summary';
+    wanted === 'tasks' || wanted === 'activity' || wanted === 'comments' || wanted === 'files'
+      ? wanted
+      : 'summary';
 
   let lead: LeadDetail;
   try {
@@ -69,6 +72,7 @@ export default async function LeadPage({ params, searchParams }: PageProps<'/lea
             tasks: withFilter(path, filter, { tab: 'tasks' }),
             activity: withFilter(path, filter, { tab: 'activity' }),
             comments: withFilter(path, filter, { tab: 'comments' }),
+            files: withFilter(path, filter, { tab: 'files' }),
           }}
         >
           {tasks ? (
@@ -96,6 +100,13 @@ export default async function LeadPage({ params, searchParams }: PageProps<'/lea
           ) : null}
           {tab === 'comments' ? (
             <CommentsCard
+              viewer={viewer}
+              target={{ kind: 'lead', id: lead.id }}
+              timeZone={await businessTimeZone()}
+            />
+          ) : null}
+          {tab === 'files' ? (
+            <FilesCard
               viewer={viewer}
               target={{ kind: 'lead', id: lead.id }}
               timeZone={await businessTimeZone()}

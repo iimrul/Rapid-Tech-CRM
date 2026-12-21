@@ -1,4 +1,5 @@
 import { CommentsCard } from '@/components/collab/comments-card';
+import { FilesCard } from '@/components/collab/files-card';
 import { ListDetail } from '@/components/shell/list-detail';
 import { requireViewer } from '@/server/auth/viewer';
 import { businessTimeZone, businessToday } from '@/server/today';
@@ -41,6 +42,11 @@ export default async function MyTaskPage({
           today={await businessToday()}
           backTo="/my-work"
         >
+          <FilesCard
+            viewer={viewer}
+            target={{ kind: 'task', id: task.id }}
+            timeZone={await businessTimeZone()}
+          />
           <CommentsCard
             viewer={viewer}
             target={{ kind: 'task', id: task.id }}

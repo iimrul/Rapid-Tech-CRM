@@ -13,6 +13,7 @@ import { nameOfPerson, recordActivity } from '@/server/activity/record';
 import { assertAdmin, canSeeMoney, withoutMoney } from '@/server/auth/permissions';
 import type { Viewer } from '@/server/auth/viewer';
 import type { ClientStatus } from '@/server/clients/service';
+import { removeStoredFiles, storedFilesUnder } from '@/server/files/service';
 import { ForbiddenError, NotFoundError, RuleError } from '@/server/result';
 import { refuseField } from '@/server/text-rules';
 import {
@@ -405,8 +406,10 @@ export async function deleteProject(viewer: Viewer, id: string): Promise<void> {
   assertAdmin(viewer);
   const projectId = asId(id);
 
-  await db.transaction(async (tx) => {
+  const stored = await db.transaction(async (tx) => {
     await lockProject(tx, projectId);
+    // Its files and its tasks' files go with it: their bytes are removed below.
+    const under = await storedFilesUnder(tx, { projectId });
     // Its invoices outlive it, and so does what their timeline says: what was
     // sent and paid stays on the client's timeline.
     await tx
@@ -414,7 +417,9 @@ export async function deleteProject(viewer: Viewer, id: string): Promise<void> {
       .set({ projectId: null })
       .where(and(eq(activity.projectId, projectId), isNotNull(activity.invoiceId)));
     await tx.delete(projects).where(eq(projects.id, projectId));
+    return under;
   });
+  await removeStoredFiles(stored);
 }
 
 /** How many active projects there are of each kind of work. */

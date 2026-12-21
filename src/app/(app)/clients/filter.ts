@@ -37,6 +37,7 @@ export const CLIENT_TABS = [
   'tasks',
   'activity',
   'comments',
+  'files',
   'invoices',
 ] as const;
 

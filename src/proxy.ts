@@ -21,5 +21,7 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Every address except the framework's own files (scripts, styles, fonts)
   // and the browser-tab icons, which the sign-in page shows too.
-  matcher: ['/((?!_next/|__nextjs|favicon.ico|icon.png|apple-icon.png).*)'],
+  // The upload address is left out: the proxy would cut a body at 10 MB, and
+  // the address checks who is signed in itself.
+  matcher: ['/((?!_next/|__nextjs|favicon.ico|icon.png|apple-icon.png|files/upload).*)'],
 };

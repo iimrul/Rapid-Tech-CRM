@@ -43,6 +43,13 @@
       "when": 1797862532341,
       "tag": "0005_first_sheva_callister",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797863424847,
+      "tag": "0006_motionless_hulk",
+      "breakpoints": true
     }
   ]
 }

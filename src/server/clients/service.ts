@@ -18,6 +18,7 @@ import { activity, clients, contacts, invoices, projects, tasks, user } from '@/
 import { nameOfPerson, recordActivity } from '@/server/activity/record';
 import { assertAdmin } from '@/server/auth/permissions';
 import type { Viewer } from '@/server/auth/viewer';
+import { removeStoredFiles, storedFilesUnder } from '@/server/files/service';
 import { NotFoundError, RuleError } from '@/server/result';
 import {
   asId,
@@ -306,7 +307,7 @@ export async function deleteClient(viewer: Viewer, id: string): Promise<void> {
   assertAdmin(viewer);
   const clientId = asId(id);
 
-  await db.transaction(async (tx) => {
+  const stored = await db.transaction(async (tx) => {
     // Holding the row makes a project that is being added at this very moment
     // either finish first (and be found below) or wait and find no client.
     await lockClient(tx, clientId);
@@ -332,8 +333,12 @@ export async function deleteClient(viewer: Viewer, id: string): Promise<void> {
       .update(activity)
       .set({ clientId: null })
       .where(and(eq(activity.clientId, clientId), isNotNull(activity.leadId)));
+    // Its files and its tasks' files go with it: their bytes are removed below.
+    const under = await storedFilesUnder(tx, { clientId });
     await tx.delete(clients).where(eq(clients.id, clientId));
+    return under;
   });
+  await removeStoredFiles(stored);
 }
 
 /** Adds a contact. A client's first contact becomes its main contact. */

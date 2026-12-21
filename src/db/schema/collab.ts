@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { check, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { user } from './auth';
 import { clients } from './clients';
 import { leads } from './sales';
@@ -42,5 +42,33 @@ export const comments = pgTable(
     index('comments_client_id_idx').on(table.clientId),
     index('comments_project_id_idx').on(table.projectId),
     index('comments_task_id_idx').on(table.taskId),
+  ],
+);
+
+// A file's bytes are kept outside the database (see src/server/files/storage.ts),
+// under the row's id.
+export const files = pgTable(
+  'files',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    name: text().notNull(),
+    size: integer().notNull(),
+    contentType: text().notNull(),
+    addedById: text()
+      .notNull()
+      .references(() => user.id),
+    ...targetLinks(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check(
+      'files_one_target',
+      sql`num_nonnulls(${table.leadId}, ${table.clientId}, ${table.projectId}, ${table.taskId}) = 1`,
+    ),
+    check('files_size', sql`${table.size} between 1 and 26214400`),
+    index('files_lead_id_idx').on(table.leadId),
+    index('files_client_id_idx').on(table.clientId),
+    index('files_project_id_idx').on(table.projectId),
+    index('files_task_id_idx').on(table.taskId),
   ],
 );

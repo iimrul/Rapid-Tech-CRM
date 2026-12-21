@@ -43,7 +43,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** The tabs of a project's page. Invoices is for admins only. */
-export type ProjectTab = 'summary' | 'tasks' | 'activity' | 'comments' | 'invoices';
+export type ProjectTab = 'summary' | 'tasks' | 'activity' | 'comments' | 'files' | 'invoices';
 
 type ProjectDetailViewProps = {
   /** As the service gave it: the budget is in it for an admin only. */
@@ -185,7 +185,7 @@ export function ProjectDetailView({
           <ConfirmDialog
             trigger={<PillButton icon={Trash}>Delete</PillButton>}
             title="Delete this project?"
-            description="The project and its tasks will be removed. This cannot be undone."
+            description="The project, its tasks, and their comments and files will be removed. This cannot be undone."
             confirmLabel="Delete project"
             tone="danger"
             onConfirm={deleteProject}
@@ -246,6 +246,7 @@ export function ProjectDetailView({
           { id: 'tasks', label: 'Tasks', href: tabHrefs.tasks },
           { id: 'activity', label: 'Activity', href: tabHrefs.activity },
           { id: 'comments', label: 'Comments', href: tabHrefs.comments },
+          { id: 'files', label: 'Files', href: tabHrefs.files },
           ...(tabHrefs.invoices === undefined
             ? []
             : [{ id: 'invoices', label: 'Invoices', href: tabHrefs.invoices }]),

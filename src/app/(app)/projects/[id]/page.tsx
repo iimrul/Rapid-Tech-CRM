@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { Timeline } from '@/components/activity/timeline';
 import { CommentsCard } from '@/components/collab/comments-card';
+import { FilesCard } from '@/components/collab/files-card';
 import { InvoiceRows } from '@/components/invoices/invoice-rows';
 import { TaskRows } from '@/components/tasks/task-rows';
 import { ListDetail } from '@/components/shell/list-detail';
@@ -42,6 +43,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<'/
     wanted === 'tasks' ||
     wanted === 'activity' ||
     wanted === 'comments' ||
+    wanted === 'files' ||
     (wanted === 'invoices' && admin)
       ? wanted
       : 'summary';
@@ -97,6 +99,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<'/
             tasks: withFilter(path, filter, { tab: 'tasks' }),
             activity: withFilter(path, filter, { tab: 'activity' }),
             comments: withFilter(path, filter, { tab: 'comments' }),
+            files: withFilter(path, filter, { tab: 'files' }),
             ...(admin ? { invoices: invoicesHref } : {}),
           }}
           money={
@@ -169,6 +172,13 @@ export default async function ProjectPage({ params, searchParams }: PageProps<'/
           ) : null}
           {tab === 'comments' ? (
             <CommentsCard
+              viewer={viewer}
+              target={{ kind: 'project', id: project.id }}
+              timeZone={await businessTimeZone()}
+            />
+          ) : null}
+          {tab === 'files' ? (
+            <FilesCard
               viewer={viewer}
               target={{ kind: 'project', id: project.id }}
               timeZone={await businessTimeZone()}

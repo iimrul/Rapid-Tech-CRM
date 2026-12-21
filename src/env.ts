@@ -21,6 +21,12 @@ const schema = z.object({
     .refine((name) => name === '' || isTimeZone(name))
     .transform((name) => (name === '' ? undefined : name))
     .optional(),
+  // Where attached files are kept on this machine. Left out, storage/files.
+  FILES_DIR: z
+    .string()
+    .trim()
+    .transform((folder) => (folder === '' ? undefined : folder))
+    .optional(),
 });
 
 export type Env = z.infer<typeof schema>;

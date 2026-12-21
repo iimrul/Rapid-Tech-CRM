@@ -49,7 +49,7 @@ type TaskDetailViewProps = {
   today: string;
   /** The list the task was opened from: where the browser goes after a delete. */
   backTo: '/tasks' | '/my-work';
-  /** What goes under the task's details (its comments), drawn on the server. */
+  /** What goes under the task's details (its files and comments), drawn on the server. */
   children?: ReactNode;
 };
 
@@ -153,7 +153,7 @@ export function TaskDetailView({
           <ConfirmDialog
             trigger={<PillButton icon={Trash}>Delete</PillButton>}
             title="Delete this task?"
-            description="This cannot be undone."
+            description="Its comments and files will be removed too. This cannot be undone."
             confirmLabel="Delete task"
             tone="danger"
             onConfirm={deleteTask}

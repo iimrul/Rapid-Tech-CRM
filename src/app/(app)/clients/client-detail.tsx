@@ -153,7 +153,7 @@ export function ClientDetailView({
           <ConfirmDialog
             trigger={<PillButton icon={Trash}>Delete</PillButton>}
             title="Delete this client?"
-            description="The client, its contacts and the tasks linked to it will be removed. This cannot be undone."
+            description="The client, its contacts, the tasks linked to it, and their comments and files will be removed. This cannot be undone."
             confirmLabel="Delete client"
             tone="danger"
             onConfirm={deleteClient}
@@ -206,6 +206,7 @@ export function ClientDetailView({
           { id: 'tasks', label: 'Tasks', href: tabHrefs.tasks },
           { id: 'activity', label: 'Activity', href: tabHrefs.activity },
           { id: 'comments', label: 'Comments', href: tabHrefs.comments },
+          { id: 'files', label: 'Files', href: tabHrefs.files },
           ...(tabHrefs.invoices === undefined
             ? []
             : [{ id: 'invoices', label: 'Invoices', href: tabHrefs.invoices }]),
