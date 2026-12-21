@@ -2,6 +2,7 @@ import { and, desc, eq, exists, ilike, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db';
 import { clients, contacts, user } from '@/db/schema';
+import { nameOfPerson, recordActivity } from '@/server/activity/record';
 import { assertAdmin } from '@/server/auth/permissions';
 import type { Viewer } from '@/server/auth/viewer';
 import { NotFoundError } from '@/server/result';
@@ -187,6 +188,12 @@ export async function createClient(viewer: Viewer, input: NewClientInput): Promi
     if (firstContact) {
       await tx.insert(contacts).values({ ...firstContact, clientId: created.id, isPrimary: true });
     }
+    await recordActivity(tx, {
+      kind: 'client_created',
+      actorId: viewer.id,
+      clientId: created.id,
+      detail: { name: client.name },
+    });
     return created;
   });
 }
@@ -220,6 +227,19 @@ export async function updateClient(
       .update(clients)
       .set({ ...changes, updatedAt: new Date() })
       .where(eq(clients.id, clientId));
+
+    // The timeline notes a new owner, and only a real change of owner.
+    if (changes.ownerId !== undefined && changes.ownerId !== current.ownerId) {
+      await recordActivity(tx, {
+        kind: 'client_owner_changed',
+        actorId: viewer.id,
+        clientId,
+        detail: {
+          from: await nameOfPerson(tx, current.ownerId),
+          to: await nameOfPerson(tx, changes.ownerId),
+        },
+      });
+    }
   });
 }
 

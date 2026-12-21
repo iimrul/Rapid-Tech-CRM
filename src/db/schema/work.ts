@@ -1,0 +1,135 @@
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  check,
+  date,
+  index,
+  jsonb,
+  pgEnum,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { PROJECT_STATUSES, SERVICE_TYPES } from '../../lib/project-stages';
+import { TASK_PRIORITIES, TASK_STATUSES } from '../../lib/task-labels';
+import { user } from './auth';
+import { clients } from './clients';
+
+// The work itself: projects, the tasks to do, and the timeline of what
+// happened. Accounts are never deleted, so a column that points at a person
+// never points at nothing.
+
+const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+const updatedAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+
+export const serviceType = pgEnum('service_type', SERVICE_TYPES);
+export const projectStatus = pgEnum('project_status', PROJECT_STATUSES);
+export const taskStatus = pgEnum('task_status', TASK_STATUSES);
+// In this order, so that sorting by priority puts high last (or first, descending).
+export const taskPriority = pgEnum('task_priority', TASK_PRIORITIES);
+export const activityKind = pgEnum('activity_kind', [
+  'client_created',
+  'client_owner_changed',
+  'project_created',
+  'project_stage_changed',
+  'project_owner_changed',
+  'task_added',
+  'task_completed',
+]);
+
+export const projects = pgTable(
+  'projects',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    name: text().notNull(),
+    // A client with projects cannot be deleted from under them.
+    clientId: uuid()
+      .notNull()
+      .references(() => clients.id, { onDelete: 'restrict' }),
+    serviceType: serviceType().notNull(),
+    // The position among the five stages of its kind of work.
+    stage: smallint().notNull().default(0),
+    status: projectStatus().notNull().default('active'),
+    startDate: date({ mode: 'string' }),
+    dueDate: date({ mode: 'string' }),
+    ownerId: text().references(() => user.id),
+    description: text(),
+    // Money, for admins only: a whole number of the smallest currency unit.
+    budget: bigint({ mode: 'number' }),
+    createdById: text()
+      .notNull()
+      .references(() => user.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    check('projects_stage_check', sql`${table.stage} between 0 and 4`),
+    check('projects_budget_check', sql`${table.budget} >= 0`),
+    index('projects_client_id_idx').on(table.clientId),
+    index('projects_owner_id_idx').on(table.ownerId),
+    index('projects_name_lower_idx').on(sql`lower(${table.name})`),
+    index('projects_status_due_date_idx').on(table.status, table.dueDate),
+  ],
+);
+
+export const tasks = pgTable(
+  'tasks',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    title: text().notNull(),
+    description: text(),
+    assigneeId: text()
+      .notNull()
+      .references(() => user.id),
+    dueDate: date({ mode: 'string' }),
+    priority: taskPriority().notNull().default('medium'),
+    status: taskStatus().notNull().default('todo'),
+    // A task belongs to a project, or to a client, or to neither.
+    projectId: uuid().references(() => projects.id, { onDelete: 'cascade' }),
+    clientId: uuid().references(() => clients.id, { onDelete: 'cascade' }),
+    completedAt: timestamp({ withTimezone: true }),
+    createdById: text()
+      .notNull()
+      .references(() => user.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    // Never both, whatever the code above it does.
+    check('tasks_one_link', sql`num_nonnulls(${table.projectId}, ${table.clientId}) <= 1`),
+    index('tasks_assignee_due_date_idx').on(table.assigneeId, table.dueDate),
+    index('tasks_project_id_idx').on(table.projectId),
+    index('tasks_client_id_idx').on(table.clientId),
+    index('tasks_title_lower_idx').on(sql`lower(${table.title})`),
+  ],
+);
+
+export const activity = pgTable(
+  'activity',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    kind: activityKind().notNull(),
+    actorId: text()
+      .notNull()
+      .references(() => user.id),
+    // Every record the line concerns: a project's line also names its client.
+    clientId: uuid().references(() => clients.id, { onDelete: 'cascade' }),
+    projectId: uuid().references(() => projects.id, { onDelete: 'cascade' }),
+    // A line outlives its task: "completed task X" stays after X is deleted.
+    taskId: uuid().references(() => tasks.id, { onDelete: 'set null' }),
+    // Names as they were at the time. Never anything about money.
+    detail: jsonb().$type<Record<string, string | null>>().notNull().default({}),
+    // The clock, not the transaction's start: two lines written in one
+    // transaction must still sort in the order they were written.
+    createdAt: timestamp({ withTimezone: true })
+      .notNull()
+      .default(sql`clock_timestamp()`),
+  },
+  (table) => [
+    index('activity_created_at_idx').on(table.createdAt),
+    index('activity_client_id_created_at_idx').on(table.clientId, table.createdAt),
+    index('activity_project_id_created_at_idx').on(table.projectId, table.createdAt),
+  ],
+);
