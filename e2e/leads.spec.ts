@@ -47,12 +47,16 @@ test('a lead added with New lead is listed under New and opens', async ({ page }
   await expect(stage(page, 'New')).toHaveAttribute('aria-current', 'step');
   await expect(facts(page).getByText('Sara Khan')).toBeVisible();
   await expect(facts(page).getByText('Referral')).toBeVisible();
-  const card = group(page, 'New').getByRole('link', { name: /Bright Bakery/ });
-  await expect(card).toHaveAttribute('aria-current', 'true');
-  await expect(card).toContainText('Sara Khan');
-  await expect(card).toContainText('Marketing & design');
   // Kept for comparing the page with the design by eye.
   await page.screenshot({ path: `test-results/lead-${info.project.name}.png`, fullPage: true });
+
+  // On a phone the list is a screen of its own, not shown beside the lead.
+  const onPhone = info.project.name === 'phone';
+  if (onPhone) await page.goto('/leads');
+  const card = group(page, 'New').getByRole('link', { name: /Bright Bakery/ });
+  if (!onPhone) await expect(card).toHaveAttribute('aria-current', 'true');
+  await expect(card).toContainText('Sara Khan');
+  await expect(card).toContainText('Marketing & design');
 });
 
 test('the list groups by stage and shows Won and Lost only with All leads', async ({ page }) => {
