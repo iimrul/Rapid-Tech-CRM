@@ -2,12 +2,12 @@ import type { Locator, Page, Route } from '@playwright/test';
 import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { user } from '@/db/schema';
-import type { ServiceType } from '@/lib/project-stages';
+import { LAST_STAGE, type ServiceType } from '@/lib/project-stages';
 import type { TaskPriority } from '@/lib/task-labels';
 import type { Viewer } from '@/server/auth/viewer';
 import { createClient, setClientStatus, type ClientStatus } from '@/server/clients/service';
 import { createAccount } from '@/server/people/accounts';
-import { createProject } from '@/server/projects/service';
+import { createProject, setProjectStage, setProjectStatus } from '@/server/projects/service';
 import { createTask } from '@/server/tasks/service';
 import { businessToday } from '@/server/today';
 import { resetDb } from '../tests/helpers/db';
@@ -91,10 +91,12 @@ export async function seedProject(
     dueDate?: string;
     ownerId?: string;
     budget?: string;
+    status?: 'completed' | 'cancelled';
   },
   as: PersonKey = 'member',
 ): Promise<string> {
-  const { id } = await createProject(await viewerOf(as), {
+  const viewer = await viewerOf(as);
+  const { id } = await createProject(viewer, {
     name: input.name,
     clientId: input.clientId,
     serviceType: input.serviceType ?? 'web_software',
@@ -102,6 +104,9 @@ export async function seedProject(
     ownerId: input.ownerId,
     ...(input.budget === undefined ? {} : { budget: input.budget }),
   });
+  // Completed comes from reaching the last stage; Cancelled is chosen by hand.
+  if (input.status === 'completed') await setProjectStage(viewer, id, LAST_STAGE);
+  if (input.status === 'cancelled') await setProjectStatus(viewer, id, 'cancelled');
   return id;
 }
 

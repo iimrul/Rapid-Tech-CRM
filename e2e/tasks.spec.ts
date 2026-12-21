@@ -60,6 +60,48 @@ test('create a task for a project, see it there, and finish it there', async ({ 
   ).toBeVisible();
 });
 
+test('New task from a finished project is linked to that project', async ({ page }) => {
+  const project = await seedProject({
+    name: 'Website redesign',
+    clientId: await seedClient('Acme Trading'),
+    status: 'completed',
+  });
+  await signIn(page, 'member');
+  await page.goto(`/projects/${project}`);
+  await page.getByRole('link', { name: 'New task' }).click();
+  await expect(page).toHaveURL(new RegExp(`/tasks/new\\?project=${project}$`));
+  // Finished projects are not offered for new tasks in general, but the one
+  // the task was started from is: marked, and chosen.
+  await expect(pick(page, 'Linked to').locator('option:checked')).toHaveText(
+    'Project · Website redesign (Acme Trading) · completed',
+  );
+  await box(page, 'Title').fill('Send the launch report');
+  await page.getByRole('button', { name: 'Create task' }).click();
+  await expect(page).toHaveURL(TASK_ADDRESS);
+
+  await facts(page).getByRole('link', { name: 'Website redesign' }).click();
+  await tab(page, 'Tasks').click();
+  await expect(page.getByRole('link', { name: /Send the launch report/ })).toBeVisible();
+});
+
+test('New task from an inactive client is linked to that client', async ({ page }) => {
+  const dormant = await seedClient('Dormant Co', { status: 'inactive' });
+  await signIn(page, 'member');
+  await page.goto(`/clients/${dormant}?tab=tasks`);
+  await page.getByRole('link', { name: 'New task' }).click();
+  await expect(page).toHaveURL(new RegExp(`/tasks/new\\?client=${dormant}$`));
+  await expect(pick(page, 'Linked to').locator('option:checked')).toHaveText(
+    'Client · Dormant Co · inactive',
+  );
+  await box(page, 'Title').fill('Ask about renewing');
+  await page.getByRole('button', { name: 'Create task' }).click();
+  await expect(page).toHaveURL(TASK_ADDRESS);
+
+  await facts(page).getByRole('link', { name: 'Dormant Co' }).click();
+  await tab(page, 'Tasks').click();
+  await expect(page.getByRole('link', { name: /Ask about renewing/ })).toBeVisible();
+});
+
 test('one click marks a task done and one reopens it', async ({ page }, info) => {
   const id = await seedTask({ title: 'Call the client back' });
   await signIn(page, 'member');

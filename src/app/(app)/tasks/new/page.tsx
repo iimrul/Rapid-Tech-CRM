@@ -10,16 +10,16 @@ export const metadata = { title: 'New task' };
 export default async function NewTaskPage({ searchParams }: PageProps<'/tasks/new'>) {
   const viewer = await requireViewer();
   const filter = readFilter(await searchParams);
-  const { assignees, links } = await taskChoices(viewer, null);
-
   // Started from a project or a client ("?project=…" or "?client=…"): that
-  // one is chosen in advance, when it is among the choices.
+  // one is offered, even when it is finished or inactive, and chosen in
+  // advance, when it exists.
   const wanted =
     filter.project !== ''
       ? `project:${filter.project.toLowerCase()}`
       : filter.client !== ''
         ? `client:${filter.client.toLowerCase()}`
         : '';
+  const { assignees, links } = await taskChoices(viewer, null, wanted);
   const defaultLink = links.some((link) => link.value === wanted) ? wanted : '';
   const listHref = withFilter('/tasks', filter);
 

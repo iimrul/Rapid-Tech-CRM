@@ -6,7 +6,7 @@ import { listPeople } from '@/server/people/service';
 import { listProjects } from '@/server/projects/service';
 import { NotFoundError } from '@/server/result';
 import { getTask, type TaskDetail } from '@/server/tasks/service';
-import { linkChoices } from './links';
+import { linkChoices, linkValue } from './links';
 
 // What the task pages of both sections (Tasks and My Work) need.
 
@@ -23,33 +23,32 @@ export async function openTask(viewer: Viewer, id: string): Promise<TaskDetail> 
 /**
  * What a task form offers: who can do the task, and what it can be linked to.
  * Active people, projects that are Active or On hold and Active clients, plus
- * whatever the task has now, so saving another field never takes that away.
- * Only ids and names come out: these lists are sent to the browser.
+ * whatever the task has now, so saving another field never takes that away,
+ * and the project or client a new task was started from ("project:…" or
+ * "client:…"), even a finished one: New task is on every project's page.
+ * Only ids, names and states come out: these lists are sent to the browser.
  */
 export async function taskChoices(
   viewer: Viewer,
   task: TaskDetail | null,
+  startedFrom = '',
 ): Promise<{ assignees: Choice[]; links: Choice[] }> {
-  const [people, allProjects, activeClients] = await Promise.all([
+  const [people, allProjects, allClients] = await Promise.all([
     listPeople(viewer),
     listProjects(viewer, { status: 'all' }),
-    listClients(viewer, { status: 'active' }),
+    listClients(viewer, { status: 'all' }),
   ]);
 
-  const linkedProject = task?.linkedTo === 'project' ? task.projectId : null;
+  const kept = new Set([task ? linkValue(task) : '', startedFrom].filter((value) => value !== ''));
   const projects = allProjects.filter(
     (project) =>
-      project.status === 'active' || project.status === 'on_hold' || project.id === linkedProject,
+      project.status === 'active' ||
+      project.status === 'on_hold' ||
+      kept.has(`project:${project.id}`),
   );
-  const clients = activeClients.map((client) => ({ id: client.id, name: client.name }));
-  if (
-    task?.linkedTo === 'client' &&
-    task.clientId &&
-    task.clientName &&
-    !clients.some((client) => client.id === task.clientId)
-  ) {
-    clients.push({ id: task.clientId, name: task.clientName });
-  }
+  const clients = allClients.filter(
+    (client) => client.status === 'active' || kept.has(`client:${client.id}`),
+  );
 
   return {
     assignees: personChoices(people, task?.assigneeId ?? null, null),
