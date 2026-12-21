@@ -30,8 +30,9 @@ export function linkFromField(value: string): TaskLink {
 }
 
 /**
- * The new-task form. A priority or a status is carried only when the form
- * has that field; left out, the service applies its own (Medium, To do).
+ * The new-task form. A priority, a status or a rhythm is carried only when
+ * the form has that field; left out, the service applies its own (Medium, To
+ * do, does not repeat).
  */
 export function taskFromForm(form: FormData): TaskInput {
   const input: TaskInput = {
@@ -43,6 +44,8 @@ export function taskFromForm(form: FormData): TaskInput {
   };
   if (form.has('priority')) input.priority = text(form, 'priority');
   if (form.has('status')) input.status = text(form, 'status');
+  if (form.has('repeatUnit')) input.repeatUnit = text(form, 'repeatUnit');
+  if (form.has('repeatEvery')) input.repeatEvery = text(form, 'repeatEvery');
   return input;
 }
 
@@ -53,6 +56,8 @@ const TASK_FIELDS = [
   'dueDate',
   'priority',
   'status',
+  'repeatUnit',
+  'repeatEvery',
 ] as const;
 
 /**

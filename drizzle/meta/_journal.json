@@ -50,6 +50,13 @@
       "when": 1797863424847,
       "tag": "0006_motionless_hulk",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797864606933,
+      "tag": "0007_fuzzy_famine",
+      "breakpoints": true
     }
   ]
 }

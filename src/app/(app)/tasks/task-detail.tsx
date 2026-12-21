@@ -12,6 +12,7 @@ import { useChangedFields } from '@/components/ui/use-changed-fields';
 import { useSendForm } from '@/components/ui/use-send-form';
 import { formatDate } from '@/lib/dates';
 import type { Choice } from '@/lib/person-choices';
+import { describeRepeat } from '@/lib/repeat';
 import { TASK_STATUS_LABELS, type TaskStatus } from '@/lib/task-labels';
 import type { ActionResult } from '@/server/result';
 import {
@@ -82,6 +83,8 @@ export function TaskDetailView({
       task.dueDate,
       task.priority,
       task.status,
+      task.repeatUnit,
+      task.repeatEvery,
       link,
     ]),
   );
@@ -183,6 +186,11 @@ export function TaskDetailView({
             <Badge tone={STATUS_TONES[task.status]}>{TASK_STATUS_LABELS[task.status]}</Badge>
             {task.priority === 'high' ? <Badge tone="danger">High priority</Badge> : null}
             {overdue ? <Badge tone="danger">Overdue</Badge> : null}
+            {task.repeatUnit && task.repeatEvery ? (
+              <Badge tone="neutral">
+                Repeats {describeRepeat(task.repeatEvery, task.repeatUnit).toLowerCase()}
+              </Badge>
+            ) : null}
           </div>
           <dl className="flex flex-wrap gap-x-8 gap-y-2">
             <Fact label="Assigned to">{task.assigneeName}</Fact>
@@ -206,6 +214,11 @@ export function TaskDetailView({
             </Fact>
           </dl>
         </div>
+        {done && task.hasNext ? (
+          <p className="text-sm text-ink-soft">
+            This task repeats: its next one has been added to the list.
+          </p>
+        ) : null}
       </header>
 
       <form

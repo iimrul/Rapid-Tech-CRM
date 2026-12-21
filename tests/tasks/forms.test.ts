@@ -76,3 +76,16 @@ it('a field that is not part of a task is not carried', () => {
     title: 'Call',
   });
 });
+
+it('both task forms carry Repeat and Every when they have them', () => {
+  expect(
+    taskFromForm(form({ title: 'Report', assigneeId: 'u1', repeatUnit: 'week', repeatEvery: '' })),
+  ).toMatchObject({ repeatUnit: 'week', repeatEvery: '' });
+  expect(taskFromForm(form({ title: 'Report', assigneeId: 'u1' }))).not.toHaveProperty(
+    'repeatUnit',
+  );
+  expect(taskChangesFromForm(form({ repeatUnit: '', repeatEvery: '2' }))).toStrictEqual({
+    repeatUnit: '',
+    repeatEvery: '2',
+  });
+});

@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   bigint,
   check,
   date,
@@ -13,6 +14,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { PROJECT_STATUSES } from '../../lib/project-stages';
+import { REPEAT_UNITS } from '../../lib/repeat';
 import { TASK_PRIORITIES, TASK_STATUSES } from '../../lib/task-labels';
 import { user } from './auth';
 import { clients } from './clients';
@@ -32,6 +34,8 @@ export const projectStatus = pgEnum('project_status', PROJECT_STATUSES);
 export const taskStatus = pgEnum('task_status', TASK_STATUSES);
 // In this order, so that sorting by priority puts high last (or first, descending).
 export const taskPriority = pgEnum('task_priority', TASK_PRIORITIES);
+
+export const repeatUnit = pgEnum('repeat_unit', REPEAT_UNITS);
 export const activityKind = pgEnum('activity_kind', [
   'client_created',
   'client_owner_changed',
@@ -111,12 +115,27 @@ export const tasks = pgTable(
       .references(() => user.id),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    // A task that repeats comes back every so many days, weeks or months,
+    // counted from its anchor (its due date when the rhythm was last set).
+    repeatEvery: smallint(),
+    repeatUnit: repeatUnit(),
+    repeatAnchor: date({ mode: 'string' }),
+    // The occurrence this one follows. Unique: there is only ever one next.
+    previousId: uuid()
+      .unique()
+      .references((): AnyPgColumn => tasks.id, { onDelete: 'set null' }),
   },
   (table) => [
     // Never two of them, whatever the code above it does.
     check(
       'tasks_one_link',
       sql`num_nonnulls(${table.projectId}, ${table.clientId}, ${table.leadId}) <= 1`,
+    ),
+    check('tasks_repeat_pair', sql`(${table.repeatEvery} is null) = (${table.repeatUnit} is null)`),
+    check('tasks_repeat_every', sql`${table.repeatEvery} between 1 and 99`),
+    check(
+      'tasks_repeat_dates',
+      sql`${table.repeatUnit} is null or (${table.dueDate} is not null and ${table.repeatAnchor} is not null)`,
     ),
     index('tasks_assignee_due_date_idx').on(table.assigneeId, table.dueDate),
     index('tasks_project_id_idx').on(table.projectId),
