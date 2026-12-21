@@ -3,6 +3,7 @@ import { addDays } from '@/lib/dates';
 import { createInvoice, markInvoiceSent, recordPayment } from '@/server/invoices/service';
 import { getLead } from '@/server/leads/service';
 import { getProject } from '@/server/projects/service';
+import { updateSettings } from '@/server/settings/service';
 import {
   e2eToday,
   reseed,
@@ -18,10 +19,10 @@ import {
 test.beforeEach(reseed);
 
 // A number that would not turn up by chance, written every way an amount can
-// be, and an invoice's number.
+// be, and an invoice's number: these tests give it the prefix INV-.
 const TRACE = /8[,.]?642[,.]?097|864209753|INV-\d/;
 
-/** INV-0001 for the client and project: 8,642,097.53, with 8,642,097.53 of it paid. */
+/** INV-{year}-0001 for the client and project: 8,642,097.53, with 8,642,097.53 of it paid. */
 async function seedPaidInvoice(clientId: string, projectId: string): Promise<string> {
   const admin = await viewerOf('admin');
   const today = e2eToday();
@@ -32,6 +33,8 @@ async function seedPaidInvoice(clientId: string, projectId: string): Promise<str
     dueDate: addDays(today, 14),
     lines: [{ description: 'Website build', quantity: '1', unitPrice: '8,642,097.53' }],
   });
+  // A prefix nothing else here has, so TRACE finds the number wherever it turns up.
+  await updateSettings(admin, { invoicePrefix: 'INV-' });
   await markInvoiceSent(admin, id);
   await recordPayment(admin, id, { date: today, amount: '8,642,097.53', method: 'cash' });
   return id;
@@ -195,5 +198,5 @@ test('the same pages do show the budget and the invoice to an admin', async ({ p
     }),
   ).toBeVisible();
   await page.goto('/search?q=INV');
-  await expect(page.getByRole('region', { name: 'Invoices' })).toContainText('INV-0001');
+  await expect(page.getByRole('region', { name: 'Invoices' })).toContainText(/INV-\d{4}-0001/);
 });

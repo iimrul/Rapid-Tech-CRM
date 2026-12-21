@@ -171,7 +171,7 @@ let task: string;
 let lead: string;
 /** The id of a lost lead with the same value. */
 let lostLead: string;
-/** The id of INV-0001: 8,642,097.53, with 1,357,908.64 paid. */
+/** The id of INV-{year}-0001: 8,642,097.53, with 1,357,908.64 paid. */
 let invoice: string;
 /** The id of a file the admin attached to the project. */
 let brief: string;
@@ -230,6 +230,9 @@ beforeEach(async () => {
       lines: [{ description: 'Website build', quantity: '1', unitPrice: '8,642,097.53' }],
     })
   ).id;
+  // A prefix nothing else here has: wherever the invoice's number turns up,
+  // TRACE finds it by its INV-.
+  await settingsService.updateSettings(admin, { invoicePrefix: 'INV-' });
   await markInvoiceSent(admin, invoice);
   await recordPayment(admin, invoice, {
     date: today,
@@ -331,7 +334,7 @@ it('nothing a member can ask for carries the budget', async () => {
   const adminsTimeline = JSON.stringify(await listActivity(admin, { projectId: site }));
   expect(adminsTimeline).toMatch(/invoice_sent/);
   expect(adminsTimeline).toMatch(/payment_recorded/);
-  expect((await searchEverything(admin, 'inv-0001')).invoices.hits).toHaveLength(1);
+  expect((await searchEverything(admin, 'inv-')).invoices.hits).toHaveLength(1);
 });
 
 it('a member is refused every read of invoices, payments, money totals and Settings', async () => {

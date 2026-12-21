@@ -27,7 +27,7 @@ it('the PDF is a PDF, named after the number, or as a draft before it has one', 
   await markInvoiceSent(admin, id);
   const sent = await renderInvoicePdf(admin, id);
   // Only plain characters go into the file name.
-  expect(sent.filename).toBe('RT-x0001.pdf');
+  expect(sent.filename).toBe('RT-x2026-0001.pdf');
   expect(startsAsPdf(sent.bytes)).toBe(true);
 }, 30_000);
 

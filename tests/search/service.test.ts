@@ -182,13 +182,13 @@ it('an admin finds invoices by number, newest first; a member never does', async
   await markInvoiceSent(admin, second);
   await invoice(); // A draft has no number to be found by.
 
-  const { invoices } = await searchEverything(admin, 'inv-000');
+  const { invoices } = await searchEverything(admin, '2026-000');
   expect(invoices.hits).toEqual([
-    { id: second, title: 'INV-0002', subtitle: 'Acme Trading', href: `/invoices/${second}` },
-    { id: first, title: 'INV-0001', subtitle: 'Acme Trading', href: `/invoices/${first}` },
+    { id: second, title: '2026-0002', subtitle: 'Acme Trading', href: `/invoices/${second}` },
+    { id: first, title: '2026-0001', subtitle: 'Acme Trading', href: `/invoices/${first}` },
   ]);
   // By number only: the client's name finds the client, not its invoices.
   expect((await searchEverything(admin, 'acme')).invoices.hits).toEqual([]);
-  expect((await searchEverything(member, 'inv')).invoices).toEqual({ hits: [], more: false });
+  expect((await searchEverything(member, '2026-000')).invoices).toEqual({ hits: [], more: false });
   expect((await searchEverything(admin, '  ')).invoices).toEqual({ hits: [], more: false });
 });

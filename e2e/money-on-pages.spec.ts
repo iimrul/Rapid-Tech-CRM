@@ -1,21 +1,26 @@
 import { expect, test } from '@playwright/test';
 import { addDays } from '@/lib/dates';
 import { createInvoice, markInvoiceSent, recordPayment } from '@/server/invoices/service';
+import { updateSettings } from '@/server/settings/service';
 import { e2eToday, reseed, seedClient, seedProject, shown, signIn, tab, viewerOf } from './helpers';
 
 test.beforeEach(reseed);
 
 /**
  * Acme Trading, with the project Website (budget 5,000.00), and three
- * invoices of 1,500.00: INV-0001 for the project, 10 days overdue, with
- * 400.00 paid today; INV-0002 for the client alone, due in 30 days; and a
- * draft, which counts for nothing.
+ * invoices of 1,500.00: INV-{year}-0001 for the project, 10 days overdue,
+ * with 400.00 paid today; INV-{year}-0002 for the client alone, due in 30
+ * days; and a draft, which counts for nothing. The prefix INV- makes their
+ * numbers easy to look for.
  */
+const FIRST = /^INV-\d{4}-0001$/;
+
 async function moneyWorld() {
   const acme = await seedClient('Acme Trading');
   const site = await seedProject({ name: 'Website', clientId: acme, budget: '5,000' }, 'admin');
   const admin = await viewerOf('admin');
   const today = e2eToday();
+  await updateSettings(admin, { invoicePrefix: 'INV-' });
   const invoice = async (dueIn: number, projectId?: string) =>
     (
       await createInvoice(admin, {
@@ -50,7 +55,7 @@ test('an admin sees what a client comes to, and its invoices on their own tab', 
   await expect(page).toHaveURL(/tab=invoices/);
   const invoices = shown(page.getByRole('list', { name: 'Invoices of this client' }));
   await expect(invoices.getByRole('listitem')).toHaveCount(3);
-  await expect(invoices.getByRole('link', { name: 'INV-0001' })).toBeVisible();
+  await expect(invoices.getByRole('link', { name: FIRST })).toBeVisible();
   await expect(invoices.getByText('Overdue')).toBeVisible();
   await expect(invoices.getByRole('link', { name: 'Draft' })).toBeVisible();
   await shown(page.getByRole('link', { name: 'New invoice' })).click();
@@ -74,7 +79,7 @@ test('an admin sees a project’s budget beside what it was invoiced and paid', 
   await shown(tab(page, 'Invoices')).click();
   const invoices = shown(page.getByRole('list', { name: 'Invoices of this project' }));
   await expect(invoices.getByRole('listitem')).toHaveCount(1);
-  await expect(invoices.getByRole('link', { name: 'INV-0001' })).toBeVisible();
+  await expect(invoices.getByRole('link', { name: FIRST })).toBeVisible();
   await shown(page.getByRole('link', { name: 'New invoice' })).click();
   await expect(page).toHaveURL(/\/invoices\/new\?project=/);
   await expect(
@@ -102,11 +107,11 @@ test('Home’s Money card adds up what is owed, overdue and received, each openi
 test('an admin finds an invoice by its number in search', async ({ page }) => {
   await moneyWorld();
   await signIn(page, 'admin');
-  await page.goto('/search?q=INV-000');
+  await page.goto('/search?q=INV-');
   const found = page.getByRole('region', { name: 'Invoices' });
   await expect(found.getByRole('link')).toHaveCount(2);
-  await found.getByRole('link', { name: /INV-0001/ }).click();
-  await expect(page.getByRole('heading', { name: 'INV-0001' })).toBeVisible();
+  await found.getByRole('link', { name: /INV-\d{4}-0001/ }).click();
+  await expect(page.getByRole('heading', { name: FIRST })).toBeVisible();
 });
 
 test("a member's client page, project page, Home and search show no money", async ({ page }) => {
@@ -124,7 +129,7 @@ test("a member's client page, project page, Home and search show no money", asyn
     await expect(shown(tab(page, 'Summary'))).toHaveAttribute('aria-current', 'page');
     await expect(shown(tab(page, 'Invoices'))).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Money' })).toHaveCount(0);
-    await expect(page.locator('body')).not.toContainText(/1,500\.00|3,000\.00|5,000\.00|INV-000/);
+    await expect(page.locator('body')).not.toContainText(/1,500\.00|3,000\.00|5,000\.00|INV-\d/);
   }
   await page.goto('/search?q=INV');
   await expect(page.getByText('Nothing found for “INV”.')).toBeVisible();

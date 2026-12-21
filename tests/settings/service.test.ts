@@ -53,7 +53,8 @@ it('the first read creates the settings with their defaults', async () => {
     taxNumber: null,
     currencyCode: null,
     currencySymbol: null,
-    invoicePrefix: 'INV-',
+    // Numbers are the year and a count, as in 2026-0001: nothing in front.
+    invoicePrefix: '',
     nextInvoiceNumber: 1,
     defaultTaxRate: 0,
     paymentInstructions: null,
@@ -126,7 +127,7 @@ it('values that are not allowed are refused under their field, and change nothin
     currencyCode: null,
     defaultTaxRate: 0,
     nextInvoiceNumber: 1,
-    invoicePrefix: 'INV-',
+    invoicePrefix: '',
   });
 });
 

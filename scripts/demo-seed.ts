@@ -120,6 +120,9 @@ async function main(): Promise<void> {
     currencyCode: 'BDT',
     currencySymbol: '৳',
     paymentInstructions: 'Please pay by bank transfer within 15 days of the invoice date.',
+    // The owner's numbers: the year, then a count that carries on from 1363.
+    invoicePrefix: '',
+    nextInvoiceNumber: '1363',
   });
 
   // Clients

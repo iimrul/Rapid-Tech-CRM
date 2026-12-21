@@ -105,7 +105,7 @@ test('mark as sent gives it a number, and the list shows it', async ({ page }) =
     page.getByRole('button', { name: 'Mark as sent' }),
     confirm(page, 'Mark as sent'),
   );
-  await expect(page.getByRole('heading', { name: 'INV-0001' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '2026-0001' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Record payment' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Delete', exact: true })).toHaveCount(0);
 });
@@ -181,7 +181,7 @@ test('a draft is deleted; a sent invoice without payments is voided after a conf
   );
   await expect(status(page)).toHaveText('Void');
   await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'INV-0001' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '2026-0001' })).toBeVisible();
 });
 
 test('the list filters by status and client and adds up what it shows', async ({ page }) => {
@@ -202,7 +202,7 @@ test('the list filters by status and client and adds up what it shows', async ({
   await page.getByRole('combobox', { name: 'Filter by status' }).selectOption({ label: 'Overdue' });
   await expect(page).toHaveURL(/status=overdue/);
   await expect(list.getByRole('listitem')).toHaveCount(1);
-  await expect(list).toContainText('INV-0001');
+  await expect(list).toContainText('2026-0001');
 
   await page.goto('/invoices');
   await page
@@ -252,7 +252,7 @@ test('changes must be saved before sending, recording a payment or downloading t
   await expect(shown(page.getByText('Saved.'))).toBeVisible();
 
   await openAndChoose(send, confirm(page, 'Mark as sent'));
-  await expect(page.getByRole('heading', { name: 'INV-0001' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '2026-0001' })).toBeVisible();
   await expect(total(page, 'Total')).toHaveText('1,200.00');
   await field(page, 'Notes').fill('Thank you');
   await expect(page.getByRole('button', { name: 'Record payment' })).toBeDisabled();
@@ -260,14 +260,18 @@ test('changes must be saved before sending, recording a payment or downloading t
 
 test('an invoice with letters the PDF cannot print says so', async ({ page }) => {
   const plain = await seedInvoice(await seedClient('Acme Trading'));
+  // Bengali prints; Chinese letters do not.
   const bengali = await seedInvoice(await seedClient('\u09b0\u09b9\u09bf\u09ae Traders'));
+  const chinese = await seedInvoice(await seedClient('\u6f22 Trading'));
   const note = shown(page.getByText('show there as ?', { exact: false }));
   await signIn(page, 'admin');
-  await page.goto(`/invoices/${bengali}`);
+  await page.goto(`/invoices/${chinese}`);
   await expect(note).toBeVisible();
-  await page.goto(`/invoices/${plain}`);
-  await expect(page.getByRole('heading', { name: 'Draft invoice' })).toBeVisible();
-  await expect(note).toHaveCount(0);
+  for (const id of [bengali, plain]) {
+    await page.goto(`/invoices/${id}`);
+    await expect(page.getByRole('heading', { name: 'Draft invoice' })).toBeVisible();
+    await expect(note).toHaveCount(0);
+  }
 });
 
 test('a member has no Money menu, no Invoice in + New, and gets not-found at every invoice address', async ({
@@ -300,7 +304,7 @@ test('Download PDF gives the admin a PDF file named after the number', async ({ 
   const download = page.waitForEvent('download');
   await page.getByRole('link', { name: 'Download PDF' }).click();
   const file = await download;
-  expect(file.suggestedFilename()).toBe('INV-0001.pdf');
+  expect(file.suggestedFilename()).toBe('2026-0001.pdf');
   const bytes = await readFile(await file.path());
   expect(bytes.subarray(0, 5).toString('latin1')).toBe('%PDF-');
 });

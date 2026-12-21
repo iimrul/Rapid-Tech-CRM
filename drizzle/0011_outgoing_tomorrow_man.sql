@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ALTER COLUMN "invoice_prefix" SET DEFAULT '';

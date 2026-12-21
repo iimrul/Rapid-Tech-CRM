@@ -280,7 +280,8 @@ it('the list finds invoices by number or client, and by what they are', async ()
     (await listInvoices(admin, filter, TODAY)).map((invoice) => invoice.id);
 
   expect(await numbers({})).toEqual([draft, sent]);
-  expect(await numbers({ search: 'inv-0001' })).toEqual([sent]);
+  expect(await numbers({ search: '2026-0001' })).toEqual([sent]);
+  expect(await numbers({ search: '0001' })).toEqual([sent]);
   expect(await numbers({ search: 'acme' })).toEqual([draft]);
   expect(await numbers({ status: 'draft' })).toEqual([draft]);
   expect(await numbers({ status: 'sent' })).toEqual([sent]);
@@ -291,7 +292,7 @@ it('the list finds invoices by number or client, and by what they are', async ()
   const [summary] = await listInvoices(admin, { status: 'overdue' }, TODAY);
   expect(summary).toEqual(
     expect.objectContaining({
-      number: 'INV-0001',
+      number: '2026-0001',
       clientName: 'Bright Ltd',
       statusShown: 'sent',
       overdue: true,

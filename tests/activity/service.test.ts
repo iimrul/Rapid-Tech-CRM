@@ -157,7 +157,7 @@ it("a member's timeline has no invoice lines; an admin's has them", async () => 
     'client_created',
   ]);
   expect((await listActivity(admin, 'all'))[0]).toEqual(
-    expect.objectContaining({ invoiceId: id, detail: { number: 'INV-0001' } }),
+    expect.objectContaining({ invoiceId: id, detail: { number: '2026-0001' } }),
   );
   for (const scope of ['all', { clientId: acme }] as ActivityScope[]) {
     expect(await kinds(member, scope)).toEqual(['client_created']);

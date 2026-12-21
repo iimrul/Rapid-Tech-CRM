@@ -12,6 +12,7 @@ import {
   user,
 } from '@/db/schema';
 import { invoiceTotals, lineAmount } from '@/lib/invoice-math';
+import { invoiceNumber } from '@/lib/invoice-number';
 import {
   isOverdue,
   statusShown,
@@ -353,9 +354,11 @@ export async function deleteInvoice(viewer: Viewer, id: string): Promise<void> {
 }
 
 /**
- * Marks a draft as sent and gives it the next number from Settings, which
- * moves on by one. Settings is held meanwhile, so two invoices sent at the
- * same moment take two numbers one after the other. Sent already: its number.
+ * Marks a draft as sent and gives it its number: the prefix and the next
+ * count from Settings, with the year it is dated (see invoiceNumber). The
+ * count moves on by one and keeps going from year to year. Settings is held
+ * meanwhile, so two invoices sent at the same moment take two counts one
+ * after the other. Sent already: its number.
  */
 export async function markInvoiceSent(viewer: Viewer, id: string): Promise<{ number: string }> {
   assertMayHandleMoney(viewer);
@@ -373,7 +376,7 @@ export async function markInvoiceSent(viewer: Viewer, id: string): Promise<{ num
       .from(settings)
       .where(eq(settings.id, 1))
       .for('update');
-    const number = `${numbering.prefix}${String(numbering.next).padStart(4, '0')}`;
+    const number = invoiceNumber(numbering.prefix, current.issueDate, numbering.next);
 
     await tx
       .update(settings)

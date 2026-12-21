@@ -22,7 +22,8 @@ export const settings = pgTable(
     taxNumber: text(),
     currencyCode: text(),
     currencySymbol: text(),
-    invoicePrefix: text().notNull().default('INV-'),
+    // None: numbers are the year and a count, as in 2026-1363.
+    invoicePrefix: text().notNull().default(''),
     nextInvoiceNumber: integer().notNull().default(1),
     // In hundredths of a percent: 750 is 7.5 %.
     defaultTaxRate: integer().notNull().default(0),

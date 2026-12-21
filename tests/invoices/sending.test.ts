@@ -20,22 +20,51 @@ beforeEach(async () => {
   ({ admin, acme } = await moneyWorld());
 });
 
-it('sending gives the next number, with the prefix in use, and moves Settings on', async () => {
+it("sending numbers it with its date's year and the next count, and moves Settings on", async () => {
+  // Dated 1 December 2026.
   const first = await newDraft(admin, acme);
-  expect(await markInvoiceSent(admin, first)).toEqual({ number: 'INV-0001' });
-  await updateSettings(admin, { invoicePrefix: 'RT-' });
-  const second = await newDraft(admin, acme);
-  expect(await markInvoiceSent(admin, second)).toEqual({ number: 'RT-0002' });
-
-  expect((await getSettings(admin)).nextInvoiceNumber).toBe(3);
+  expect(await markInvoiceSent(admin, first)).toEqual({ number: '2026-0001' });
+  expect((await getSettings(admin)).nextInvoiceNumber).toBe(2);
   expect(await getInvoice(admin, first)).toEqual(
-    expect.objectContaining({ number: 'INV-0001', status: 'sent', statusShown: 'sent' }),
+    expect.objectContaining({ number: '2026-0001', status: 'sent', statusShown: 'sent' }),
   );
-  // The number stays as it was given, whatever the prefix is now.
   expect((await getInvoice(admin, first)).sentAt).toBeInstanceOf(Date);
   expect((await listActivity(admin, { clientId: acme }))[0]).toEqual(
-    expect.objectContaining({ kind: 'invoice_sent', detail: { number: 'RT-0002' } }),
+    expect.objectContaining({ kind: 'invoice_sent', detail: { number: '2026-0001' } }),
   );
+});
+
+it("the count runs on into the next year; the year is each invoice's own date's", async () => {
+  await updateSettings(admin, { nextInvoiceNumber: '1363' });
+  const dated = (issueDate: string, dueDate: string) =>
+    newDraft(admin, acme, { issueDate, dueDate });
+  const december = await dated('2026-12-31', '2027-01-14');
+  const january = await dated('2027-01-02', '2027-01-16');
+  // Dated in December but sent after the January one.
+  const late = await dated('2026-12-30', '2027-01-13');
+  expect(await markInvoiceSent(admin, december)).toEqual({ number: '2026-1363' });
+  expect(await markInvoiceSent(admin, january)).toEqual({ number: '2027-1364' });
+  expect(await markInvoiceSent(admin, late)).toEqual({ number: '2026-1365' });
+  expect((await getSettings(admin)).nextInvoiceNumber).toBe(1366);
+});
+
+it('a prefix goes in front; a number given before keeps its own', async () => {
+  const first = await newDraft(admin, acme);
+  await markInvoiceSent(admin, first);
+  await updateSettings(admin, { invoicePrefix: 'RT-' });
+  const second = await newDraft(admin, acme);
+  expect(await markInvoiceSent(admin, second)).toEqual({ number: 'RT-2026-0002' });
+  expect((await getInvoice(admin, first)).number).toBe('2026-0001');
+  expect((await listActivity(admin, { clientId: acme }))[0]).toEqual(
+    expect.objectContaining({ kind: 'invoice_sent', detail: { number: 'RT-2026-0002' } }),
+  );
+});
+
+it('a count past 9999 keeps all its digits', async () => {
+  await updateSettings(admin, { nextInvoiceNumber: '12345' });
+  expect(await markInvoiceSent(admin, await newDraft(admin, acme))).toEqual({
+    number: '2026-12345',
+  });
 });
 
 it('a draft with no amount cannot be sent', async () => {
@@ -54,7 +83,7 @@ it('a draft with no amount cannot be sent', async () => {
 it('sending twice keeps the first number', async () => {
   const id = await newDraft(admin, acme);
   await markInvoiceSent(admin, id);
-  expect(await markInvoiceSent(admin, id)).toEqual({ number: 'INV-0001' });
+  expect(await markInvoiceSent(admin, id)).toEqual({ number: '2026-0001' });
   expect((await getSettings(admin)).nextInvoiceNumber).toBe(2);
 });
 
@@ -66,8 +95,8 @@ it('two invoices sent at the same moment get consecutive numbers', async () => {
     await twoConnectionsOpen();
     const [a, b] = await Promise.all([markInvoiceSent(admin, one), markInvoiceSent(admin, two)]);
     expect([a.number, b.number].sort()).toEqual([
-      `INV-${String(before).padStart(4, '0')}`,
-      `INV-${String(before + 1).padStart(4, '0')}`,
+      `2026-${String(before).padStart(4, '0')}`,
+      `2026-${String(before + 1).padStart(4, '0')}`,
     ]);
     expect((await getSettings(admin)).nextInvoiceNumber).toBe(before + 2);
   }
@@ -83,7 +112,7 @@ it('the next number cannot go back to one already used', async () => {
   }
   await updateSettings(admin, { nextInvoiceNumber: '20' });
   expect(await markInvoiceSent(admin, await newDraft(admin, acme))).toEqual({
-    number: 'INV-0020',
+    number: '2026-0020',
   });
 });
 
@@ -101,7 +130,7 @@ it('a sent invoice without payments is still edited; with payments, only its not
   }
   await updateInvoice(admin, id, { notes: 'Paid in parts.' });
   expect(await getInvoice(admin, id)).toEqual(
-    expect.objectContaining({ notes: 'Paid in parts.', total: 100000, number: 'INV-0001' }),
+    expect.objectContaining({ notes: 'Paid in parts.', total: 100000, number: '2026-0001' }),
   );
 });
 
@@ -130,7 +159,7 @@ it('voiding keeps the number and is final', async () => {
   await markInvoiceSent(admin, id);
   await voidInvoice(admin, id);
   expect(await getInvoice(admin, id)).toEqual(
-    expect.objectContaining({ status: 'void', statusShown: 'void', number: 'INV-0001' }),
+    expect.objectContaining({ status: 'void', statusShown: 'void', number: '2026-0001' }),
   );
   for (const work of [
     () => updateInvoice(admin, id, { notes: 'Again' }),
@@ -145,7 +174,7 @@ it('voiding keeps the number and is final', async () => {
   );
   // Its number is never given again.
   expect(await markInvoiceSent(admin, await newDraft(admin, acme))).toEqual({
-    number: 'INV-0002',
+    number: '2026-0002',
   });
   expect((await listActivity(admin, { clientId: acme })).map((line) => line.kind)).toContain(
     'invoice_voided',
