@@ -1,0 +1,23 @@
+# What a build of the image leaves out. On the server the folder is a clean
+# checkout anyway; this makes a build on this PC the same. No settings file
+# (.env and the like) ever goes into the image.
+**/.env*
+.git
+node_modules
+.next*
+storage
+test-results
+playwright-report
+coverage
+docs
+tests
+e2e
+playwright.config.ts
+vitest.config.mts
+docker
+.superpowers
+.claude
+*.log
+*.stackdump
+*.tsbuildinfo
+next-env.d.ts

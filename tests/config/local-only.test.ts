@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
-// Until the app is put online properly (https, sign-in throttling, real
-// database credentials), nothing here may listen beyond this PC: the local
-// database's user and password are in this repository.
+// On this PC nothing may listen beyond it: the local database's user and
+// password are in this repository. Online, the app runs in its own container
+// behind Caddy, with https and its own secrets (see deploy/).
 
 const read = (path: string): string => readFileSync(path, 'utf8');
 

@@ -1,0 +1,70 @@
+# The CRM on its server: the database, the app, and Caddy, which answers on
+# ports 80 and 443 with a free HTTPS certificate and hands each visit to the
+# app. Only Caddy can be reached from outside; the database and the app have
+# no published ports.
+#
+# Settings come from .env beside this file (see env.example). On the server it
+# is a link to /srv/rapid-tech-crm/.env, which setup-server.sh writes.
+#
+# One-off commands run in a fresh app container, for example:
+#   docker compose -f deploy/compose.yaml run --rm app pnpm exec tsx scripts/migrate.ts
+name: rapid-tech-crm-live
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: crm
+      POSTGRES_DB: crm
+      # Used once, when the database is first created.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing from deploy/.env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crm -d crm"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build: ..
+    image: rapid-tech-crm:latest
+    restart: unless-stopped
+    # A small init process passes the stop signal on, so a restart lets the
+    # app finish what it is doing first.
+    init: true
+    stop_grace_period: 30s
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://crm:${POSTGRES_PASSWORD}@db:5432/crm
+      FILES_DIR: /data/files
+    volumes:
+      - files:/data/files
+    depends_on:
+      db:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?SITE_ADDRESS is missing from deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  # The database.
+  db:
+  # Files attached to clients, projects and tasks.
+  files:
+  # Caddy's certificates and their keys.
+  caddy_data:
+  caddy_config:

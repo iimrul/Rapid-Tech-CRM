@@ -1,0 +1,22 @@
+# HTTPS for the CRM. SITE_ADDRESS (from deploy/.env) is its address, such as
+# rapidtech.duckdns.org. Caddy gets the certificate from Let's Encrypt and
+# renews it by itself, and sends visits to http:// on to https://.
+{
+	servers {
+		# HTTP/1.1 and HTTP/2 only, so only TCP ports 80 and 443 need opening.
+		protocols h1 h2
+	}
+}
+
+{$SITE_ADDRESS} {
+	# Files of up to 25 MB can be attached; anything much larger stops here.
+	request_body {
+		max_size 30MB
+	}
+	header {
+		# Browsers keep to https:// for this address for a year.
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy app:3000
+}
