@@ -2,6 +2,7 @@ import { beforeEach, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 import { pool } from '@/db';
 import { auth } from '@/server/auth/auth';
+import { signInThrottle } from '@/server/auth/throttle';
 import type { Role, Viewer } from '@/server/auth/viewer';
 import { createAccount } from '@/server/people/accounts';
 import {
@@ -208,6 +209,18 @@ it('resetting a password ends sessions and forces a change', async () => {
   ).toBe(0);
   await expect(signIn(member.email, 'seed-pass-123')).rejects.toThrow();
   expect((await signIn(member.email, 'new-temp-456')).user.mustChangePassword).toBe(true);
+});
+
+it('resetting a password also ends a pause on signing in with that email', async () => {
+  const now = Date.now();
+  const office = '203.0.113.77';
+  // Five wrong passwords: the next try from there would have to wait.
+  for (let i = 0; i < 5; i += 1) expect(signInThrottle.begin(member.email, office, now)).toBe(0);
+  expect(signInThrottle.begin(member.email, office, now)).toBe(15);
+
+  await resetPassword(admin, member.id, 'new-temp-456');
+  // The temporary password can be used at once.
+  expect(signInThrottle.begin(member.email, office, now)).toBe(0);
 });
 
 it('refuses a short password on reset and leaves the old one working', async () => {

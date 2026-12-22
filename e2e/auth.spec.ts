@@ -191,3 +191,56 @@ test('of eight wrong passwords sent in the same instant, only five are checked',
   }
   expect(answers).toEqual({ checked: 5, waiting: 3 });
 });
+
+test('an email longer than any account has is refused without being counted', async ({
+  page,
+}, info) => {
+  await page.setExtraHTTPHeaders({
+    'x-forwarded-for': info.project.name === 'phone' ? '203.0.113.6' : '203.0.113.5',
+  });
+  const email = `${'a'.repeat(250)}@example.test`;
+  await page.goto('/sign-in');
+  // One try more than a counted email gets: none of them has to wait.
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    await trySignIn(page, email, 'not-the-password');
+    await expect(page.getByText('Email or password is incorrect.')).toBeVisible();
+    await expect(page.getByText(/Too many attempts\./)).toHaveCount(0);
+  }
+});
+
+test('a current password is guessed no faster than a sign-in', async ({ page }, info) => {
+  // A person and an address of this test's own, as above.
+  const email = `changer-${info.project.name}@example.test`;
+  const password = 'the-right-one-123';
+  await createAccount({
+    name: 'Changer',
+    email,
+    role: 'member',
+    password,
+    mustChangePassword: true,
+  });
+  await page.setExtraHTTPHeaders({
+    'x-forwarded-for': info.project.name === 'phone' ? '203.0.113.8' : '203.0.113.7',
+  });
+  await page.goto('/sign-in');
+  await trySignIn(page, email, password);
+  await expect(page).toHaveURL(/\/change-password$/);
+
+  const tryChange = async (current: string) => {
+    await page.getByLabel('Current password').fill(current);
+    await page.getByLabel('New password', { exact: true }).fill('brand-new-pass-789');
+    await page.getByLabel('Confirm new password').fill('brand-new-pass-789');
+    await Promise.all([
+      page.waitForResponse((response) => response.request().method() === 'POST'),
+      page.getByRole('button', { name: 'Save password' }).click(),
+    ]);
+  };
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    await tryChange('not-my-password');
+    await expect(page.getByText('Your current password is incorrect.')).toBeVisible();
+  }
+  // Even the right one now waits, and the password stays as it was.
+  await tryChange(password);
+  await expect(page.getByText('Too many attempts. Try again in 15 minutes.')).toBeVisible();
+  await expect(page).toHaveURL(/\/change-password$/);
+});

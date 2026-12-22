@@ -2,9 +2,10 @@ import { and, eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { user } from '@/db/schema';
 import { assertAdmin } from '@/server/auth/permissions';
+import { signInThrottle } from '@/server/auth/throttle';
 import type { Role, Viewer } from '@/server/auth/viewer';
 import { ForbiddenError, NotFoundError, RuleError } from '@/server/result';
-import { createAccount, endSessions, setPassword } from './accounts';
+import { createAccount, endSessions, normalizeEmail, setPassword } from './accounts';
 import { addPersonSchema, roleSchema, temporaryPasswordSchema } from './schema';
 
 // The team: who has an account, their role, and whether they may sign in.
@@ -152,4 +153,8 @@ export async function resetPassword(
   const password = temporaryPasswordSchema.parse(temporaryPassword);
   await setPassword(personId, password, { mustChangePassword: true });
   await endSessions(personId);
+  // A pause on signing in, after too many wrong passwords, ends with the old
+  // password: the temporary one works at once.
+  const [person] = await db.select({ email: user.email }).from(user).where(eq(user.id, personId));
+  if (person) signInThrottle.forget(normalizeEmail(person.email));
 }

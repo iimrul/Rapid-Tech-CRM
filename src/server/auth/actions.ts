@@ -13,6 +13,8 @@ import { requirePendingViewer, requireViewer } from './viewer';
 
 const SIGN_IN_FAILED = 'Email or password is incorrect.';
 const UNEXPECTED = 'Something went wrong. Please try again.';
+/** The longest email an account can have (see people/schema.ts). */
+const MAX_EMAIL_LENGTH = 254;
 
 /** `email` is handed back so the form can keep it; `done` means signed in. */
 export type SignInState = { error?: string; email?: string; done?: boolean };
@@ -21,6 +23,9 @@ export async function signInAction(_prev: SignInState, form: FormData): Promise<
   const email = normalizeEmail(String(form.get('email') ?? ''));
   const password = String(form.get('password') ?? '');
   if (!email || !password) return { error: SIGN_IN_FAILED, email };
+  // Longer than any account's email: not looked up, and not kept in the counts
+  // below, which would otherwise hold whatever is sent here.
+  if (email.length > MAX_EMAIL_LENGTH) return { error: SIGN_IN_FAILED };
 
   // Too many failures lately, for this email or from this address: the
   // password is not even checked. Otherwise this try is counted as failed
@@ -85,18 +90,29 @@ export async function changeOwnPasswordAction(
   }
   if (next === current) return refuse('Choose a password different from your current one.');
 
+  // The current password is guessed no faster here than at sign-in: a wrong
+  // one counts as a failed sign-in for this person's email (see throttle.ts).
+  const requestHeaders = await headers();
+  const email = normalizeEmail(viewer.email);
+  const address = addressOf(requestHeaders.get('x-forwarded-for'));
+  const began = Date.now();
+  const wait = signInThrottle.begin(email, address, began);
+  if (wait > 0) return refuse(TOO_MANY_ATTEMPTS(wait));
+
   try {
     await auth.api.changePassword({
       body: { currentPassword: current, newPassword: next, revokeOtherSessions: true },
-      headers: await headers(),
+      headers: requestHeaders,
     });
   } catch (error) {
     if (isAPIError(error) && error.body?.code === 'INVALID_PASSWORD') {
       return refuse('Your current password is incorrect.');
     }
+    signInThrottle.notAGuess(email, address, began);
     console.error(error);
     return refuse(UNEXPECTED);
   }
+  signInThrottle.succeeded(email, address, began);
 
   await setMustChangePassword(viewer.id, false);
 

@@ -1,27 +1,50 @@
 import { expect, it } from 'vitest';
 import { addressOf, SignInThrottle } from '@/server/auth/throttle';
 
-// Guessing passwords is slowed down: after 5 failed sign-ins for one email, or
-// 20 from one address, within 15 minutes, the next try has to wait. A try is
-// counted as it begins and taken back if its password turns out right.
+// Guessing passwords is slowed down: within 15 minutes, after 5 failed sign-ins
+// for one email from one address, 20 for one email from all addresses, or 20
+// from one address, the next try has to wait. A try is counted as it begins and
+// taken back if its password turns out right.
 
 const MINUTE = 60_000;
 const START = Date.UTC(2026, 11, 22, 9, 0);
 const MO = 'mo@example.test';
+const ANA = 'ana@example.test';
 const HOME = '203.0.113.7';
 const ELSEWHERE = '198.51.100.9';
 
-it('five wrong passwords for one email, then a wait', () => {
+it('five wrong passwords for one email from one address, then a wait there', () => {
   const throttle = new SignInThrottle();
   for (let i = 0; i < 5; i += 1) {
     expect(throttle.begin(MO, HOME, START + i * MINUTE)).toBe(0);
   }
-  // The first failure counts until 15 minutes after it, from any address. A
-  // try refused during the wait is not counted: the wait does not grow.
-  expect(throttle.begin(MO, ELSEWHERE, START + 5 * MINUTE)).toBe(10);
-  expect(throttle.begin(MO, ELSEWHERE, START + 5 * MINUTE + 1)).toBe(10);
+  // The first failure counts until 15 minutes after it. A try refused during
+  // the wait is not counted: the wait does not grow.
+  expect(throttle.begin(MO, HOME, START + 5 * MINUTE)).toBe(10);
+  expect(throttle.begin(MO, HOME, START + 5 * MINUTE + 1)).toBe(10);
   // Someone else at the same address is not held up.
-  expect(throttle.begin('ana@example.test', HOME, START + 5 * MINUTE)).toBe(0);
+  expect(throttle.begin(ANA, HOME, START + 5 * MINUTE)).toBe(0);
+});
+
+it('wrong guesses from elsewhere do not keep a person out at their own address', () => {
+  const throttle = new SignInThrottle();
+  // Someone who knows Mo's email guesses wrong five times, from elsewhere.
+  for (let i = 0; i < 5; i += 1) expect(throttle.begin(MO, ELSEWHERE, START)).toBe(0);
+  expect(throttle.begin(MO, ELSEWHERE, START + 1)).toBe(15);
+  // Mo, at home, signs in as usual.
+  expect(throttle.begin(MO, HOME, START + 1)).toBe(0);
+});
+
+it('twenty failures for one email, from many addresses, stop it everywhere', () => {
+  const throttle = new SignInThrottle();
+  for (let place = 0; place < 4; place += 1) {
+    for (let i = 0; i < 5; i += 1) {
+      expect(throttle.begin(MO, `198.51.100.${place}`, START)).toBe(0);
+    }
+  }
+  expect(throttle.begin(MO, HOME, START + MINUTE)).toBe(14);
+  // Another email is not held up.
+  expect(throttle.begin(ANA, HOME, START + MINUTE)).toBe(0);
 });
 
 it('tries sent together are counted before any password is checked', () => {
@@ -59,6 +82,17 @@ it('a try that was no guess is not counted', () => {
   }
 });
 
+it("an admin's reset of the password clears the email's count", () => {
+  const throttle = new SignInThrottle();
+  for (let i = 0; i < 5; i += 1) expect(throttle.begin(MO, HOME, START)).toBe(0);
+  for (let i = 0; i < 5; i += 1) expect(throttle.begin(ANA, HOME, START)).toBe(0);
+  expect(throttle.begin(MO, HOME, START + 1)).toBe(15);
+  throttle.forget(MO);
+  expect(throttle.begin(MO, HOME, START + 1)).toBe(0);
+  // Another email's count stays.
+  expect(throttle.begin(ANA, HOME, START + 1)).toBe(15);
+});
+
 it('twenty failures from one address stop it for every email', () => {
   const throttle = new SignInThrottle();
   for (let i = 0; i < 20; i += 1) {
@@ -67,7 +101,7 @@ it('twenty failures from one address stop it for every email', () => {
   expect(throttle.begin(MO, HOME, START + MINUTE)).toBe(14);
   // The same person, from somewhere else, may still try.
   expect(throttle.begin(MO, ELSEWHERE, START + MINUTE)).toBe(0);
-  // Without an address (no proxy in front), only the email's count applies.
+  // Without an address (no proxy in front), only the email's counts apply.
   expect(throttle.begin(MO, null, START + MINUTE)).toBe(0);
 });
 
