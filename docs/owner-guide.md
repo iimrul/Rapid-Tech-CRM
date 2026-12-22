@@ -3,13 +3,14 @@
 How to run the CRM now that it is online. No programming needed; where a command is given, copy
 it into PowerShell on this PC (or press its Run button).
 
-**The CRM's address:** `https://YOUR-ADDRESS.duckdns.org` (the address chosen when it went
-online; it is also in `SITE_ADDRESS` on the server).
+**The CRM's address:** `https://rapidtechcrm.duckdns.org` (online since 22 December 2026; the
+name is kept at duckdns.org, under the Google account you signed in with there).
 
 ## Where everything lives
 
 - **The CRM itself** runs on your server at Oracle Cloud (Mumbai). Your team uses it in a
-  browser, on a computer or a phone. Nothing needs installing.
+  browser, on a computer or a phone. Nothing needs installing. Until 19 January 2027 that server
+  is a temporary one: see "The server is temporary" below.
 - **Your data** (clients, leads, projects, tasks, invoices, attached files) lives on that server.
   It is backed up there every night, and you can keep a second copy on this PC (see Backups).
 - **The code** lives on this PC, in `E:\Rapid Tech CRM`, and on GitHub. It holds no data and no
@@ -24,6 +25,16 @@ that email from that place pauses for 15 minutes. This stops anyone guessing pas
 someone guessing from elsewhere does not lock you out of your own office. Wait, or ask an admin
 to reset your password, which ends the pause at once. (Sign-in also pauses after 20 wrong tries
 from one place, or 20 for one email from all places together.)
+
+**Your own account, once.** The CRM starts with nobody in it. This creates the first admin; it
+asks for your name, your email and a password (not shown while you type it). In PowerShell on
+this PC:
+
+```powershell
+ssh -t rapid-tech-crm "cd /srv/rapid-tech-crm/app/deploy && docker compose run --rm app pnpm exec tsx scripts/create-admin.ts"
+```
+
+Everyone else is added from inside the CRM (see Your team).
 
 ## First steps: Settings
 
@@ -87,8 +98,9 @@ again (below). Without them everything else works the same.
   ```powershell
   ssh rapid-tech-crm "systemctl status rapid-tech-crm-backup.service --no-pager"
   ```
-- **At Oracle:** the server's whole disk is also copied by Oracle's own backup policy, set when
-  the CRM went online.
+- **At Oracle:** nothing yet. Oracle's own copies of the server's whole disk are set up on the
+  permanent server, when the CRM moves to it. Until then the two backups above are the ones that
+  count, so keep the copy on this PC going.
 
 The `storage` folder never goes to GitHub: backups hold your data.
 
@@ -120,11 +132,42 @@ seconds while the new version starts. Only committed work goes online. Its last 
 Each time, it also fetches the latest security fixes for the database and the web server
 programs the CRM runs on, so put the CRM online again every month or two even with no changes.
 
+## The server is temporary until 19 January 2027
+
+On 22 December 2026, the day the CRM went online, Oracle had none of its free servers left in
+Mumbai: every try, for both free kinds, was answered "Out of host capacity". So the CRM runs on a
+**temporary server**, paid from the $300 trial credit Oracle gives a new account and not from
+your card (Oracle's words: "Your credit card will not be charged unless you upgrade your
+account").
+
+- At Oracle it is named `rapid-tech-crm`: type VM.Standard.E5.Flex, 1 processor core, 8 GB of
+  memory, a 100 GB disk. It uses about $53 of the credit a month.
+- **Oracle takes it back when the trial ends, on 19 January 2027.** The CRM must move to the
+  permanent free server before then. If it has not moved by that day, the CRM is offline until
+  it has. Your data stays safe in the backups on this PC, which is why the daily copy (see
+  Backups) matters most in these weeks.
+
+**This PC asks Oracle for the permanent free server every 5 minutes**, while it is on and you
+are signed in to Windows, and stops at the first yes.
+
+- When Oracle says yes, a file appears on your Desktop: **Rapid Tech CRM - free server ready**.
+  Tell whoever looks after the CRM. The CRM is then moved over (a backup, a restore, and the
+  address pointed at the new server) and the temporary server is deleted.
+- It is made of three things, all removable at any time. The task **Rapid Tech CRM - ask Oracle
+  for the free server** in Windows' Task Scheduler. The script `scripts\free-server-retry.ps1`
+  in this folder. And, in the folder `.oci` in your user folder: its settings, its list of every
+  try (`rapid-tech-crm-free-server.log`) and an access key to your Oracle account. The key's
+  other half is at Oracle under **Profile → My profile → Tokens and keys → API keys**; deleting
+  it there switches the key off.
+- To stop it: open **Task Scheduler**, find the task by its name, and **Disable** or **Delete**
+  it.
+
 ## What "free" means at Oracle
 
-The server is in Oracle's **Always Free** allowance, which costs nothing: an Ampere A1 server of
-up to 2 processor cores and 12 GB of memory, 200 GB of disk and five disk backups. (Oracle halved
-the server part in 2026; a server made larger than the allowance is charged for or switched off.)
+The permanent server is in Oracle's **Always Free** allowance, which costs nothing: an Ampere A1
+server of up to 2 processor cores and 12 GB of memory (or a small one of 1 GB), 200 GB of disk
+and five disk backups. (Oracle halved the server part in 2026; a server made larger than the
+allowance is charged for or switched off.)
 
 - Oracle may take back an Always Free server that looks **idle** for a week (for example, its
   processor busy less than 20% of the time). A small team's CRM is often that quiet. Upgrading the
@@ -159,15 +202,15 @@ The server installs security updates by itself, and restarts at 04:00 when an up
 The data survives in the backups on this PC (`storage\backups`). To start again:
 
 1. Create a new server at Oracle as before: **Compute → Instances → Create instance**, shape
-   **VM.Standard.A1.Flex**, image **Ubuntu 24.04**, with this PC's public key
-   (`.ssh\rapid_tech_crm_oracle.pub` in your user folder). Allow ports 80 and 443 in its
-   network's security list.
+   **VM.Standard.A1.Flex** (the free kind; the CRM runs on any kind Oracle has), image
+   **Ubuntu 24.04**, on the network `rapid-tech-crm-net`, whose ports 80 and 443 are already
+   open, with this PC's public key (`.ssh\rapid_tech_crm_oracle.pub` in your user folder).
 2. Point the DuckDNS address at the new server's public IP address, and put that IP address in
    this PC's SSH settings (`.ssh\config` in your user folder, under `Host rapid-tech-crm`).
 3. In PowerShell, in this folder, set the new server up and put the CRM on it:
 
    ```powershell
-   pwsh scripts/deploy.ps1 -Setup -Site YOUR-ADDRESS.duckdns.org
+   pwsh scripts/deploy.ps1 -Setup -Site rapidtechcrm.duckdns.org
    ```
 
    ```powershell

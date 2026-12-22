@@ -217,6 +217,20 @@ Checks at go-live, added by the final review (the server scripts' first real run
 - The limiter's numbers are now 5 for an email at an address, 20 for an email from all
   addresses, 20 for an address (see the decisions document); Task 8 below gives the first ones.
 
+How it went, 22 December 2026 (the decisions document has the reasons):
+
+- Online at `https://rapidtechcrm.duckdns.org`, on a temporary server: Oracle had no free server
+  of either kind in Mumbai, so it is a VM.Standard.E5.Flex (1 OCPU, 8 GB, 100 GB disk) on the
+  trial credit, which Oracle takes back when the trial ends on 19 January 2027. This PC asks
+  Oracle for the permanent free server every 5 minutes (`scripts/free-server-retry.ps1`).
+- Checked: the deploy ended with `Live:`; db, app and caddy run; both services ran by hand and
+  both timers are listed; after a restart the site came back in half a minute with ports 80 and
+  443 above REJECT; a visit from the PC and one from the server reached the app as two addresses;
+  the first backup was made on the server and copied to the PC.
+- Still to do: the owner creates their admin account and fills Settings (next number 1363);
+  the PC's daily backup copy in Task Scheduler; the owner's two-network sign-in try; the move to
+  the permanent server, with Oracle's backup policy for its disk.
+
 ### Task 8: Closing the doors before going online (added while building; done before Task 4's check)
 
 The README's "Before it goes online" list names three things no task above does. The app must
