@@ -201,7 +201,11 @@ policy for the boot volume, and the owner registers the PC's backup copy in Task
 
 Checks at go-live, added by the final review (the server scripts' first real run is here):
 
+- Server size: 2 OCPUs and 12 GB of memory, the whole free allowance since Oracle halved it in
+  2026 (1,500 OCPU hours and 9,000 GB hours a month); a larger one is charged for or switched off.
+  It is created in the account's home region, whichever that is: free servers live only there.
 - Boot volume: 100 GB or more (the free allowance is 200 GB); 14 nights of files are kept on it.
+  Oracle's backup policy for it keeps at most four copies: five volume backups are free.
 - The deploy's last line is `Live: https://…`, and `docker compose ps` shows db, app and caddy.
 - Start both services once by hand (`systemctl start rapid-tech-crm-backup.service`, then
   `…-daily.service`) and read `systemctl status`; `systemctl list-timers` shows both timers.

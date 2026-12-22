@@ -122,13 +122,15 @@ programs the CRM runs on, so put the CRM online again every month or two even wi
 
 ## What "free" means at Oracle
 
-The server is in Oracle's **Always Free** allowance (an Ampere A1 server and its disk), which
-costs nothing.
+The server is in Oracle's **Always Free** allowance, which costs nothing: an Ampere A1 server of
+up to 2 processor cores and 12 GB of memory, 200 GB of disk and five disk backups. (Oracle halved
+the server part in 2026; a server made larger than the allowance is charged for or switched off.)
 
 - Oracle may take back an Always Free server that looks **idle** for a week (for example, its
   processor busy less than 20% of the time). A small team's CRM is often that quiet. Upgrading the
-  Oracle account to **Pay As You Go** removes that rule, and Always Free resources stay free: you
-  pay only for paid extras, if you ever add any. Set a budget alert (for example $1) in Oracle's
+  Oracle account to **Pay As You Go** is the usual way to keep such a server (Oracle's own page
+  does not promise it), and Always Free resources stay free on it: you pay only for paid extras,
+  if you ever add any. Set a budget alert (for example $1) in Oracle's
   billing pages so nothing paid goes unnoticed.
 - The free DuckDNS address is fine to start with. A domain of your own (about $10 a year) looks
   more professional; moving to one later is a small job.
