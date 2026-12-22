@@ -17,9 +17,16 @@ $folder = Join-Path (Split-Path $PSScriptRoot -Parent) 'storage\backups'
 New-Item -ItemType Directory -Force -Path $folder | Out-Null
 Set-Location $folder
 
-$newest = ssh $Server 'ls -1t /srv/rapid-tech-crm/backups/crm-*.dump 2>/dev/null | head -n 1'
-if ($LASTEXITCODE -ne 0 -or -not $newest) { throw 'There is no backup on the server yet.' }
-$stamp = ([IO.Path]::GetFileNameWithoutExtension("$newest".Trim())) -replace '^crm-', ''
+# The newest backup's name and when it was made, then the time now, all as the
+# server's clock has them.
+$answer = ssh $Server ('cd /srv/rapid-tech-crm/backups && ls -1t crm-*.dump 2>/dev/null | ' +
+  "head -n 1 | xargs -r stat -c '%n %Y' && date +%s")
+if ($LASTEXITCODE -ne 0) { throw 'The server could not be reached, so no backup was copied.' }
+$lines = @($answer | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+if ($lines.Count -lt 2) { throw 'There is no backup on the server yet.' }
+$newest, $made = $lines[0] -split ' '
+$hoursOld = [math]::Floor(([long]$lines[1] - [long]$made) / 3600)
+$stamp = ([IO.Path]::GetFileNameWithoutExtension($newest)) -replace '^crm-', ''
 
 foreach ($name in "crm-$stamp.dump", "files-$stamp.tar.gz") {
   if (Test-Path $name) { continue }
@@ -35,3 +42,9 @@ foreach ($pattern in 'crm-*.dump', 'files-*.tar.gz') {
     Remove-Item
 }
 Write-Host "The backup of $stamp is on this PC, in $folder."
+# One is made every night. An older newest one means the nightly backup has
+# stopped, and this run counts as failed so that it is noticed.
+if ($hoursOld -ge 36) {
+  throw ("The newest backup on the server is $hoursOld hours old: the nightly backup there " +
+    'has stopped. Get help; the owner''s guide says what to show.')
+}

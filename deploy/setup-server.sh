@@ -25,13 +25,23 @@ timedatectl set-timezone Asia/Dhaka
 
 echo "== Packages: Docker, Git and automatic security updates"
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -q
+# A server just created is busy with its own first updates, which hold the
+# package system for some minutes: wait for them instead of stopping.
+tries=0
+until apt-get update -q; do
+  tries=$((tries + 1))
+  if [ "$tries" -ge 20 ]; then
+    echo "The list of packages could not be fetched. Run this again in a few minutes." >&2
+    exit 1
+  fi
+  sleep 30
+done
+install_packages() { apt-get install -y -q -o DPkg::Lock::Timeout=900 "$@"; }
 # The firewall's saved rules first, before Docker adds rules of its own.
 if ! dpkg -s iptables-persistent > /dev/null 2>&1; then
-  apt-get install -y -q iptables-persistent
+  install_packages iptables-persistent
 fi
-apt-get install -y -q docker.io docker-compose-v2 docker-buildx git curl openssl \
-  unattended-upgrades
+install_packages docker.io docker-compose-v2 docker-buildx git curl openssl unattended-upgrades
 systemctl enable --now --quiet docker
 usermod -aG docker "$OWNER"
 

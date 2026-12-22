@@ -15,18 +15,25 @@ umask 077
 # Leftovers of a backup that stopped halfway.
 find "$BACKUPS" -maxdepth 1 -name '*.part' -delete
 
+# A backup missed while the server was off runs as it starts, when the
+# database may not be answering yet.
+docker compose up -d --wait db < /dev/null
+
 dump="$BACKUPS/crm-$STAMP.dump"
-docker compose exec -T db pg_dump -U crm -d crm --format=custom > "$dump.part"
-# A dump that pg_restore cannot read is no backup.
-docker compose exec -T db pg_restore --list < "$dump.part" > /dev/null
+docker compose exec -T db pg_dump -U crm -d crm --format=custom < /dev/null > "$dump.part"
+# A dump is a backup only when all of it can be read back.
+docker compose exec -T db pg_restore --file=/dev/null < "$dump.part"
 mv "$dump.part" "$dump"
 
 files="$BACKUPS/files-$STAMP.tar.gz"
-docker compose run --rm --no-deps -T app tar -czf - -C /data files > "$files.part"
+docker compose run --rm --no-deps -T app tar -czf - -C /data files < /dev/null > "$files.part"
 gzip --test "$files.part"
 mv "$files.part" "$files"
 chown --reference="$BACKUPS" "$dump" "$files"
 
-# 14 nights are kept.
-find "$BACKUPS" -maxdepth 1 \( -name 'crm-*.dump' -o -name 'files-*.tar.gz' \) -mtime +13 -delete
+# 14 nights are kept. (restore.sh keeps the old ones while it works: the
+# backup it is putting back may be one of them.)
+if [ "${CRM_KEEP_OLD_BACKUPS:-}" != yes ]; then
+  find "$BACKUPS" -maxdepth 1 \( -name 'crm-*.dump' -o -name 'files-*.tar.gz' \) -mtime +13 -delete
+fi
 echo "Backed up: $(basename "$dump"), $(basename "$files")"
