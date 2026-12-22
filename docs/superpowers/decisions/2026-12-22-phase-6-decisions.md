@@ -6,7 +6,7 @@ At the end a separate reviewer checked all of the phase's work. What it found wa
 
 ## Small things left for later
 
-- the server tells nobody when the nightly backup or the daily job fails; only `systemctl status` on the server shows it. The PC's copy script does notice a backup that has stopped: it fails, saying so, once the newest backup is 36 hours old.
+- the server tells nobody when the nightly backup or the daily job fails; only `systemctl status` on the server shows it. The PC's copy script does notice a backup that has stopped: it fails, saying so, once the newest backup is 26 hours old.
 - `deploy/setup-server.sh`, the two timers and the real ssh and scp hops of `scripts/deploy.ps1` and `scripts/backup-pull.ps1` have not run anywhere yet (this PC has no Ubuntu server). Their first real run is at go-live; the rest of each script was rehearsed on this PC.
 - someone with four or more internet addresses can still pause one person's sign-in everywhere (20 wrong tries for one email from all places together). An admin's reset ends it at once.
 - one device in the office that fails 20 sign-ins pauses sign-in for the whole office for up to 15 minutes. Open sessions keep working.
@@ -28,17 +28,28 @@ Each code fix came with a test that failed before it and passes after it. The se
 - **A restore left the tables as old as the backup (commit 069bcc2).** A backup from before an update would have been started with a newer version of the CRM. The restore now brings the tables up to date. Rehearsed: a backup made to look like before the last update came back with 11 updates applied and ended with 12.
 - **A backup cut short could count as good (commit 069bcc2).** The check read only the dump's list of contents. A dump with its last 300 bytes missing passed the old check and fails the new one, which reads all of it.
 - **A restore checked nothing first and could not be undone (commit 069bcc2).** It now reads both halves of the backup through before replacing anything ("damaged. Nothing was changed."), keeps a backup of the CRM as it is, and says to run it again if it stops halfway.
-- **The copy to the PC said nothing when backups had stopped (commit 069bcc2).** It now fails once the newest backup is 36 hours old, and no longer calls an unreachable server "no backup yet".
+- **The copy to the PC said nothing when backups had stopped (commit 069bcc2).** It now fails once the newest backup is 26 hours old (36 at first; see the second review below), and no longer calls an unreachable server "no backup yet".
 - **Anyone who knew a person's email could keep that person out (commit cf16381).** Five wrong guesses paused that email everywhere, from anywhere. The five are now counted for an email at an address. An admin's reset of the password ends the pause, as the guide already said it did.
 - **Two smaller sign-in points (commit cf16381).** An email longer than any account's is refused before it is looked up or counted; a wrong current password on the change-password screen counts like a failed sign-in.
 - **A sent invoice's date could leave its number's year (commit 2f45f31).** It is now refused, saying to void it and make a new invoice.
 - **Smaller ones (commits 3639619, 069bcc2, 2f45f31, a4a1f65).** Each deploy fetches the newer PostgreSQL 17, Caddy 2 and Node.js 22; logs are capped at 50 MB per container; the nightly backup waits for the database after a restart; the server setup waits for a new server's own first updates; the dialog for a lead whose client was deleted no longer says its activity moves; the guide and README say all of the above.
 
+### The second review
+
+After the fixes, a second reviewer read the five fix commits alone. All five hold; it found nothing serious and six small points. Five were taken, and one stays as it is:
+
+- **Running a stopped restore again could lose the way back.** Each run kept "a backup of the CRM as it is", so the second run kept one of a half-restored CRM, and within the same minute it would have replaced the real one. Rehearsed with the script as it was: run again 33 seconds after it stopped, it replaced the kept backup, and the CRM as it had been was then in no backup at all. A restore now leaves a mark when it starts replacing things and removes it when it finishes; a run that finds the mark (up to a day old) goes on without making that backup. Rehearsed the same way: the kept backup stayed exactly as it was, and putting it back undid the restore.
+- **A failed backup before a restore was passed over in one line.** The restore now says it could not be undone and asks again; an unanswered question counts as no. Rehearsed with the dump made to fail: answering no, or not answering, ends with "Nothing was changed."; with `--yes` it goes on.
+- **The copy to the PC noticed stopped backups a day late.** 26 hours instead of 36. Rehearsed: a newest backup 25 hours old passes; one 30.5 hours old (the 09:00 copy after one missed night) fails, saying "30 hours old".
+- **Two tests proved less than their names said.** The reset test now also covers what was counted at other addresses; the long-email browser test now proves the try was not counted, instead of only not seeing a message. Each was run against the code made faulty on purpose, and fails there.
+- **The guide did not say how to undo a restore.** It does now.
+- **Left as it is:** when a build fails for a real reason, the deploy builds a second time before stopping (it cannot tell that from Docker Hub being out of reach). Only minutes are lost; the line it prints no longer guesses at the cause.
+
 ## The decisions
 
 "Task N" is the step of the plan (`docs/superpowers/plans/2026-12-22-crm-phase-6-going-online.md`). "After the review" marks decisions about what the reviewer raised.
 
-### Phase 6: Going online (51)
+### Phase 6: Going online (52)
 
 - **Plan:** the plan goes straight to building without the owner reviewing it first — the owner asked to "complete the whole site" after answering, and the plan only carries out their answers and spec section 12 — cost if wrong: the owner reads the plan afterwards.
 - **Plan:** the free address is a DuckDNS name, not sslip.io or nip.io — those two are not on the public suffix list, so every user of them shares Let's Encrypt's 50-certificates-a-week limit and HTTPS can fail; duckdns.org is on the list — cost if wrong: the owner makes one more free account.
@@ -85,9 +96,10 @@ Each code fix came with a test that failed before it and passes after it. The se
 - **After the review:** the five failed sign-ins are counted for an email at an address, not for the email alone; an email also has 20 from all addresses together, and an address 20 for all emails together — otherwise anyone who knew a person's email could keep them out from anywhere — cost if wrong: someone with several addresses gets up to 20 guesses per 15 minutes at one email instead of 5 (1,920 a day, against passwords of 10 or more characters). This changes the plan's Task 8 numbers.
 - **After the review:** an admin's reset of a password clears that email's sign-in counts — the temporary password must work at once — cost if wrong: none; only an admin can do it.
 - **After the review:** a wrong current password on the change-password screen uses the same counts as sign-in — someone at an unlocked computer cannot guess it any faster — cost if wrong: five typos there also pause that person's sign-in from that place for up to 15 minutes.
-- **After the review:** a restore first keeps a backup of the CRM as it is, without clearing out old backups during it — a mistaken restore can be undone, and the backup being put back may itself be old — cost if wrong: one more backup on the disk; if the CRM as it is cannot be backed up, the restore says so and carries on.
+- **After the review:** a restore first keeps a backup of the CRM as it is, without clearing out old backups during it — a mistaken restore can be undone, and the backup being put back may itself be old — cost if wrong: one more backup on the disk; if the CRM as it is cannot be backed up, the restore says so and asks again before going on (with `--yes` it goes on). **Changed after the second review:** it carried on without asking.
 - **After the review:** each deploy fetches the newer PostgreSQL 17 and Caddy 2 and builds on the newer Node.js 22, carrying on with the ones already there when they cannot be fetched — nothing else on the server ever updates them — cost if wrong: a deploy restarts the database for a few seconds when a new 17.x arrives.
 - **After the review:** a sent invoice's date stays in the year its number carries — a number never changes once given — cost if wrong: an invoice dated in the wrong year has to be voided and made again, with a new number.
-- **After the review:** the PC's copy script counts as failed when the newest backup is 36 hours old or more — one is made every night, so that means the nightly backup has stopped — cost if wrong: one failed run in Task Scheduler after a day the server was off.
+- **After the review:** the PC's copy script counts as failed when the newest backup is 26 hours old or more — one is made every night at 02:30, so the newest is never much over 24 hours old — cost if wrong: one failed run in Task Scheduler if a night's backup ever takes over two hours. **Changed after the second review:** it was 36 hours, which the 09:00 copy reaches only on the second morning after backups stop.
+- **After the second review:** a restore leaves a mark in the backups folder once it starts replacing things, and a run that finds the mark, up to a day old, makes no backup of the CRM first — after a restore that stopped halfway the CRM holds half of that restore, and the backup kept before it is the one worth keeping — cost if wrong: a restore started within a day of one that stopped, on a CRM someone repaired by other means, is not backed up first.
 - **After the review:** no lock where a task's line finds its lead's client — locking there risks deadlocks with every lead edit, for one misplaced line in a rare coincidence — cost if wrong: one timeline line under the old client.
 - **After the review:** no frame or content-security headers at Caddy — a page framed by another site is signed out, and file routes send nosniff — cost if wrong: none known today.
