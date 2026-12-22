@@ -199,6 +199,20 @@ Then: setup-server.sh, first deploy, Settings: no prefix and next number 1363, t
 their own admin account into create-admin, a check of the site from outside, an Oracle backup
 policy for the boot volume, and the owner registers the PC's backup copy in Task Scheduler.
 
+Checks at go-live, added by the final review (the server scripts' first real run is here):
+
+- Boot volume: 100 GB or more (the free allowance is 200 GB); 14 nights of files are kept on it.
+- The deploy's last line is `Live: https://…`, and `docker compose ps` shows db, app and caddy.
+- Start both services once by hand (`systemctl start rapid-tech-crm-backup.service`, then
+  `…-daily.service`) and read `systemctl status`; `systemctl list-timers` shows both timers.
+- Restart the server once: the site comes back by itself, and `iptables -S INPUT` still has
+  ports 80 and 443 above REJECT.
+- Visitors' real addresses must reach the app: two wrong sign-ins from two networks (office and
+  mobile data) are counted apart, and Caddy's log shows each one's own address. If every visitor
+  looked like one address, 20 wrong tries from anyone would pause sign-in for everyone.
+- The limiter's numbers are now 5 for an email at an address, 20 for an email from all
+  addresses, 20 for an address (see the decisions document); Task 8 below gives the first ones.
+
 ### Task 8: Closing the doors before going online (added while building; done before Task 4's check)
 
 The README's "Before it goes online" list names three things no task above does. The app must
