@@ -199,9 +199,10 @@ test('an email longer than any account has is refused without being counted', as
     'x-forwarded-for': info.project.name === 'phone' ? '203.0.113.6' : '203.0.113.5',
   });
   const email = `${'a'.repeat(250)}@example.test`;
-  await page.goto('/sign-in');
-  // One try more than a counted email gets: none of them has to wait.
+  // One try more than a counted email gets: none of them has to wait. Each
+  // starts from a page with no answer on it, so the answer seen is its own.
   for (let attempt = 0; attempt < 6; attempt += 1) {
+    await page.goto('/sign-in');
     await trySignIn(page, email, 'not-the-password');
     await expect(page.getByText('Email or password is incorrect.')).toBeVisible();
     await expect(page.getByText(/Too many attempts\./)).toHaveCount(0);

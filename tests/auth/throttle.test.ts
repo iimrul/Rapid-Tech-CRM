@@ -93,6 +93,25 @@ it("an admin's reset of the password clears the email's count", () => {
   expect(throttle.begin(ANA, HOME, START + 1)).toBe(15);
 });
 
+it("an admin's reset also clears what was counted for the email at other addresses", () => {
+  const throttle = new SignInThrottle();
+  // Twenty failures from four addresses: the email waits everywhere.
+  for (let place = 0; place < 4; place += 1) {
+    for (let i = 0; i < 5; i += 1) {
+      expect(throttle.begin(MO, `198.51.100.${place}`, START)).toBe(0);
+    }
+  }
+  expect(throttle.begin(MO, HOME, START + 1)).toBe(15);
+  throttle.forget(MO);
+  // At home, and at each of the four, a full five tries again.
+  expect(throttle.begin(MO, HOME, START + 1)).toBe(0);
+  for (let place = 0; place < 4; place += 1) {
+    for (let i = 0; i < 4; i += 1) {
+      expect(throttle.begin(MO, `198.51.100.${place}`, START + 1)).toBe(0);
+    }
+  }
+});
+
 it('twenty failures from one address stop it for every email', () => {
   const throttle = new SignInThrottle();
   for (let i = 0; i < 20; i += 1) {
