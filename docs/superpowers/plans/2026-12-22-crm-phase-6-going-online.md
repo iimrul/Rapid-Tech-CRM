@@ -193,7 +193,7 @@ the server's `/srv/rapid-tech-crm/.env`, files in a volume, `stop_grace_period: 
 
 ### Task 7: Go live (needs the owner)
 
-Owner: Oracle account (Singapore), the server (VM.Standard.A1.Flex, Ubuntu 24.04, this PC's
+Owner: Oracle account (Mumbai), the server (VM.Standard.A1.Flex, Ubuntu 24.04, this PC's
 public key), ports 80 and 443 in the subnet's security list, DuckDNS name pointing at the server.
 Then: setup-server.sh, first deploy, Settings: no prefix and next number 1363, the owner types
 their own admin account into create-admin, a check of the site from outside, an Oracle backup

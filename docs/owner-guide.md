@@ -8,7 +8,7 @@ online; it is also in `SITE_ADDRESS` on the server).
 
 ## Where everything lives
 
-- **The CRM itself** runs on your server at Oracle Cloud (Singapore). Your team uses it in a
+- **The CRM itself** runs on your server at Oracle Cloud (Mumbai). Your team uses it in a
   browser, on a computer or a phone. Nothing needs installing.
 - **Your data** (clients, leads, projects, tasks, invoices, attached files) lives on that server.
   It is backed up there every night, and you can keep a second copy on this PC (see Backups).
