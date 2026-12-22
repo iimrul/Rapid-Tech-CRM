@@ -23,10 +23,13 @@ export async function signInAction(_prev: SignInState, form: FormData): Promise<
   if (!email || !password) return { error: SIGN_IN_FAILED, email };
 
   // Too many failures lately, for this email or from this address: the
-  // password is not even checked (see throttle.ts).
+  // password is not even checked. Otherwise this try is counted as failed
+  // before the check, and taken back below unless it was a wrong guess (see
+  // throttle.ts).
   const requestHeaders = await headers();
   const address = addressOf(requestHeaders.get('x-forwarded-for'));
-  const wait = signInThrottle.minutesToWait(email, address, Date.now());
+  const began = Date.now();
+  const wait = signInThrottle.begin(email, address, began);
   if (wait > 0) return { error: TOO_MANY_ATTEMPTS(wait), email };
 
   try {
@@ -36,13 +39,14 @@ export async function signInAction(_prev: SignInState, form: FormData): Promise<
       // One message for an unknown email and a wrong password alike. The
       // deactivated message is only reached with the right password.
       const deactivated = error.message === DEACTIVATED_MESSAGE;
-      if (!deactivated) signInThrottle.failed(email, address, Date.now());
+      if (deactivated) signInThrottle.notAGuess(email, address, began);
       return { error: deactivated ? DEACTIVATED_MESSAGE : SIGN_IN_FAILED, email };
     }
+    signInThrottle.notAGuess(email, address, began);
     console.error(error);
     return { error: UNEXPECTED, email };
   }
-  signInThrottle.succeeded(email);
+  signInThrottle.succeeded(email, address, began);
 
   // The form then loads /home with a full page load, so nothing kept in the
   // browser from an earlier sign-in on this computer survives.

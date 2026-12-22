@@ -155,3 +155,39 @@ test('after five wrong passwords, even the right one has to wait', async ({ page
   await expect(page.getByText('Too many attempts. Try again in 15 minutes.')).toBeVisible();
   await expect(page).toHaveURL(/\/sign-in$/);
 });
+
+test('of eight wrong passwords sent in the same instant, only five are checked', async ({
+  context,
+}, info) => {
+  // A person and an address of this test's own, as above.
+  const email = `burst-${info.project.name}@example.test`;
+  await createAccount({
+    name: 'Burst',
+    email,
+    role: 'member',
+    password: 'the-right-one-123',
+    mustChangePassword: false,
+  });
+  await context.setExtraHTTPHeaders({
+    'x-forwarded-for': info.project.name === 'phone' ? '203.0.113.4' : '203.0.113.3',
+  });
+  const pages: Page[] = [];
+  for (let i = 0; i < 8; i += 1) {
+    const page = await context.newPage();
+    await page.goto('/sign-in');
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password').fill('not-the-password');
+    pages.push(page);
+  }
+  // All eight leave together, before any of them has been answered.
+  await Promise.all(pages.map((page) => page.getByRole('button', { name: 'Sign in' }).click()));
+
+  const answers = { checked: 0, waiting: 0 };
+  for (const page of pages) {
+    const answer = page.getByText(/Email or password is incorrect\.|Too many attempts\./);
+    await expect(answer).toBeVisible();
+    if ((await answer.textContent())?.startsWith('Too many attempts.')) answers.waiting += 1;
+    else answers.checked += 1;
+  }
+  expect(answers).toEqual({ checked: 5, waiting: 3 });
+});

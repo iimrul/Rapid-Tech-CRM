@@ -3,6 +3,11 @@
 // password being checked, until the oldest of those failures is 15 minutes
 // old. A right password clears the email's count.
 //
+// A try is counted as failed the moment it arrives, before its password is
+// checked, and taken back if the password turns out right. Counted only
+// afterwards, tries sent in the same instant would all be checked before any
+// of them was counted.
+//
 // Kept in this server's memory: there is one server, and a restart (a new
 // version going live) clears the counts.
 
@@ -16,28 +21,41 @@ export const TOO_MANY_ATTEMPTS = (minutes: number): string =>
   `Too many attempts. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
 
 export class SignInThrottle {
-  /** When each email and each address last failed, within the window. */
-  readonly #failures = new Map<string, number[]>();
+  /** When each email's and each address's counted tries began, within the window. */
+  readonly #tries = new Map<string, number[]>();
 
-  /** Whole minutes to wait before the next try; 0 when it may go ahead. */
-  minutesToWait(email: string, address: string | null, now: number): number {
+  /**
+   * Whole minutes to wait before a try made at `now`; 0 when it may go ahead.
+   * A try that may go ahead is counted as failed at once; `succeeded` or
+   * `notAGuess`, given the same `now`, takes it back. A refused try is not
+   * counted: nothing was checked.
+   */
+  begin(email: string, address: string | null, now: number): number {
     let wait = this.#wait(`email ${email}`, MAX_PER_EMAIL, now);
     if (address) wait = Math.max(wait, this.#wait(`address ${address}`, MAX_PER_ADDRESS, now));
-    return Math.ceil(wait / 60_000);
-  }
+    if (wait > 0) return Math.ceil(wait / 60_000);
 
-  /** A wrong password, or an email with no account. */
-  failed(email: string, address: string | null, now: number): void {
     this.#add(`email ${email}`, now);
     if (address) this.#add(`address ${address}`, now);
-    if (this.#failures.size > SWEEP_ABOVE) {
-      for (const key of [...this.#failures.keys()]) this.#recent(key, now);
+    if (this.#tries.size > SWEEP_ABOVE) {
+      for (const key of [...this.#tries.keys()]) this.#recent(key, now);
     }
+    return 0;
   }
 
-  /** A right password: the email's failures no longer count. */
-  succeeded(email: string): void {
-    this.#failures.delete(`email ${email}`);
+  /** The try begun at `at` had the right password: the email's failures no longer count. */
+  succeeded(email: string, address: string | null, at: number): void {
+    this.#tries.delete(`email ${email}`);
+    if (address) this.#remove(`address ${address}`, at);
+  }
+
+  /**
+   * The try begun at `at` was no guess: the right password for a switched-off
+   * account, or a check that itself broke. It no longer counts.
+   */
+  notAGuess(email: string, address: string | null, at: number): void {
+    this.#remove(`email ${email}`, at);
+    if (address) this.#remove(`address ${address}`, at);
   }
 
   /** Milliseconds until `key` is under its limit again. */
@@ -48,14 +66,23 @@ export class SignInThrottle {
   }
 
   #add(key: string, now: number): void {
-    this.#failures.set(key, [...this.#recent(key, now), now]);
+    this.#tries.set(key, [...this.#recent(key, now), now]);
   }
 
-  /** The failures of `key` still inside the window; older ones are forgotten. */
+  /** Takes back one try of `key` begun at `at`. */
+  #remove(key: string, at: number): void {
+    const times = this.#tries.get(key) ?? [];
+    const index = times.indexOf(at);
+    if (index < 0) return;
+    if (times.length === 1) this.#tries.delete(key);
+    else this.#tries.set(key, times.filter((_, i) => i !== index));
+  }
+
+  /** The tries of `key` still inside the window; older ones are forgotten. */
   #recent(key: string, now: number): number[] {
-    const times = (this.#failures.get(key) ?? []).filter((at) => at > now - WINDOW_MS);
-    if (times.length > 0) this.#failures.set(key, times);
-    else this.#failures.delete(key);
+    const times = (this.#tries.get(key) ?? []).filter((at) => at > now - WINDOW_MS);
+    if (times.length > 0) this.#tries.set(key, times);
+    else this.#tries.delete(key);
     return times;
   }
 }
