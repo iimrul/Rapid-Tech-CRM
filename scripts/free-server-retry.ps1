@@ -4,9 +4,9 @@ first yes.
 
 Oracle's free servers are often all taken ("Out of host capacity"), and one
 comes free without notice. Task Scheduler runs this every few minutes, so this
-PC is asking when that happens. It tries the servers named in its settings
-file, in order, and makes one at most. When one is made it leaves a note on
-the Desktop and does nothing on later runs.
+PC is asking when that happens. Each run asks for one of the servers named in
+its settings file, each kind in its turn, and one server at most is ever made.
+When one is made it leaves a note on the Desktop and does nothing on later runs.
 
 Its settings and the access key it signs with are in the folder .oci in your
 user folder, not in this project: they name your Oracle account.
@@ -123,8 +123,13 @@ try {
     return
   }
 
+  # One kind of server per run, each kind in its turn. Asked for a second kind
+  # straight after the first, Oracle answers "Too many requests".
+  $slot = [long][math]::Floor(([DateTime]::UtcNow - [DateTime]::UnixEpoch).TotalMinutes / 5)
+  $turn = @($wanted[$slot % $wanted.Count])
+
   $sshKey = (Get-Content -Raw $settings.sshPublicKeyFile).Trim()
-  $tried = foreach ($server in $wanted) {
+  $tried = foreach ($server in $turn) {
     # The newest Ubuntu image that fits this kind of server.
     $images = Invoke-Oracle GET ("/20160918/images?compartmentId=$($settings.tenancy)" +
       '&operatingSystem=Canonical%20Ubuntu&operatingSystemVersion=24.04' +
