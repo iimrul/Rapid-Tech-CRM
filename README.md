@@ -249,8 +249,9 @@ Caddy can be reached from outside.
 
 Done before it went online:
 
-- Sign-in attempts are limited: after 5 failures for one email, or 20 from one address, within
-  15 minutes, the next try waits.
+- Sign-in attempts are limited: within 15 minutes, after 5 failures for one email from one
+  address, 20 for one email from all addresses, or 20 from one address, the next try waits. A
+  wrong current password on the change-password screen counts the same way.
 - https only. The sign-in cookies are then sent over https only (the sign-in library's own rule
   when its address starts with https).
 - The database has its own strong password, made on the server, and so does

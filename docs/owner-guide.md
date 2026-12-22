@@ -19,9 +19,11 @@ online; it is also in `SITE_ADDRESS` on the server).
 
 Go to the address and sign in with your email and password.
 
-After 5 wrong passwords in a row for one email, sign-in for that email pauses for 15 minutes
-(and after 20 from one place, for that place). This stops anyone guessing passwords. Wait, or ask
-another admin to reset your password.
+After 5 wrong passwords for one email from one place (one office or home connection), sign-in for
+that email from that place pauses for 15 minutes. This stops anyone guessing passwords, and
+someone guessing from elsewhere does not lock you out of your own office. Wait, or ask an admin
+to reset your password, which ends the pause at once. (Sign-in also pauses after 20 wrong tries
+from one place, or 20 for one email from all places together.)
 
 ## First steps: Settings
 
@@ -76,6 +78,15 @@ again (below). Without them everything else works the same.
   "CRM backup copy", choose **Daily** at 09:00, **Start a program**, program `pwsh`, arguments
   `-NoProfile -File "E:\Rapid Tech CRM\scripts\backup-pull.ps1"`. The PC needs to be on at that
   time (a missed day is caught up the next time it runs).
+
+  Look in `storage\backups` now and then: the newest files should be from last night. If the
+  server stops making backups, or cannot be reached, the copy fails and says why, and Task
+  Scheduler shows the task's **Last Run Result** as something other than "The operation completed
+  successfully". Get help then, and show them this, from PowerShell:
+
+  ```powershell
+  ssh rapid-tech-crm "systemctl status rapid-tech-crm-backup.service --no-pager"
+  ```
 - **At Oracle:** the server's whole disk is also copied by Oracle's own backup policy, set when
   the CRM went online.
 
@@ -88,6 +99,10 @@ needed; ask for help, or on the server run (with the backup's date and time):
 sudo bash /srv/rapid-tech-crm/app/deploy/restore.sh 2026-12-22_0230
 ```
 
+It checks that the backup can be read, asks you to type `yes`, and first keeps a backup of the
+CRM as it is at that moment, so a restore can itself be undone. If it stops halfway (a lost
+connection, for example), the CRM stays switched off: run the same command again.
+
 ## Putting a new version online
 
 When a change has been made and committed on this PC:
@@ -98,7 +113,11 @@ pwsh scripts/deploy.ps1
 
 It sends the code to the server, builds it there, updates the database and starts the new
 version, then checks the site answers. It takes a few minutes; the CRM is unavailable for a few
-seconds while the new version starts. Only committed work goes online.
+seconds while the new version starts. Only committed work goes online. Its last line is
+`Live: https://…` when all went well; anything else means the new version is not online.
+
+Each time, it also fetches the latest security fixes for the database and the web server
+programs the CRM runs on, so put the CRM online again every month or two even with no changes.
 
 ## What "free" means at Oracle
 
