@@ -85,10 +85,11 @@ again (below). Without them everything else works the same.
   pwsh scripts/backup-pull.ps1
   ```
 
-  To have Windows do it every morning: open **Task Scheduler → Create Basic Task**, name it
-  "CRM backup copy", choose **Daily** at 09:00, **Start a program**, program `pwsh`, arguments
-  `-NoProfile -File "E:\Rapid Tech CRM\scripts\backup-pull.ps1"`. The PC needs to be on at that
-  time (a missed day is caught up the next time it runs).
+  Windows does it every morning at 09:00: the task **CRM backup copy** in Task Scheduler, set up
+  on 22 December 2026. If the PC is off or asleep at 09:00, it runs when the PC is next on. (To
+  make it again, on another PC for example: **Task Scheduler → Create Basic Task**, **Daily** at
+  09:00, **Start a program**, program `pwsh`, arguments
+  `-NoProfile -File "E:\Rapid Tech CRM\scripts\backup-pull.ps1"`.)
 
   Look in `storage\backups` now and then: the newest files should be from last night. If the
   server stops making backups, or cannot be reached, the copy fails and says why, and Task
@@ -147,8 +148,9 @@ account").
   it has. Your data stays safe in the backups on this PC, which is why the daily copy (see
   Backups) matters most in these weeks.
 
-**This PC asks Oracle for the permanent free server every 5 minutes**, while it is on and you
-are signed in to Windows, and stops at the first yes.
+**This PC asks Oracle for the permanent free server every 5 minutes**, while it is on, awake and
+you are signed in to Windows (not while it sleeps), and stops at the first yes. It asks for the
+larger kind and the small kind turn about.
 
 - When Oracle says yes, a file appears on your Desktop: **Rapid Tech CRM - free server ready**.
   Tell whoever looks after the CRM. The CRM is then moved over (a backup, a restore, and the
