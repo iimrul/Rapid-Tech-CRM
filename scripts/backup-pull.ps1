@@ -42,9 +42,10 @@ foreach ($pattern in 'crm-*.dump', 'files-*.tar.gz') {
     Remove-Item
 }
 Write-Host "The backup of $stamp is on this PC, in $folder."
-# One is made every night. An older newest one means the nightly backup has
-# stopped, and this run counts as failed so that it is noticed.
-if ($hoursOld -ge 36) {
+# One is made every night, so the newest is never much over 24 hours old. An
+# older one means last night's backup was not made, and this run counts as
+# failed so that it is noticed.
+if ($hoursOld -ge 26) {
   throw ("The newest backup on the server is $hoursOld hours old: the nightly backup there " +
     'has stopped. Get help; the owner''s guide says what to show.')
 }

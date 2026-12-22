@@ -100,8 +100,9 @@ sudo bash /srv/rapid-tech-crm/app/deploy/restore.sh 2026-12-22_0230
 ```
 
 It checks that the backup can be read, asks you to type `yes`, and first keeps a backup of the
-CRM as it is at that moment, so a restore can itself be undone. If it stops halfway (a lost
-connection, for example), the CRM stays switched off: run the same command again.
+CRM as it is at that moment. That backup's date and time are printed after "Backed up:"; running
+the same command with them undoes the restore. If it stops halfway (a lost connection, for
+example), the CRM stays switched off: run the same command again.
 
 ## Putting a new version online
 

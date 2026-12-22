@@ -35,7 +35,7 @@ echo "== Building $(git --git-dir="$ROOT/repo.git" log -1 --format='%h %s' "$COM
 docker compose pull --quiet db caddy ||
   echo "Could not look for a newer PostgreSQL and Caddy: the ones here are used."
 if ! docker compose build --pull app; then
-  echo "== Building again, with the Node.js that is already here"
+  echo "== That did not work. Building once more, without fetching a newer Node.js"
   docker compose build app
 fi
 
