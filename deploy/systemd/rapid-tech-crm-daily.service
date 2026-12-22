@@ -1,0 +1,10 @@
+[Unit]
+Description=Rapid Tech CRM: the daily job (task reminders and the morning email)
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/rapid-tech-crm/app/deploy
+ExecStart=/usr/bin/docker compose run --rm -T app pnpm exec tsx scripts/daily.ts
+TimeoutStartSec=30min

@@ -1,0 +1,9 @@
+[Unit]
+Description=Rapid Tech CRM: the nightly backup of the database and the files
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /srv/rapid-tech-crm/app/deploy/backup.sh
+TimeoutStartSec=2h

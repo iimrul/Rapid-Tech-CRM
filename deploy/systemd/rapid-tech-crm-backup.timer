@@ -1,0 +1,10 @@
+[Unit]
+Description=Rapid Tech CRM: the backup at 02:30, Dhaka time
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 Asia/Dhaka
+# Missed while the server was off: run at the next start.
+Persistent=true
+
+[Install]
+WantedBy=timers.target
