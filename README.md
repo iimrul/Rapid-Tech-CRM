@@ -144,7 +144,7 @@ Everyone signed in can comment on, and attach files to, any lead, client, projec
 - **Repeating tasks:** on a task, set **Repeat** to Days, Weeks or Months and **Every** to how many (left empty, 1). A repeating task needs a due date. When it is marked done, the next one is added at once, with the same details, due one interval later. Finished late, the missed ones are skipped and it keeps its rhythm: a Monday task stays on Mondays, and a task on the 31st falls on the last day of shorter months. **Reopening** a done one removes its next one while nobody has started it, commented on it or attached a file to it; after that it cannot be reopened. Set Repeat to **Does not repeat** to stop it.
 - **The bell**, at the top, says how many notifications are unread. You are told when someone else gives you a task or comments on one of yours, and, from the daily job, when a task of yours is due tomorrow, due today, and once when it is overdue. Choosing one opens its task; **Mark all as read** clears the count. Everyone sees only their own.
 - **The daily job** adds the due-date reminders (and sends the morning emails). Without it, nobody is told when a task is due. Run it once a day, in the morning: by hand with `pnpm daily` in this folder, or every morning on its own (see the next section). Running it twice on the same day changes nothing, so it is always safe to run it again.
-  - **Online:** a scheduler calls `https://<your address>/jobs/daily` once a day with the header `Authorization: Bearer <CRON_SECRET>`. Without `CRON_SECRET` set, that address does not exist.
+  - **Online:** the server runs it itself, every day at 08:00 Dhaka time, and catches up when it was off at that time (see "Going online" below). A host where only a web address can be called could use `https://<your address>/jobs/daily` instead, with the header `Authorization: Bearer <CRON_SECRET>`; without `CRON_SECRET` set, that address does not exist.
 - **The morning email** (optional) lists a person's tasks due today and overdue, with a link to each; with nothing due, there is no email. It needs an email account to send from (the `SMTP_` settings and `MAIL_FROM` below). Once those are set, each person switches it on in **Profile**; until then Profile has no switch.
 
 ### The daily job every morning, on this PC
@@ -232,14 +232,30 @@ For working on the code, `pnpm dev` starts the app in development mode instead o
 - `src/app/` — the screens. `src/server/` — the rules and data. `src/db/` and `drizzle/` — the database tables.
 - `tests/` and `e2e/` — the checks.
 
-## Before it goes online
+## Going online
 
-Not done yet, on purpose: these belong to the last phase ("going online"), and the app must not be opened to a network or the internet before them.
+Online, the CRM is three containers on one server (`deploy/compose.yaml`): the database, the app
+(built from the `Dockerfile`) and Caddy, which serves it over https with a free certificate. Only
+Caddy can be reached from outside.
 
-- Limit repeated sign-in attempts (today nothing slows down password guessing).
-- Serve it over https, with cookies that are only sent over https.
-- A database with its own strong password instead of the throwaway `crm`/`crm` of this PC's test database.
-- A freshly generated `BETTER_AUTH_SECRET` and the real address in `BETTER_AUTH_URL`; refuse to start with the example secret.
-- Close the sign-in library's own web address (`/api/auth/…`), which the app's screens do not use.
-- Backups of the database and of the files folder (`FILES_DIR`), and a way to restore them.
-- A scheduler that calls `/jobs/daily` each morning, with a freshly generated `CRON_SECRET`.
+- `deploy/setup-server.sh` gets a new Ubuntu server ready, once: Docker, its firewall, automatic
+  security updates, the settings file `/srv/rapid-tech-crm/.env` with freshly made secrets, and
+  the timers for the daily job (08:00) and the backup (02:30).
+- `scripts/deploy.ps1` puts this folder's last commit live; `scripts/deploy.ps1 -Setup -Site …`
+  runs the setup above on a new server.
+- `deploy/backup.sh` and `deploy/restore.sh` save and put back the database and the files;
+  `scripts/backup-pull.ps1` copies the newest backup to this PC.
+- [docs/owner-guide.md](docs/owner-guide.md): running it day to day.
+
+Done before it went online:
+
+- Sign-in attempts are limited: after 5 failures for one email, or 20 from one address, within
+  15 minutes, the next try waits.
+- https only. The sign-in cookies are then sent over https only (the sign-in library's own rule
+  when its address starts with https).
+- The database has its own strong password, made on the server, and so does
+  `BETTER_AUTH_SECRET`; the app refuses to start with the example secret.
+- The sign-in library's own web address (`/api/auth/…`) is gone: the app's screens sign in
+  through the app itself.
+- Nightly backups of the database and of the files, kept 14 days, and a way to put one back.
+- The daily job runs on the server from a timer, so `/jobs/daily` stays closed (no `CRON_SECRET`).
