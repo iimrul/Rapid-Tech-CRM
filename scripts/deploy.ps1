@@ -52,5 +52,9 @@ Invoke-Step 'Sending the code to the server' {
   git push --force --quiet "ssh://$Server/srv/rapid-tech-crm/repo.git" "${commit}:refs/heads/live"
 }
 Invoke-Step 'Building and starting it on the server (a few minutes)' {
-  ssh $Server "git --git-dir=/srv/rapid-tech-crm/repo.git show ${commit}:deploy/deploy.sh | bash -s $commit"
+  # The server's script is written to a file there and run from that file.
+  # Piped into bash instead, it would stop quietly at its first docker command.
+  $script = '/srv/rapid-tech-crm/deploy.sh'
+  $git = 'git --git-dir=/srv/rapid-tech-crm/repo.git'
+  ssh $Server "$git show ${commit}:deploy/deploy.sh > $script && bash $script $commit"
 }
