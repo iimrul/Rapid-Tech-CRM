@@ -134,6 +134,25 @@ it('a sent invoice without payments is still edited; with payments, only its not
   );
 });
 
+it("a sent invoice's date stays in the year its number carries", async () => {
+  const id = await newDraft(admin, acme);
+  await markInvoiceSent(admin, id);
+  expect(
+    await refusal(updateInvoice(admin, id, { issueDate: '2027-01-02', dueDate: '2027-01-16' })),
+  ).toEqual({
+    issueDate:
+      'Its number, 2026-0001, carries 2026, so its date stays in 2026. To date it in another ' +
+      'year, void it and make a new invoice.',
+  });
+  // Another day of that year is fine.
+  await updateInvoice(admin, id, { issueDate: '2026-12-05' });
+  expect((await getInvoice(admin, id)).issueDate).toBe('2026-12-05');
+  // A draft has no number yet: its date is free.
+  const draft = await newDraft(admin, acme);
+  await updateInvoice(admin, draft, { issueDate: '2027-01-02', dueDate: '2027-01-16' });
+  expect((await getInvoice(admin, draft)).issueDate).toBe('2027-01-02');
+});
+
 it('a sent invoice cannot be deleted, and is voided only without payments', async () => {
   const id = await newDraft(admin, acme);
   expect(await refusedWith(voidInvoice(admin, id))).toBe(

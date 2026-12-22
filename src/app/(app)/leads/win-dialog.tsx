@@ -59,7 +59,8 @@ export function ChangeClientDialog({ lead, clients, open, onOpenChange }: Change
       description={
         lead.clientName
           ? `The lead and its activity move to the client you choose. ${lead.clientName} stays in your clients.`
-          : 'Its client was deleted. The lead and its activity go to the client you choose.'
+          : 'Its client was deleted. The lead goes to the client you choose; its earlier ' +
+            'activity stays on the lead.'
       }
       open={open}
       onOpenChange={onOpenChange}

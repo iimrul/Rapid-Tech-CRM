@@ -45,6 +45,9 @@ export type { InvoiceInput, PaymentInput } from './schema';
 const CHOOSE_CLIENT = 'Choose a client.';
 const CHOOSE_PROJECT = 'Choose a project of this client.';
 const DUE_BEFORE_ISSUE = 'The due date cannot be before the issue date.';
+const DATE_STAYS_IN_YEAR = (number: string, year: string) =>
+  `Its number, ${number}, carries ${year}, so its date stays in ${year}. ` +
+  'To date it in another year, void it and make a new invoice.';
 const DISCOUNT_TOO_BIG = 'The discount cannot be more than the subtotal.';
 const TOO_MUCH = 'This invoice comes to more than the CRM can hold.';
 const IS_VOID = 'This invoice is void.';
@@ -298,6 +301,12 @@ export async function updateInvoice(
         : changes.projectId && chosenId(changes.projectId, 'projectId', CHOOSE_PROJECT);
     const issueDate = changes.issueDate ?? current.issueDate;
     const dueDate = changes.dueDate ?? current.dueDate;
+    // A sent invoice's number carries the year it was dated in (see
+    // invoiceNumber), and a number never changes: the date stays in that year.
+    const year = current.issueDate.slice(0, 4);
+    if (current.status === 'sent' && current.number && issueDate.slice(0, 4) !== year) {
+      refuseField('issueDate', DATE_STAYS_IN_YEAR(current.number, year));
+    }
     if (dueDate < issueDate) refuseField('dueDate', DUE_BEFORE_ISSUE);
 
     const clientMoves = clientId !== current.clientId;
