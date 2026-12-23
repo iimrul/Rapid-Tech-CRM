@@ -205,15 +205,19 @@ account").
 **Oracle said yes on 23 December 2026, to the small kind.** The free server is at Oracle as
 `rapid-tech-crm-permanent`: type VM.Standard.E2.1.Micro, an eighth of a processor core, 1 GB of
 memory, a 100 GB disk. It costs nothing, now and after the trial. The CRM has **not** moved to
-it and still runs on the temporary server. The asking described next stopped at that yes.
+it and still runs on the temporary server.
 
-**This PC asks Oracle for the permanent free server every 5 minutes**, while it is on, awake and
-you are signed in to Windows (not while it sleeps), and stops at the first yes. It asks for the
-larger kind and the small kind turn about.
+**This PC still asks Oracle for the larger free kind, every 5 minutes**, while it is on, awake
+and you are signed in to Windows (not while it sleeps), and stops at the first yes. You chose
+that on the evening of 23 December 2026: the larger kind has 2 processor cores and 12 GB of
+memory, and Oracle's free allowance covers one of it beside the small kind. It would be named
+`rapid-tech-crm-permanent-large`. Its 100 GB disk and the small server's 100 GB together use
+all 200 GB of the free disk.
 
 - When Oracle says yes, a file appears on your Desktop: **Rapid Tech CRM - free server ready**.
   Tell whoever looks after the CRM. The CRM is then moved over (a backup, a restore, and the
-  address pointed at the new server) and the temporary server is deleted.
+  address pointed at the new server) and the temporary server is deleted. (The note from the
+  small server is on the Desktop too: **Rapid Tech CRM - small free server ready**.)
 - It is made of three things, all removable at any time. The task **Rapid Tech CRM - ask Oracle
   for the free server** in Windows' Task Scheduler. The script `scripts\free-server-retry.ps1`
   in this folder. And, in the folder `.oci` in your user folder: its settings, its list of every
@@ -226,8 +230,8 @@ larger kind and the small kind turn about.
 ## What "free" means at Oracle
 
 The permanent server is in Oracle's **Always Free** allowance, which costs nothing: an Ampere A1
-server of up to 2 processor cores and 12 GB of memory (or a small one of 1 GB), 200 GB of disk
-and five disk backups. (Oracle halved the server part in 2026; a server made larger than the
+server of up to 2 processor cores and 12 GB of memory, up to two small ones of 1 GB each, 200 GB
+of disk between them and five disk backups. (Oracle halved the server part in 2026; a server made larger than the
 allowance is charged for or switched off.)
 
 - Oracle may take back an Always Free server that looks **idle** for a week (for example, its
