@@ -13,6 +13,7 @@ import { Bell } from './bell';
 import { newItemsFor } from './menu';
 import { SearchBox } from './search-box';
 import { signOutEverywhere } from './sign-out-button';
+import { useTheme } from './theme';
 
 type TopBarProps = {
   viewer: Viewer;
@@ -22,6 +23,7 @@ type TopBarProps = {
 
 export function TopBar({ viewer, onOpenMenu }: TopBarProps) {
   const [signingOut, startSignOut] = useTransition();
+  const { theme, toggle: switchTheme } = useTheme();
 
   return (
     <header className="flex items-center gap-2 px-1 md:gap-3">
@@ -74,6 +76,8 @@ export function TopBar({ viewer, onOpenMenu }: TopBarProps) {
           }
           items={[
             { label: 'Profile', href: '/profile' },
+            // Names what choosing it does, so it reads "Day mode" while the CRM is dark.
+            { label: theme === 'dark' ? 'Day mode' : 'Night mode', onSelect: switchTheme },
             { label: 'Sign out', onSelect: () => startSignOut(signOutEverywhere) },
           ]}
         />
