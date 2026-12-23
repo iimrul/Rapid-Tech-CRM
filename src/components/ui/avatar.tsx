@@ -22,7 +22,8 @@ export function Avatar({ name, size = 'md', className }: AvatarProps) {
     <span
       aria-hidden="true"
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full font-medium text-ink select-none',
+        // The avatar colours are light in both looks, so the initials keep the day colour.
+        'on-light inline-flex shrink-0 items-center justify-center rounded-full font-medium text-ink select-none',
         sizes[size],
         className,
       )}

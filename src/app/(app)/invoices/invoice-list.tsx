@@ -138,7 +138,7 @@ export async function InvoiceList({
         </div>
       </Form>
 
-      <section aria-label="What these invoices come to" className="rounded-2xl bg-white/60 p-3">
+      <section aria-label="What these invoices come to" className="rounded-2xl bg-card/60 p-3">
         <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
           {(
             [

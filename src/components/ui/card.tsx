@@ -3,8 +3,8 @@ import { cn } from '@/lib/cn';
 
 const tones = {
   white: 'bg-card',
-  glass: 'bg-white/60 backdrop-blur-sm',
-  lime: 'bg-lime',
+  glass: 'bg-card/60 backdrop-blur-sm',
+  lime: 'on-light bg-lime',
 } as const;
 
 type CardProps = {

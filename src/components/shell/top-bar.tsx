@@ -46,7 +46,7 @@ export function TopBar({ viewer, onOpenMenu }: TopBarProps) {
           href="/search"
           aria-label="Search"
           title="Search"
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-white/50 text-ink transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:hidden"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-card/50 text-ink transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:hidden"
         >
           <Search aria-hidden="true" className="size-4" />
         </Link>

@@ -60,7 +60,7 @@ export function TaskRow({ task, href, today, selected = false, on = 'panel' }: T
           className={cn(
             'flex size-8 shrink-0 items-center justify-center rounded-full border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
             done
-              ? 'border-teal-deep bg-teal-deep text-white hover:bg-teal'
+              ? 'border-teal-deep bg-teal-deep text-on-solid hover:bg-teal'
               : 'border-ink-soft/60 bg-card text-transparent hover:border-teal-deep hover:text-teal-deep',
             working && 'opacity-50',
           )}
@@ -74,10 +74,10 @@ export function TaskRow({ task, href, today, selected = false, on = 'panel' }: T
           className={cn(
             'block min-w-0 flex-1 rounded-card px-4 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
             selected
-              ? 'bg-lime'
+              ? 'on-light bg-lime'
               : on === 'card'
                 ? 'bg-panel hover:bg-panel/60'
-                : 'bg-card hover:bg-white/60',
+                : 'bg-card hover:bg-card/60',
           )}
         >
           <div className="flex items-center gap-3">

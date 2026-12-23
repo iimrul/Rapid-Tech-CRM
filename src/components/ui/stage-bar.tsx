@@ -21,7 +21,7 @@ const segment =
 const looks = {
   // Stages already passed: told apart by colour alone.
   passed: 'bg-teal/15 text-teal-deep',
-  current: 'bg-teal-deep text-white',
+  current: 'bg-teal-deep text-on-solid',
   later: 'border border-line text-ink-soft',
 } as const;
 
@@ -44,7 +44,7 @@ export function StageBar({
       <ol
         role="list"
         aria-label={label}
-        className="flex w-max min-w-full items-center gap-1 rounded-full bg-white/60 p-1"
+        className="flex w-max min-w-full items-center gap-1 rounded-full bg-card/60 p-1"
       >
         {stages.map((name, index) => {
           const look = index === current ? 'current' : passed(index) ? 'passed' : 'later';

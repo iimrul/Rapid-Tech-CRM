@@ -45,6 +45,7 @@ export function LogoCard({ hasLogo }: { hasLogo: boolean }) {
       <Card title="Logo">
         <div className="flex flex-col gap-4">
           {hasLogo ? (
+            // On white in night mode too: this shows the logo as the invoice's paper will.
             // eslint-disable-next-line @next/next/no-img-element -- a picture kept in the database, not a static file
             <img
               src={`/settings/logo?v=${version}`}

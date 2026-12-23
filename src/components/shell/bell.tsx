@@ -49,13 +49,13 @@ export function Bell() {
       href="/notifications"
       aria-label={label}
       title={label}
-      className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-white/50 text-ink transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-card/50 text-ink transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
     >
       <BellIcon aria-hidden="true" className="size-4" />
       {unread > 0 ? (
         <span
           aria-hidden="true"
-          className="absolute -top-1 -right-1 min-w-5 rounded-full bg-ink px-1 text-center text-[11px] leading-5 font-medium text-white"
+          className="absolute -top-1 -right-1 min-w-5 rounded-full bg-ink px-1 text-center text-[11px] leading-5 font-medium text-on-solid"
         >
           {unread > 99 ? '99+' : unread}
         </span>

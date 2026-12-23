@@ -76,7 +76,7 @@ export function MorningEmailSwitch({ on }: { on: boolean }) {
             on ? 'justify-end bg-teal-deep' : 'justify-start bg-ink/25',
           )}
         >
-          <span className="size-4 rounded-full bg-white" />
+          <span className="size-4 rounded-full bg-on-solid" />
         </span>
         Morning email
       </button>

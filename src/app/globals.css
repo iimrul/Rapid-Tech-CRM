@@ -1,8 +1,16 @@
 @import "tailwindcss";
 
 /* The look: light grey page, large rounded panels, a lime accent, near-black
-   pills and a lime-to-cream-to-pink wash behind the detail panel. Light theme
-   only. */
+   pills and a lime-to-cream-to-pink wash behind the detail panel.
+
+   There are two looks, day and night. Each is one list of the named colours
+   below: the day list here, the night list under [data-theme='dark'] further
+   down. Screens use the names only, never a fixed white or black, so every
+   screen follows whichever look <html> carries. */
+
+/* `dark:` styles something for night mode only. Rarely needed. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 @theme {
   --color-page: #e3e3e5;
   --color-panel: #f1f1f2;
@@ -17,6 +25,12 @@
   --color-wash-lime: #eef9a6;
   --color-wash-cream: #fbf6e6;
   --color-wash-pink: #fadadb;
+  /* Text on a near-black, teal or red fill. */
+  --color-on-solid: #ffffff;
+  /* The dim layer behind a dialog or the phone's menu: dark in both looks. */
+  --color-scrim: #141414;
+  /* Behind the white-lettered logo: dark in both looks. */
+  --color-brand-panel: #141414;
 
   --radius-panel: 28px;
   --radius-card: 20px;
@@ -38,6 +52,45 @@
 
 html {
   color-scheme: light;
+}
+
+/* Night mode: the same names, dark. The fills that are near-black, teal or
+   red by day turn light here, so the text on them (on-solid) turns dark. */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-page: #0e0e10;
+  --color-panel: #18181b;
+  --color-card: #232327;
+  --color-ink: #f2f2f3;
+  --color-ink-soft: #a6a6b0;
+  --color-line: #37373d;
+  --color-lime: #e6f86c;
+  --color-teal: #3cb5a5;
+  --color-teal-deep: #63d6c6;
+  --color-danger: #f08a8a;
+  --color-wash-lime: #2b3114;
+  --color-wash-cream: #1e1c18;
+  --color-wash-pink: #33191e;
+  --color-on-solid: #141414;
+  --color-scrim: #000000;
+  --color-brand-panel: #141414;
+}
+
+/* Lime and the avatar colours are bright in both looks, so whatever sits on
+   them keeps the day colours: this puts the day list back for one element and
+   everything inside it. By day it changes nothing. */
+@utility on-light {
+  color: var(--color-ink);
+  --color-page: #e3e3e5;
+  --color-panel: #f1f1f2;
+  --color-card: #ffffff;
+  --color-ink: #141414;
+  --color-ink-soft: #5e5e66;
+  --color-line: #d9d9dd;
+  --color-teal: #2e9e8f;
+  --color-teal-deep: #1d6f64;
+  --color-danger: #c43c3c;
+  --color-on-solid: #ffffff;
 }
 
 body {

@@ -199,8 +199,8 @@ async function AllTasks({
                   className={cn(
                     'inline-flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
                     active
-                      ? 'bg-ink text-white'
-                      : 'border border-line bg-white/40 text-ink-soft hover:bg-white',
+                      ? 'bg-ink text-on-solid'
+                      : 'border border-line bg-card/40 text-ink-soft hover:bg-card',
                   )}
                 >
                   {label}
@@ -265,7 +265,7 @@ async function MyWork({
             showDone ? 'justify-end bg-teal-deep' : 'justify-start bg-ink/25',
           )}
         >
-          <span className="size-4 rounded-full bg-white" />
+          <span className="size-4 rounded-full bg-on-solid" />
         </span>
         Show completed
       </Link>
