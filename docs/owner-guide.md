@@ -9,8 +9,8 @@ name is kept at duckdns.org, under the Google account you signed in with there).
 ## Where everything lives
 
 - **The CRM itself** runs on your server at Oracle Cloud (Mumbai). Your team uses it in a
-  browser, on a computer or a phone. Nothing needs installing. Until 19 January 2027 that server
-  is a temporary one: see "The server is temporary" below.
+  browser, on a computer or a phone. Nothing needs installing. The server is a permanent free
+  one: see "The server" below.
 - **Your data** (clients, leads, projects, tasks, invoices, attached files) lives on that server.
   It is backed up there every night, and you can keep a second copy on this PC (see Backups).
 - **The code** lives on this PC, in `E:\Rapid Tech CRM`, and on GitHub. It holds no data and no
@@ -153,9 +153,11 @@ again (below). Without them everything else works the same.
   ```powershell
   ssh rapid-tech-crm "systemctl status rapid-tech-crm-backup.service --no-pager"
   ```
-- **At Oracle:** nothing yet. Oracle's own copies of the server's whole disk are set up on the
-  permanent server, when the CRM moves to it. Until then the two backups above are the ones that
-  count, so keep the copy on this PC going.
+- **At Oracle, early every Friday:** Oracle copies the server's whole disk and keeps each copy for
+  four weeks (the free allowance is five copies). The first is due on Friday 25 December 2026. The
+  Oracle console lists them under **Storage → Block Storage → Boot Volume Backups**. They are for
+  the day the whole server is lost; the two backups above are newer and easier to put back, so
+  keep the copy on this PC going.
 
 The `storage` folder never goes to GitHub: backups hold your data.
 
@@ -193,37 +195,32 @@ and the server puts the one before it back by itself.
 Each time, it also fetches the latest security fixes for the database and the web server
 programs the CRM runs on, so put the CRM online again every month or two even with no changes.
 
-## The server is temporary until 19 January 2027
+## The server
 
-On 22 December 2026, the day the CRM went online, Oracle had none of its free servers left in
-Mumbai: every try, for both free kinds, was answered "Out of host capacity". So the CRM runs on a
-**temporary server**, paid from the $300 trial credit Oracle gives a new account and not from
-your card (Oracle's words: "Your credit card will not be charged unless you upgrade your
-account").
+Since the evening of 23 December 2026 the CRM runs on one of Oracle's **permanent free servers**. It
+costs nothing, now and after Oracle's trial ends on 19 January 2027. (For its first day the CRM ran
+on a temporary server, paid from the $300 trial credit, because Oracle had no free one left. That
+server has been deleted.)
 
-- At Oracle it is named `rapid-tech-crm`: type VM.Standard.E5.Flex, 1 processor core, 8 GB of
-  memory, a 100 GB disk. It uses about $53 of the credit a month.
-- **Oracle takes it back when the trial ends, on 19 January 2027.** The CRM must move to the
-  permanent free server before then. If it has not moved by that day, the CRM is offline until
-  it has. Your data stays safe in the backups on this PC, which is why the daily copy (see
-  Backups) matters most in these weeks.
+- At Oracle it is named `rapid-tech-crm-permanent`: type VM.Standard.E2.1.Micro, an eighth of a
+  processor core, 1 GB of memory, a 100 GB disk.
+- It is a small server, and enough for a small team. In a test with three people working at once,
+  most clicks took half a second to one and a half seconds, and the first page after signing in
+  about three and a half. With ten people opening pages without a pause, a page took about five.
+- What slows it down most is several big files at once: while three files of 25 MB came in together,
+  a page took 25 seconds. Upload big files one after another.
 
-**Oracle said yes on 23 December 2026, to the small kind.** The free server is at Oracle as
-`rapid-tech-crm-permanent`: type VM.Standard.E2.1.Micro, an eighth of a processor core, 1 GB of
-memory, a 100 GB disk. It costs nothing, now and after the trial. The CRM has **not** moved to
-it and still runs on the temporary server.
-
-**This PC still asks Oracle for the larger free kind, every 5 minutes**, while it is on, awake
-and you are signed in to Windows (not while it sleeps), and stops at the first yes. You chose
-that on the evening of 23 December 2026: the larger kind has 2 processor cores and 12 GB of
-memory, and Oracle's free allowance covers one of it beside the small kind. It would be named
-`rapid-tech-crm-permanent-large`. Its 100 GB disk and the small server's 100 GB together use
-all 200 GB of the free disk.
+**This PC still asks Oracle for a larger free server, every 5 minutes**, while it is on, awake and
+you are signed in to Windows (not while it sleeps), and stops at the first yes. You chose that on
+23 December 2026: the larger kind has 2 processor cores and 12 GB of memory, and Oracle's free
+allowance covers one of it beside the small one. It would be named `rapid-tech-crm-permanent-large`.
+Its 100 GB disk and the small server's 100 GB together use all 200 GB of the free disk.
 
 - When Oracle says yes, a file appears on your Desktop: **Rapid Tech CRM - free server ready**.
-  Tell whoever looks after the CRM. The CRM is then moved over (a backup, a restore, and the
-  address pointed at the new server) and the temporary server is deleted. (The note from the
-  small server is on the Desktop too: **Rapid Tech CRM - small free server ready**.)
+  Tell whoever looks after the CRM. It can then be moved the way it was moved on 23 December: a last
+  backup, put back on the new server, and the address pointed there. That time the CRM was offline
+  for a little over a minute. (To try first: the larger kind has another sort of processor, and the
+  CRM has not been built for that yet.)
 - It is made of three things, all removable at any time. The task **Rapid Tech CRM - ask Oracle
   for the free server** in Windows' Task Scheduler. The script `scripts\free-server-retry.ps1`
   in this folder. And, in the folder `.oci` in your user folder: its settings, its list of every
@@ -235,17 +232,20 @@ all 200 GB of the free disk.
 
 ## What "free" means at Oracle
 
-The permanent server is in Oracle's **Always Free** allowance, which costs nothing: an Ampere A1
-server of up to 2 processor cores and 12 GB of memory, up to two small ones of 1 GB each, 200 GB
-of disk between them and five disk backups. (Oracle halved the server part in 2026; a server
-made larger than the allowance is charged for or switched off.)
+The server is in Oracle's **Always Free** allowance, which costs nothing: up to two small servers
+of 1 GB each, an Ampere A1 server of up to 2 processor cores and 12 GB of memory, 200 GB of disk
+between them and five disk backups. (Oracle halved the A1 part in 2026; a server made larger than
+the allowance is charged for or switched off.)
 
-- Oracle may take back an Always Free server that looks **idle** for a week (for example, its
-  processor busy less than 20% of the time). A small team's CRM is often that quiet. Upgrading the
-  Oracle account to **Pay As You Go** is the usual way to keep such a server (Oracle's own page
-  does not promise it), and Always Free resources stay free on it: you pay only for paid extras,
-  if you ever add any. Set a budget alert (for example $1) in Oracle's
-  billing pages so nothing paid goes unnoticed.
+- **Oracle may take back a free server that looks idle**: for a week, both its processor and its
+  network are used less than 20%. A small team's CRM is often that quiet. Oracle's page does not
+  say whether such a server is only stopped or removed. Both are covered below: see "If the site is
+  down" and "If the server is lost". Your data is then in the copies on this PC, one more reason to
+  keep those going.
+- Upgrading the Oracle account to **Pay As You Go** is the usual way to keep such a server
+  (Oracle's own page does not promise it), and Always Free resources stay free on it: you pay only
+  for paid extras, if you ever add any. Set a budget alert (for example $1) in Oracle's billing
+  pages so nothing paid goes unnoticed.
 - The free DuckDNS address is fine to start with. A domain of your own (about $10 a year) looks
   more professional; moving to one later is a small job.
 
@@ -258,8 +258,10 @@ made larger than the allowance is charged for or switched off.)
    ssh rapid-tech-crm "cd /srv/rapid-tech-crm/app/deploy && docker compose restart"
    ```
 
-3. Still down: restart the whole server in the Oracle console (**Compute → Instances →** the
-   server **→ Reboot**). The CRM starts by itself with the server.
+3. Still down: look at the server in the Oracle console (**Compute → Instances →**
+   `rapid-tech-crm-permanent`). If it says **Stopped**, press **Start**; if it says **Running**,
+   press **Reboot**. The CRM starts by itself with the server, in about two minutes. If the server
+   is not there any more, see "If the server is lost".
 4. Still down: get help, and show them the CRM's own log:
 
    ```powershell
@@ -273,12 +275,14 @@ The server installs security updates by itself, and restarts at 04:00 when an up
 The data survives in the backups on this PC (`storage\backups`). To start again:
 
 1. Create a new server at Oracle as before: **Compute → Instances → Create instance**, shape
-   **VM.Standard.A1.Flex** (the free kind; the CRM runs on any kind Oracle has), image
-   **Ubuntu 24.04**, on the network `rapid-tech-crm-net`, whose ports 80 and 443 are already
-   open, with this PC's public key (`.ssh\rapid_tech_crm_oracle.pub` in your user folder).
+   **VM.Standard.E2.1.Micro** (the small free kind, which the CRM runs on now), image
+   **Ubuntu 24.04**, a boot volume of 100 GB, on the network `rapid-tech-crm-net`, whose ports 80
+   and 443 are already open, with this PC's public key (`.ssh\rapid_tech_crm_oracle.pub` in your
+   user folder).
 2. Point the DuckDNS address at the new server's public IP address, and put that IP address in
    this PC's SSH settings (`.ssh\config` in your user folder, under `Host rapid-tech-crm`).
-3. In PowerShell, in this folder, set the new server up and put the CRM on it:
+3. With Docker Desktop running, in PowerShell, in this folder, set the new server up and put the
+   CRM on it (about 15 minutes the first time):
 
    ```powershell
    pwsh scripts/deploy.ps1 -Setup -Site rapidtechcrm.duckdns.org
