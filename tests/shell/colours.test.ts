@@ -176,3 +176,65 @@ it('the choice the keyboard is on in a list of clients is shaded as in the menus
     expect(contrast(look.panel ?? '#000000', look.card ?? '#000000')).toBeGreaterThanOrEqual(1.1);
   }
 });
+
+const BRAND_ROLES = ['brand', 'brand-deep', 'brand-soft', 'good', 'attention', 'wash', 'chart', 'chart-soft', 'brand-panel-ink'];
+
+/** `top` at that strength over `under`, as the browser mixes a tint such as bg-good/12. */
+function over(top: string, strength: number, under: string): string {
+  const part = (hex: string, at: number): number => parseInt(hex.slice(at, at + 2), 16);
+  return `#${[1, 3, 5]
+    .map((at) => Math.round(part(top, at) * strength + part(under, at) * (1 - strength)).toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
+// Text, then what it is drawn on: a name, or [tint, strength, what the tint lies on].
+type Ground = string | [string, number, string];
+const BRAND_PAIRS: [string, Ground][] = [
+  ['on-solid', 'brand'],
+  ['on-solid', 'good'],
+  ['brand-deep', 'brand-soft'],
+  ['ink', 'brand-soft'],
+  ['ink-soft', 'brand-soft'],
+  ['brand-deep', ['brand', 0.12, 'card']],
+  ['brand-deep', ['brand', 0.12, 'brand-soft']],
+  ['good', 'card'],
+  ['good', ['good', 0.12, 'card']],
+  ['good', ['good', 0.12, 'brand-soft']],
+  ['attention', 'card'],
+  ['attention', ['attention', 0.12, 'card']],
+  ['ink', 'wash'],
+  ['ink-soft', 'wash'],
+  ['brand-panel-ink', 'brand-panel'],
+];
+
+describe.each([
+  ['by day', day],
+  ['by night', night],
+])('the brand colours %s', (_when, look) => {
+  it('are all named', () => {
+    for (const role of BRAND_ROLES) expect(look, role).toHaveProperty(role);
+  });
+
+  it('carry readable text, at least 4.5 to 1', () => {
+    const colourOf = (ground: Ground): string =>
+      typeof ground === 'string'
+        ? (look[ground] ?? '#000000')
+        : over(look[ground[0]] ?? '#000000', ground[1], look[ground[2]] ?? '#000000');
+    const tooFaint = BRAND_PAIRS.map(([text, ground]) => ({
+      pair: `${text} on ${JSON.stringify(ground)}`,
+      ratio: contrast(look[text] ?? '#000000', colourOf(ground)),
+    }))
+      .filter(({ ratio }) => ratio < 4.5)
+      .map(({ pair, ratio }) => `${pair}: ${ratio.toFixed(2)}`);
+    expect(tooFaint).toEqual([]);
+  });
+
+  it('give a chart bars that stand out from the card, at least 3 to 1', () => {
+    expect(contrast(look.chart ?? '#000000', look.card ?? '#000000')).toBeGreaterThanOrEqual(3);
+  });
+});
+
+it('the brand colour is the logo’s blue: the vivid one by day, the lighter one by night', () => {
+  expect(day.brand).toBe('#0063fd');
+  expect(night.brand).toBe('#3a86ff');
+});

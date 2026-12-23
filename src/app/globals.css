@@ -34,6 +34,24 @@
   /* Behind the white-lettered logo: dark in both looks. */
   --color-brand-panel: #141414;
 
+  /* The Rapid Tech colours. brand is the logo's blue: the main button, the
+     current stage, an unread dot. brand-soft is its pale wash, for whatever
+     is selected, with brand-deep as the text on it. */
+  --color-brand: #0063fd;
+  --color-brand-deep: #0047b8;
+  --color-brand-soft: #e1ecff;
+  /* Finished, paid, saved, up. */
+  --color-good: #0e6540;
+  /* Needs attention. */
+  --color-attention: #834f00;
+  /* The blue end of the wash behind an open record. */
+  --color-wash: #e4edff;
+  /* A chart's bars: the main ones, and the second ones beside them. */
+  --color-chart: #0063fd;
+  --color-chart-soft: #8db8ff;
+  /* The word "CRM" under the logo. */
+  --color-brand-panel-ink: #9cc2ff;
+
   --radius-panel: 28px;
   --radius-card: 20px;
 }
@@ -77,6 +95,15 @@ html {
   --color-scrim: #000000;
   --color-focus: #f2f2f3;
   --color-brand-panel: #141414;
+  --color-brand: #3a86ff;
+  --color-brand-deep: #9cc2ff;
+  --color-brand-soft: #16305f;
+  --color-good: #6fd3a2;
+  --color-attention: #f0b45a;
+  --color-wash: #14254a;
+  --color-chart: #6fa8ff;
+  --color-chart-soft: #1f4fa8;
+  --color-brand-panel-ink: #9cc2ff;
 }
 
 /* Lime and the avatar colours are bright in both looks, so whatever sits on
