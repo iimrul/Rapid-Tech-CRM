@@ -231,8 +231,8 @@ all 200 GB of the free disk.
 
 The permanent server is in Oracle's **Always Free** allowance, which costs nothing: an Ampere A1
 server of up to 2 processor cores and 12 GB of memory, up to two small ones of 1 GB each, 200 GB
-of disk between them and five disk backups. (Oracle halved the server part in 2026; a server made larger than the
-allowance is charged for or switched off.)
+of disk between them and five disk backups. (Oracle halved the server part in 2026; a server
+made larger than the allowance is charged for or switched off.)
 
 - Oracle may take back an Always Free server that looks **idle** for a week (for example, its
   processor busy less than 20% of the time). A small team's CRM is often that quiet. Upgrading the
