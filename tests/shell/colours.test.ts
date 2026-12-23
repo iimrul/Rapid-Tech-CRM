@@ -182,6 +182,11 @@ const BRAND_PAIRS: [string, Ground][] = [
   ['ink', 'wash'],
   ['ink-soft', 'wash'],
   ['brand-panel-ink', 'brand-panel'],
+  // A red or grey label: its own colour, faint, over a card or over what is selected.
+  ['danger', ['danger', 0.1, 'card']],
+  ['danger', ['danger', 0.1, 'brand-soft']],
+  ['ink-soft', ['ink', 0.08, 'wash']],
+  ['ink-soft', ['ink', 0.08, 'brand-soft']],
 ];
 
 describe.each([
@@ -284,4 +289,29 @@ it('the two lists name no lime, teal or three-colour wash', () => {
   }
   // The wash is one pale blue fading into the panel.
   expect(css).toContain('var(--color-wash) 0%');
+});
+
+it('a printed page uses the day colours', () => {
+  expect(css).toMatch(/@media screen\s*\{\s*\[data-theme='dark'\]\s*\{/);
+});
+
+it('the hint in an empty field is one rule, not a class on each field', () => {
+  expect(lines.filter(({ text }) => /placeholder:text-/.test(text)).map(({ at }) => at)).toEqual([]);
+  expect(css).toMatch(/::placeholder\s*\{[^}]*color:\s*var\(--color-ink-soft\)[^}]*opacity:\s*1/);
+});
+
+it('a dialog and the phone’s menu have a hairline edge, which shows at night', () => {
+  for (const path of [
+    'src/components/ui/dialog.tsx',
+    'src/components/ui/confirm-dialog.tsx',
+    'src/components/shell/app-shell.tsx',
+  ]) {
+    expect(readFileSync(path, 'utf8'), path).toContain('border border-line');
+  }
+});
+
+it('the page is pale and the text navy by day', () => {
+  expect(day.page).toBe('#eef2f8');
+  expect(day.ink).toBe('#0e1726');
+  expect(contrast(night.ink ?? '#000000', night.page ?? '#ffffff')).toBeGreaterThanOrEqual(12);
 });

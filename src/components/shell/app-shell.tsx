@@ -64,7 +64,7 @@ function MenuDrawer({ sections, pathname, onClose }: MenuDrawerProps) {
         <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim/40" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col gap-4 overflow-y-auto rounded-r-panel bg-panel p-4 outline-none"
+          className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col gap-4 overflow-y-auto rounded-r-panel border border-line bg-panel p-4 outline-none"
         >
           <div className="flex items-center justify-between pl-4">
             <Dialog.Title className="text-base font-medium">Menu</Dialog.Title>

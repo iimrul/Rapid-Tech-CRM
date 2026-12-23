@@ -23,7 +23,7 @@ export function SearchBox({ className, defaultValue }: SearchBoxProps) {
         aria-label="Search everything"
         placeholder="Search"
         maxLength={200}
-        className="h-10 w-full rounded-full border border-line bg-card pr-4 pl-10 text-sm outline-none placeholder:text-ink-soft/70 focus:border-ink dark:placeholder:text-ink-soft/80"
+        className="h-10 w-full rounded-full border border-line bg-card pr-4 pl-10 text-sm outline-none focus:border-ink"
       />
     </Form>
   );

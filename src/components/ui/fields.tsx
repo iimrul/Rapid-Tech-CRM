@@ -22,7 +22,7 @@ type FieldBase = {
 };
 
 export const controlClass =
-  'w-full border-b border-line bg-transparent py-1.5 text-sm text-ink outline-none transition-colors placeholder:text-ink-soft/60 focus:border-ink dark:placeholder:text-ink-soft/80 aria-invalid:border-danger disabled:cursor-not-allowed disabled:border-dashed disabled:text-ink-soft';
+  'w-full border-b border-line bg-transparent py-1.5 text-sm text-ink outline-none transition-colors focus:border-ink aria-invalid:border-danger disabled:cursor-not-allowed disabled:border-dashed disabled:text-ink-soft';
 
 // The star is drawn by CSS, with empty alternative text (the part after the
 // slash) so that it stays out of the field's accessible name: a screen reader

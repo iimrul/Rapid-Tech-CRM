@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { createInvoice, markInvoiceSent } from '@/server/invoices/service';
+import { completeTask } from '@/server/tasks/service';
 import { unreadableText } from './contrast';
 import { PEOPLE } from './fixtures';
 import {
@@ -19,8 +20,8 @@ import {
 // data-theme="light" or "dark". A device that has never used the switch gets
 // its own setting; the switch in the account menu then decides for that device.
 
-const DAY_PAGE = 'rgb(227, 227, 229)';
-const NIGHT_PAGE = 'rgb(14, 14, 16)';
+const DAY_PAGE = 'rgb(238, 242, 248)';
+const NIGHT_PAGE = 'rgb(11, 18, 32)';
 
 const html = (page: Page) => page.locator('html');
 const pageColour = (page: Page): Promise<string> =>
@@ -183,7 +184,7 @@ test.describe('the switch in the account menu', () => {
     expect(await pageColour(page)).not.toBe(DAY_PAGE);
     // White lettering: its panel must not turn light with the text colour.
     const panel = page.getByRole('heading', { level: 1 });
-    expect(await panel.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(20, 20, 20)');
+    expect(await panel.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(11, 23, 48)');
   });
 
   test.describe('on a device set to dark', () => {
@@ -220,6 +221,8 @@ async function seedABusiness(): Promise<Records> {
     dueDate: '2026-01-15',
     priority: 'high',
   });
+  // One finished, so Analytics has a bar and a chip to show.
+  await completeTask(admin, await seedTask({ title: 'Book the venue', assignee: 'admin' }, 'admin'));
   const lead = await seedLead({ contactName: 'Lina Karim', company: 'Bright Foods', estimatedValue: '2,500' }, 'admin');
   const { id: invoice } = await createInvoice(admin, {
     clientId: client,
@@ -252,120 +255,116 @@ const SCREENS: { name: string; path: (ids: Records) => string; shows: string }[]
   { name: 'Search', path: () => '/search?q=Acme', shows: 'Acme Trading' },
 ];
 
-// Red on a bright lime card. The lime cards keep their day colours at night,
-// and these two pairs are a little under the limit in the day look as well
-// (4.4 and 3.9 to 1). They are the day look's to put right, which night mode
-// was not to change: see "What the readability check found" in
-// docs/superpowers/specs/2026-12-23-night-mode-design.md.
-const FAINT_BY_DAY_TOO = ['rgb(196, 60, 60) on rgb(230, 248, 108)', 'rgb(196, 60, 60) on rgb(227, 229, 103)'];
+// Every screen is read in both looks, and nothing is left out of the check.
+for (const look of ['light', 'dark'] as const) {
+  test.describe(look === 'dark' ? 'in night mode' : 'in day mode', () => {
+    test.use({ colorScheme: look });
 
-test.describe('in night mode', () => {
-  test.use({ colorScheme: 'dark' });
+    for (const screen of SCREENS) {
+      test(`${screen.name} is readable`, async ({ page }, testInfo) => {
+        await reseed();
+        const ids = await seedABusiness();
+        await signIn(page, 'admin');
 
-  for (const screen of SCREENS) {
-    test(`${screen.name} is readable`, async ({ page }, testInfo) => {
-      await reseed();
-      const ids = await seedABusiness();
-      await signIn(page, 'admin');
+        await page.goto(screen.path(ids));
+        await page.waitForLoadState('networkidle');
+        await expect(shown(page.getByText(screen.shows)).first()).toBeVisible();
+        await expect(html(page)).toHaveAttribute('data-theme', look);
+        expect(await unreadableText(page)).toEqual([]);
 
-      await page.goto(screen.path(ids));
-      await page.waitForLoadState('networkidle');
-      await expect(shown(page.getByText(screen.shows)).first()).toBeVisible();
-      await expect(html(page)).toHaveAttribute('data-theme', 'dark');
-      expect(await unreadableText(page, FAINT_BY_DAY_TOO)).toEqual([]);
-
-      // On a phone the menu is a drawer over the page: it has to read as well.
-      if (testInfo.project.name === 'phone') {
-        await openMenuIfPhone(page, testInfo.project.name);
-        await expect(page.getByRole('link', { name: 'My Work', exact: true })).toBeVisible();
-        expect(await unreadableText(page, FAINT_BY_DAY_TOO)).toEqual([]);
-      }
-    });
-  }
-
-  test('the ring that shows where the keyboard is stands out around the current menu entry', async ({
-    page,
-  }, testInfo) => {
-    await signIn(page, 'admin');
-    await page.goto('/home');
-    await expect(html(page)).toHaveAttribute('data-theme', 'dark');
-    await openMenuIfPhone(page, testInfo.project.name);
-    const current = page.getByRole('link', { name: 'Home', exact: true });
-    await expect(current).toHaveAttribute('aria-current', 'page');
-
-    // Arrived at with the keyboard, which is when the ring is drawn.
-    await current.focus();
-    await page.keyboard.press('Shift+Tab');
-    await page.keyboard.press('Tab');
-    await expect(current).toBeFocused();
-
-    const ring = await current.evaluate((link) => {
-      const channels = (colour: string): number[] => (colour.match(/[\d.]+/g) ?? []).map(Number);
-      const luminance = (colour: string): number => {
-        const [r = 0, g = 0, b = 0] = channels(colour).map((value) => {
-          const part = value / 255;
-          return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
-        });
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      };
-      // What the ring is drawn on: the nearest solid colour behind the link.
-      let behind = getComputedStyle(document.body).backgroundColor;
-      for (let around = link.parentElement; around; around = around.parentElement) {
-        const colour = getComputedStyle(around).backgroundColor;
-        const [, , , alpha = 1] = channels(colour);
-        if (alpha === 1) {
-          behind = colour;
-          break;
+        // On a phone the menu is a drawer over the page: it has to read as well.
+        if (testInfo.project.name === 'phone') {
+          await openMenuIfPhone(page, testInfo.project.name);
+          await expect(page.getByRole('link', { name: 'My Work', exact: true })).toBeVisible();
+          expect(await unreadableText(page)).toEqual([]);
         }
-      }
-      const style = getComputedStyle(link);
-      const [light, dark] = [luminance(style.outlineColor), luminance(behind)].sort((a, b) => b - a);
-      return { style: style.outlineStyle, contrast: (light! + 0.05) / (dark! + 0.05) };
+      });
+    }
+
+    test('the ring that shows where the keyboard is stands out around the current menu entry', async ({
+      page,
+    }, testInfo) => {
+      await signIn(page, 'admin');
+      await page.goto('/home');
+      await expect(html(page)).toHaveAttribute('data-theme', look);
+      await openMenuIfPhone(page, testInfo.project.name);
+      const current = page.getByRole('link', { name: 'Home', exact: true });
+      await expect(current).toHaveAttribute('aria-current', 'page');
+
+      // Arrived at with the keyboard, which is when the ring is drawn.
+      await current.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(current).toBeFocused();
+
+      const ring = await current.evaluate((link) => {
+        const channels = (colour: string): number[] => (colour.match(/[\d.]+/g) ?? []).map(Number);
+        const luminance = (colour: string): number => {
+          const [r = 0, g = 0, b = 0] = channels(colour).map((value) => {
+            const part = value / 255;
+            return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        // What the ring is drawn on: the nearest solid colour behind the link.
+        let behind = getComputedStyle(document.body).backgroundColor;
+        for (let around = link.parentElement; around; around = around.parentElement) {
+          const colour = getComputedStyle(around).backgroundColor;
+          const [, , , alpha = 1] = channels(colour);
+          if (alpha === 1) {
+            behind = colour;
+            break;
+          }
+        }
+        const style = getComputedStyle(link);
+        const [light, dark] = [luminance(style.outlineColor), luminance(behind)].sort((a, b) => b - a);
+        return { style: style.outlineStyle, contrast: (light! + 0.05) / (dark! + 0.05) };
+      });
+      expect(ring.style).toBe('solid');
+      expect(ring.contrast).toBeGreaterThanOrEqual(3);
     });
-    expect(ring.style).toBe('solid');
-    expect(ring.contrast).toBeGreaterThanOrEqual(3);
-  });
 
-  test('the readability check itself notices faint text', async ({ page }) => {
-    await page.goto('/sign-in');
-    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
-    expect(await unreadableText(page, FAINT_BY_DAY_TOO)).toEqual([]);
+    test('the readability check itself notices faint text', async ({ page }) => {
+      await page.goto('/sign-in');
+      await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+      expect(await unreadableText(page)).toEqual([]);
 
-    await page.evaluate(() => {
-      const faint = document.createElement('p');
-      faint.textContent = 'Too faint to read';
-      faint.style.cssText = 'color: rgb(96, 96, 96); background: rgb(64, 64, 64);';
-      document.body.append(faint);
+      await page.evaluate(() => {
+        const faint = document.createElement('p');
+        faint.textContent = 'Too faint to read';
+        faint.style.cssText = 'color: rgb(96, 96, 96); background: rgb(64, 64, 64);';
+        document.body.append(faint);
+      });
+      const found = await unreadableText(page);
+      expect(found.map(({ text }) => text)).toEqual(['Too faint to read']);
     });
-    const found = await unreadableText(page, FAINT_BY_DAY_TOO);
-    expect(found.map(({ text }) => text)).toEqual(['Too faint to read']);
+
+    test('the sign-in screen is readable', async ({ page }) => {
+      await page.goto('/sign-in');
+      await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+      await expect(html(page)).toHaveAttribute('data-theme', look);
+      expect(await unreadableText(page)).toEqual([]);
+    });
+
+    test('the shared pieces are readable, with a dialog open and with a menu open', async ({ page }) => {
+      await page.goto('/ui-kit');
+      await page.waitForLoadState('networkidle');
+      await expect(html(page)).toHaveAttribute('data-theme', look);
+      expect(await unreadableText(page)).toEqual([]);
+
+      // Dialogs and menus are drawn outside the page's own tree.
+      const dialog = page.getByRole('dialog', { name: 'Add a note' });
+      await open(page.getByRole('button', { name: 'Open dialog sample' }), dialog);
+      expect(await unreadableText(page)).toEqual([]);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+
+      // Opened from the keyboard, which also lights up its first entry. (A click
+      // will not do at phone size: this sample menu opens over the pointer there,
+      // and letting go of the button picks an entry and shuts it.)
+      await page.getByRole('button', { name: 'Open menu sample' }).press('Enter');
+      await expect(page.getByRole('menu')).toBeVisible();
+      expect(await unreadableText(page)).toEqual([]);
+    });
   });
-
-  test('the sign-in screen is readable', async ({ page }) => {
-    await page.goto('/sign-in');
-    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
-    await expect(html(page)).toHaveAttribute('data-theme', 'dark');
-    expect(await unreadableText(page, FAINT_BY_DAY_TOO)).toEqual([]);
-  });
-
-  test('the shared pieces are readable, with a dialog open and with a menu open', async ({ page }) => {
-    await page.goto('/ui-kit');
-    await page.waitForLoadState('networkidle');
-    await expect(html(page)).toHaveAttribute('data-theme', 'dark');
-    expect(await unreadableText(page, FAINT_BY_DAY_TOO)).toEqual([]);
-
-    // Dialogs and menus are drawn outside the page's own tree.
-    const dialog = page.getByRole('dialog', { name: 'Add a note' });
-    await open(page.getByRole('button', { name: 'Open dialog sample' }), dialog);
-    expect(await unreadableText(page, FAINT_BY_DAY_TOO)).toEqual([]);
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-
-    // Opened from the keyboard, which also lights up its first entry. (A click
-    // will not do at phone size: this sample menu opens over the pointer there,
-    // and letting go of the button picks an entry and shuts it.)
-    await page.getByRole('button', { name: 'Open menu sample' }).press('Enter');
-    await expect(page.getByRole('menu')).toBeVisible();
-    expect(await unreadableText(page, FAINT_BY_DAY_TOO)).toEqual([]);
-  });
-});
+}

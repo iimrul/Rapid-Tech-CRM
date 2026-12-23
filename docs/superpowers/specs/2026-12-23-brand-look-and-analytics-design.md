@@ -133,6 +133,36 @@ ones, as they did for night mode.
 | brand-soft | `#E1ECFF` | deep navy-blue | the selected menu entry, list card and tab |
 | good / bad / attention | green / red / amber | lighter of each | chips, overdue, due soon |
 
+**Final values** (after the readability check and the pictures; the
+stylesheet, `src/app/globals.css`, is the one place they are kept):
+
+| Role | Day | Night | Used for |
+| --- | --- | --- | --- |
+| page | `#EEF2F8` | `#0B1220` | behind everything |
+| panel | `#F7F9FC` | `#111A2C` | the menu, list and record areas |
+| card | `#FFFFFF` | `#18233A` | cards, with a hairline edge |
+| ink | `#0E1726` | `#EEF2F8` | text |
+| ink-soft | `#4F5A6E` | `#A9B4C7` | labels, hints, the hint in an empty field |
+| line | `#DCE3EE` | `#2A3650` | edges and dividers |
+| brand | `#0063FD` | `#3A86FF` | main buttons, the current stage, links |
+| brand-deep | `#0047B8` | `#9CC2FF` | blue text on pale blue; the main button under the pointer |
+| brand-soft | `#E1ECFF` | `#16305F` | whatever is selected: menu entry, list card, tab |
+| on-solid | `#FFFFFF` | `#0B1220` | lettering on a solid blue, green or red |
+| good | `#0E6540` | `#6FD3A2` | done, paid, more than last month |
+| attention | `#834F00` | `#F0B45A` | needs attention |
+| danger | `#AE2727` | `#F29494` | overdue, errors, less than last month |
+| wash | `#E4EDFF` | `#14254A` | the wash behind a record, fading to the panel colour |
+| chart | `#0063FD` | `#6FA8FF` | a chart’s main bars |
+| chart-soft | `#8DB8FF` | `#1F4FA8` | a chart’s second bars |
+| focus | `#0E1726` | `#EEF2F8` | the ring that shows where the keyboard is |
+| scrim | `#0E1726` | `#000000` | the veil behind a dialog |
+| brand-panel | `#0B1730` | `#0B1730` | the panel behind the white logo on the sign-in screen |
+
+Green, amber and red are darker by day than first drawn, and the soft text is
+a darker slate, so that each reads at 4.5 to 1 or better on its own pale chip
+as well as on a card. The charts' two blues pass the palette check as one hue
+in two steps, on the white card by day and on the night card.
+
 - **Selected things are quiet.** The selected menu entry, list card and tab
   are pale blue with blue text, where today they are a solid lime block.
   Solid blue is kept for the one main button of a screen.

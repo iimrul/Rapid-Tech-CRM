@@ -13,21 +13,21 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme {
-  --color-page: #e3e3e5;
-  --color-panel: #f1f1f2;
+  --color-page: #eef2f8;
+  --color-panel: #f7f9fc;
   --color-card: #ffffff;
-  --color-ink: #141414;
-  --color-ink-soft: #5e5e66;
-  --color-line: #d9d9dd;
-  --color-danger: #c43c3c;
+  --color-ink: #0e1726;
+  --color-ink-soft: #4f5a6e;
+  --color-line: #dce3ee;
+  --color-danger: #ae2727;
   /* Text on a blue, green or red fill. */
   --color-on-solid: #ffffff;
   /* The dim layer behind a dialog or the phone's menu: dark in both looks. */
-  --color-scrim: #141414;
+  --color-scrim: #0e1726;
   /* The ring that shows where the keyboard is. */
-  --color-focus: #141414;
+  --color-focus: #0e1726;
   /* Behind the white-lettered logo: dark in both looks. */
-  --color-brand-panel: #141414;
+  --color-brand-panel: #0b1730;
 
   /* The Rapid Tech colours. brand is the logo's blue: the main button, the
      current stage, an unread dot. brand-soft is its pale wash, for whatever
@@ -65,39 +65,48 @@ html {
 }
 
 /* Night mode: the same names, dark. The fills that are blue, green or red
-   turn light here, so the text on them (on-solid) turns dark. */
-[data-theme='dark'] {
-  color-scheme: dark;
-  --color-page: #0e0e10;
-  --color-panel: #18181b;
-  --color-card: #232327;
-  --color-ink: #f2f2f3;
-  --color-ink-soft: #b0b0ba;
-  --color-line: #37373d;
-  --color-danger: #f29494;
-  --color-on-solid: #141414;
-  --color-scrim: #000000;
-  --color-focus: #f2f2f3;
-  --color-brand-panel: #141414;
-  --color-brand: #3a86ff;
-  --color-brand-deep: #9cc2ff;
-  --color-brand-soft: #16305f;
-  --color-good: #6fd3a2;
-  --color-attention: #f0b45a;
-  --color-wash: #14254a;
-  --color-chart: #6fa8ff;
-  --color-chart-soft: #1f4fa8;
-  --color-brand-panel-ink: #9cc2ff;
+   turn light here, so the text on them (on-solid) turns dark. For screens
+   only: a printed page is in the day colours whichever look is on. */
+@media screen {
+  [data-theme='dark'] {
+    color-scheme: dark;
+    --color-page: #0b1220;
+    --color-panel: #111a2c;
+    --color-card: #18233a;
+    --color-ink: #eef2f8;
+    --color-ink-soft: #a9b4c7;
+    --color-line: #2a3650;
+    --color-danger: #f29494;
+    --color-on-solid: #0b1220;
+    --color-scrim: #000000;
+    --color-focus: #eef2f8;
+    --color-brand-panel: #0b1730;
+    --color-brand: #3a86ff;
+    --color-brand-deep: #9cc2ff;
+    --color-brand-soft: #16305f;
+    --color-good: #6fd3a2;
+    --color-attention: #f0b45a;
+    --color-wash: #14254a;
+    --color-chart: #6fa8ff;
+    --color-chart-soft: #1f4fa8;
+    --color-brand-panel-ink: #9cc2ff;
+  }
 }
 
 /* An avatar's soft colours are bright in both looks, so its initials keep the
    day text colour. By day this changes nothing. */
 @utility on-light {
   color: var(--color-ink);
-  --color-ink: #141414;
+  --color-ink: #0e1726;
 }
 
 body {
   background: var(--color-page);
   color: var(--color-ink);
+}
+
+/* The hint in an empty field, the same in every field and in both looks. */
+::placeholder {
+  color: var(--color-ink-soft);
+  opacity: 1;
 }

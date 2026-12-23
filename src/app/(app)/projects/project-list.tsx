@@ -121,7 +121,7 @@ export async function ProjectList({
             aria-label="Search projects"
             placeholder="Search projects"
             maxLength={200}
-            className="h-10 w-full rounded-full border border-line bg-card pr-4 pl-10 text-sm outline-none placeholder:text-ink-soft/70 dark:placeholder:text-ink-soft/80 focus:border-ink"
+            className="h-10 w-full rounded-full border border-line bg-card pr-4 pl-10 text-sm outline-none focus:border-ink"
           />
         </div>
         {filter.status === 'active' ? null : (
