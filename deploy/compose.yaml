@@ -7,7 +7,7 @@
 # is a link to /srv/rapid-tech-crm/.env, which setup-server.sh writes.
 #
 # One-off commands run in a fresh app container, for example:
-#   docker compose -f deploy/compose.yaml run --rm app pnpm exec tsx scripts/migrate.ts
+#   docker compose -f deploy/compose.yaml run --rm app node_modules/.bin/tsx scripts/migrate.ts
 name: rapid-tech-crm-live
 
 # Each part keeps at most 50 MB of its log, so the logs never fill the disk.
@@ -20,6 +20,9 @@ x-logging: &logging
 services:
   db:
     image: postgres:17
+    # For a server with 1 GB of memory. The CRM's data is small, and only the
+    # app (20 connections at most) and one job at a time connect.
+    command: postgres -c shared_buffers=64MB -c max_connections=40
     restart: unless-stopped
     logging: *logging
     environment:
@@ -29,15 +32,23 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing from deploy/.env}
     volumes:
       - db:/var/lib/postgresql/data
+    # Asked every second while it starts, so nothing waits longer than it must,
+    # and then seldom: each time takes some of the small server's little speed.
+    # By its address, as the app does: while a new database is being made, it
+    # answers inside its own container before anyone else can reach it.
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U crm -d crm"]
-      interval: 5s
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U crm -d crm"]
+      start_period: 60s
+      start_interval: 1s
+      interval: 30s
       timeout: 5s
-      retries: 30
+      retries: 5
 
   app:
-    build: ..
+    # Built on the PC and sent here by scripts/deploy.ps1. Without it nothing
+    # starts: it is never built here, nor looked for on the internet.
     image: rapid-tech-crm:latest
+    pull_policy: never
     restart: unless-stopped
     logging: *logging
     # A small init process passes the stop signal on, so a restart lets the

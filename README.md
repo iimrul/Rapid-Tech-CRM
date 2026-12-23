@@ -238,14 +238,17 @@ For working on the code, `pnpm dev` starts the app in development mode instead o
 ## Going online
 
 Online, the CRM is three containers on one server (`deploy/compose.yaml`): the database, the app
-(built from the `Dockerfile`) and Caddy, which serves it over https with a free certificate. Only
-Caddy can be reached from outside.
+and Caddy, which serves it over https with a free certificate. Only Caddy can be reached from
+outside. The app is built from the `Dockerfile` on this PC and sent to the server ready to run,
+because a free server with 1 GB of memory can run the CRM but not build it.
 
-- `deploy/setup-server.sh` gets a new Ubuntu server ready, once: Docker, its firewall, automatic
-  security updates, the settings file `/srv/rapid-tech-crm/.env` with freshly made secrets, and
-  the timers for the daily job (08:00) and the backup (02:30).
-- `scripts/deploy.ps1` puts this folder's last commit live; `scripts/deploy.ps1 -Setup -Site …`
-  runs the setup above on a new server.
+- `deploy/setup-server.sh` gets a new Ubuntu server ready, once: 2 GB of swap, Docker, its
+  firewall, automatic security updates, the settings file `/srv/rapid-tech-crm/.env` with freshly
+  made secrets, and the timers for the daily job (08:00) and the backup (02:30).
+- `scripts/deploy.ps1` puts this folder's last commit live. It needs Docker Desktop running, and
+  sends the server only the parts of the app it does not have yet. When the new version does not
+  answer, the server puts the one before it back online (`deploy/deploy.sh`).
+  `scripts/deploy.ps1 -Setup -Site …` runs the setup above on a new server.
 - `deploy/backup.sh` and `deploy/restore.sh` save and put back the database and the files;
   `scripts/backup-pull.ps1` copies the newest backup to this PC.
 - [docs/owner-guide.md](docs/owner-guide.md): running it day to day.

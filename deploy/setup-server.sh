@@ -23,6 +23,21 @@ fi
 echo "== Time zone: Asia/Dhaka"
 timedatectl set-timezone Asia/Dhaka
 
+echo "== Swap: 2 GB of the disk, for what does not fit in the memory"
+# The free server has 1 GB of memory. First, because installing needs it too.
+if ! grep -q '^/swapfile ' /proc/swaps; then
+  if [ ! -f /swapfile ]; then
+    # Made under another name first, so half a file is never taken for a whole one.
+    install -m 600 /dev/null /swapfile.new
+    fallocate -l 2G /swapfile.new
+    mkswap --quiet /swapfile.new
+    mv /swapfile.new /swapfile
+  fi
+  swapon /swapfile
+fi
+# Turned on at every start too.
+grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
 echo "== Packages: Docker, Git and automatic security updates"
 export DEBIAN_FRONTEND=noninteractive
 # A server just created is busy with its own first updates, which hold the
@@ -41,7 +56,7 @@ install_packages() { apt-get install -y -q -o DPkg::Lock::Timeout=900 "$@"; }
 if ! dpkg -s iptables-persistent > /dev/null 2>&1; then
   install_packages iptables-persistent
 fi
-install_packages docker.io docker-compose-v2 docker-buildx git curl openssl unattended-upgrades
+install_packages docker.io docker-compose-v2 git curl openssl unattended-upgrades
 systemctl enable --now --quiet docker
 usermod -aG docker "$OWNER"
 

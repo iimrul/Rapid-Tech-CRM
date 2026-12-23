@@ -8,5 +8,5 @@ Type=oneshot
 # Docker looks for its settings in the home folder, which a service has none of.
 Environment=HOME=/root
 WorkingDirectory=/srv/rapid-tech-crm/app/deploy
-ExecStart=/usr/bin/docker compose run --rm -T app pnpm exec tsx scripts/daily.ts
+ExecStart=/usr/bin/docker compose run --rm -T app node_modules/.bin/tsx scripts/daily.ts
 TimeoutStartSec=30min

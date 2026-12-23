@@ -70,7 +70,7 @@ docker compose exec -T db createdb -U crm crm < /dev/null
 docker compose exec -T db pg_restore -U crm -d crm --no-owner --exit-on-error < "$dump"
 # A backup made before the last update lacks what that update added.
 echo "== Bringing its tables up to date"
-docker compose run --rm -T app pnpm exec tsx scripts/migrate.ts < /dev/null
+docker compose run --rm -T app node_modules/.bin/tsx scripts/migrate.ts < /dev/null
 echo "== Putting the files back"
 docker compose run --rm --no-deps -T app \
   sh -c 'find /data/files -mindepth 1 -delete && tar -xzf - -C /data' < "$files"
