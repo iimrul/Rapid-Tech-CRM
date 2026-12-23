@@ -98,6 +98,7 @@ To start again later: open Docker Desktop, then `pnpm db:up` and `pnpm start`.
 - **Money** is for admins only. Members never see it: not a project's budget, a lead's estimated value, an invoice, a payment or Settings. Amounts are shown with the currency chosen in Settings; in forms you type plain numbers, like `1,500.50`.
 - **A client that has projects cannot be deleted.** Set it to Inactive instead: it leaves the everyday lists and everything about it is kept.
 - **An inactive client gets no new projects** until it is set to Active again. Its existing projects stay and can still be worked on.
+- **Night mode:** the menu under your initials (top right) has **Night mode**, which turns every screen dark; the same entry then reads **Day mode**. Each phone or PC remembers its own choice. A device where nobody has used the switch follows its own setting: dark if the device is set to dark. Invoice PDFs and emails stay as they are. The two looks are two short lists of colours in `src/app/globals.css`; the design is in `docs/superpowers/specs/2026-12-23-night-mode-design.md`.
 - **A project's last stage finishes it:** reaching the last stage marks the project Completed, and moving it back a stage makes it Active again. On hold and Cancelled are chosen by hand from the project's Status menu.
 
 ## Phase 3: Sales

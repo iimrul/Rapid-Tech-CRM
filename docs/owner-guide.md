@@ -36,6 +36,14 @@ ssh -t rapid-tech-crm "cd /srv/rapid-tech-crm/app/deploy && docker compose run -
 
 Everyone else is added from inside the CRM (see Your team).
 
+## Night mode
+
+The menu under your initials, top right, has **Night mode**. It turns every screen dark, and the
+same entry then reads **Day mode**. Each phone or PC remembers its own choice, so a phone can be
+dark while the office PC stays light. A device on which nobody has used the switch follows its
+own setting: if that phone or PC is set to dark, so is the CRM. Invoice PDFs and emails always
+look the same.
+
 ## First steps: Settings
 
 Open **Settings** (admins only):

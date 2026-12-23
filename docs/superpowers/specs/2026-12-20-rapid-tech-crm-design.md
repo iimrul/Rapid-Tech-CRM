@@ -67,7 +67,9 @@ decisions. Section 14 lists the calls the owner should look at most closely.
 - A settings screen for editing project stages (stages are ready-made)
 - Quotes or proposal documents
 - More than one currency
-- A dark theme, more than one language, a native phone app
+- More than one language, a native phone app (a dark theme was also left out
+  at first; night mode was added on 23 December 2026, see
+  `2026-12-23-night-mode-design.md`)
 - Importing data from other tools
 - Per-record permissions (for example hiding one client from one member)
 - Two-step sign-in, sign-in with Google or similar
@@ -174,7 +176,8 @@ shipped with the app.
 - A clean geometric typeface (Outfit, which is free to use).
 - People are shown as round avatars with their initials on a colour.
 - The app is called "Rapid Tech CRM". No Microsoft or "Dynamics" naming.
-- Light theme only.
+- A light theme. (Night mode was added on 23 December 2026: see
+  `2026-12-23-night-mode-design.md`.)
 
 ### 7.3 Home
 
@@ -512,7 +515,8 @@ These were not asked directly. Each is easy to change now and harder later.
 6. Only admins can delete leads, clients and projects.
 7. Members can create and edit everything that is not money.
 8. Email reminders are one morning summary, and are optional.
-9. English only, light theme only.
+9. English only, light theme only. (Night mode was added on 23 December 2026:
+   see `2026-12-23-night-mode-design.md`.)
 10. Sending an invoice to a client happens outside the CRM (download the PDF,
     send it yourself).
 11. A recurring task has one open copy at a time. The next one appears when
