@@ -22,8 +22,21 @@ type ColumnChartProps = {
 };
 
 const FILL = { chart: 'bg-chart', 'chart-soft': 'bg-chart-soft' } as const;
-/** Past this many groups a phone has room for a label under every third only. */
+/** Past this many groups there is not always room for a label under each. */
 const CROWDED = 8;
+
+/**
+ * Which labels a crowded chart keeps, counted back from the latest: every
+ * third in a narrow chart, every second in a middling one, all in a wide one.
+ * It goes by the room the chart itself has, not by the window: half a laptop
+ * screen is narrower than a tablet.
+ */
+function thinned(fromLatest: number): string {
+  return cn(
+    fromLatest % 3 !== 0 && '@max-xs:invisible',
+    fromLatest % 2 !== 0 && '@xs:@max-xl:invisible',
+  );
+}
 
 export function ColumnChart({ title, note, series, groups, axis, empty }: ColumnChartProps) {
   const largest = Math.max(0, ...groups.flatMap(({ values }) => values));
@@ -33,7 +46,9 @@ export function ColumnChart({ title, note, series, groups, axis, empty }: Column
   const tallest = groups.findIndex(({ values }) => values[0] === largest);
 
   return (
-    <figure className="flex flex-col gap-3">
+    // A container: the labels are thinned by its width, and what is inside
+    // can never push whatever holds the chart wider than the screen.
+    <figure className="@container flex flex-col gap-3">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="text-sm font-medium">{title}</h3>
         {note ? <span className="text-xs text-ink-soft">{note}</span> : null}
@@ -104,16 +119,14 @@ export function ColumnChart({ title, note, series, groups, axis, empty }: Column
                 </div>
               </div>
 
-              <div className="mt-1.5 flex gap-1 text-[11px] text-ink-soft sm:gap-2">
+              <div data-axis-labels className="mt-1.5 flex gap-1 text-[11px] text-ink-soft sm:gap-2">
                 {groups.map((group, index) => (
                   // A label may be wider than its column: it stays centred under it.
                   <span
                     key={`${index}:${group.label}`}
                     className={cn(
                       'flex min-w-0 flex-1 justify-center',
-                      groups.length > CROWDED &&
-                        (groups.length - 1 - index) % 3 !== 0 &&
-                        'max-sm:invisible',
+                      groups.length > CROWDED && thinned(groups.length - 1 - index),
                     )}
                   >
                     <span className="whitespace-nowrap">{group.label}</span>

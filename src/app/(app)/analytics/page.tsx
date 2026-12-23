@@ -91,6 +91,9 @@ type MoneyProps = { figures: MoneyFigures; currency: Currency; period: Period };
 
 function Money({ figures, currency, period }: MoneyProps) {
   const amount = (minor: number): string => formatAmount(minor, currency);
+  // The last column is a month still under way: the chart says so, or a
+  // month that has just begun reads as a collapse beside the whole ones.
+  const thisMonth = figures.byMonth[figures.byMonth.length - 1]?.label;
   return (
     <section aria-label="Money" className={SECTION}>
       <h2 className={HEADING}>Money</h2>
@@ -131,11 +134,11 @@ function Money({ figures, currency, period }: MoneyProps) {
         </ul>
       </Card>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <Card>
           <ColumnChart
             title="Invoiced and received"
-            note={`Last ${period} months`}
+            note={`Last ${period} months · ${thisMonth} so far`}
             series={[
               { name: 'Invoiced', tone: 'chart-soft' },
               { name: 'Received', tone: 'chart' },
@@ -239,7 +242,7 @@ function Work({ work }: { work: WorkFigures }) {
         </ul>
       </Card>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <Card>
           <ColumnChart
             title="Tasks finished per week"

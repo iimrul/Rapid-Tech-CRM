@@ -58,7 +58,7 @@ export default async function HomePage() {
     <Panel tone="wash" className="flex flex-1 flex-col gap-6 p-5 md:p-8">
       <h1 className="text-3xl font-medium">Hello, {firstName}</h1>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <section aria-label="My day">
           <Card
             title="My day"

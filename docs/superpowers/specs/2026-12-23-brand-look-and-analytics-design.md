@@ -220,6 +220,13 @@ in two steps, on the white card by day and on the night card.
   kinds of bar, the figure printed on or above each bar where there is room,
   and the same figures as a table for a screen reader. An empty period says
   so in words.
+- **As built, after the review:** a chart writes a figure on its tallest and
+  its latest bar only (one kind of bar) and leaves the rest to the scale and
+  the table; the labels under a crowded chart are thinned by the room the
+  chart has (every third, every second, or all); the month chart names the
+  month still under way beside its title ("Dec so far"); and every screen
+  with charts is measured at 360, 412, 768, 1024, 1280 and 1440 px for
+  anything wider than the screen or running together.
 
 ### 8.3 Night mode
 

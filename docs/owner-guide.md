@@ -70,6 +70,10 @@ Good to know:
   down is less. When last month had nothing, it shows the plain difference instead of a percent.
 - **Weeks are counted back from today:** the last bar is the seven days ending today, the one
   before it the seven days before that, for twelve weeks.
+- **The last column of the month chart is this month so far**, and the chart says so beside its
+  title ("Dec so far"). Early in a month it is short because the month has only begun.
+- On a narrow screen a chart writes a date under every second or third bar, to keep them apart;
+  **Show the figures** has every one.
 - **Only sent invoices count** as invoiced: drafts and void invoices count for nothing, as on the
   Invoices screen. Received is by the date of each payment.
 - Under each chart, **Show the figures** opens the same numbers as a table.

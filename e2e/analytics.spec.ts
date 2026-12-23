@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { addDays } from '@/lib/dates';
 import { createInvoice, markInvoiceSent, recordPayment } from '@/server/invoices/service';
 import { completeTask } from '@/server/tasks/service';
+import { misfits, WIDTHS } from './fit';
 import { PEOPLE } from './fixtures';
 import {
   e2eToday,
@@ -56,9 +57,19 @@ async function business(): Promise<void> {
 
 const LONG_NAME = 'Northwind International Trading and Manufacturing Company (Bangladesh) Limited';
 
-/** A client with a very long name, and a sent invoice of 12,345,678.00. */
+/**
+ * A client with a very long name, a sent invoice of 12,345,678.00 with
+ * 11,222,333.00 of it paid, and a task finished today: every chart has
+ * something to draw, and both columns of Top clients hold a long amount.
+ */
 async function bigBusiness(): Promise<void> {
-  await sentInvoice(await seedClient(LONG_NAME), '12,345,678');
+  const admin = await viewerOf('admin');
+  const invoice = await sentInvoice(await seedClient(LONG_NAME), '12,345,678');
+  await recordPayment(admin, invoice, { date: e2eToday(), amount: '11,222,333', method: 'cash' });
+  await completeTask(
+    admin,
+    await seedTask({ title: 'Write the brief', assignee: 'admin' }, 'admin'),
+  );
 }
 
 test('an admin sees money, work and team', async ({ page }, testInfo) => {
@@ -77,7 +88,10 @@ test('an admin sees money, work and team', async ({ page }, testInfo) => {
     money.getByText('1,537.25 more than the same days of last month'),
   ).toBeAttached();
   await expect(money.getByText('412.75 more than the same days of last month')).toBeAttached();
-  await expect(money.getByRole('figure', { name: /Invoiced and received/ })).toBeVisible();
+  // The last column is a month still under way, and the chart says so.
+  await expect(money.getByRole('figure', { name: /Invoiced and received/ })).toContainText(
+    /Last 6 months · [A-Z][a-z]{2} so far/,
+  );
   const client = money.getByRole('link', { name: 'Acme Trading' });
   await expect(client).toHaveAttribute('href', /^\/clients\/[0-9a-f-]{36}$/);
 
@@ -154,15 +168,23 @@ test('says so when there is nothing yet', async ({ page }) => {
   await expect(team.getByRole('row', { name: new RegExp(PEOPLE.admin.name) })).toBeVisible();
 });
 
-test('fits the screen with twelve months, a large amount and a long name', async ({ page }) => {
+test('fits the screen with twelve months, large amounts and a long name', async ({
+  page,
+}, testInfo) => {
   await bigBusiness();
   await signIn(page, 'admin');
   await page.goto('/analytics?months=12');
   await expect(page.getByText('12,345,678.00').first()).toBeVisible();
+  await expect(page.getByText('11,222,333.00').first()).toBeVisible();
   await expect(page.getByRole('link', { name: LONG_NAME })).toBeVisible();
-  // Nothing pushes the page wider than the screen.
-  const fits = await page.evaluate(
-    () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-  );
-  expect(fits).toBe(true);
+  // Both charts are drawn: a chart of nothing is only a sentence, and fits anywhere.
+  await expect(page.locator('[data-axis-labels]')).toHaveCount(2);
+
+  const widths = WIDTHS[testInfo.project.name === 'phone' ? 'phone' : 'desktop'];
+  const found: string[] = [];
+  for (const width of widths) {
+    // At the two sizes people mostly use, no table needs sliding sideways either.
+    found.push(...(await misfits(page, width, width === 412 || width === 1440)));
+  }
+  expect(found).toEqual([]);
 });

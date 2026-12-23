@@ -5,6 +5,7 @@ import { leads } from '@/db/schema';
 import { addDays } from '@/lib/dates';
 import { createInvoice, markInvoiceSent, recordPayment } from '@/server/invoices/service';
 import { completeTask } from '@/server/tasks/service';
+import { misfits, WIDTHS } from './fit';
 import {
   e2eToday,
   reseed,
@@ -200,4 +201,29 @@ test('a member’s Home says nothing about money', async ({ page }) => {
   for (const trace of ['412.75', '1,537.25', '153725', 'Received', 'Outstanding']) {
     expect(sent).not.toContain(trace);
   }
+});
+
+const LONG_NAME = 'Northwind International Trading and Manufacturing Company (Bangladesh) Limited';
+
+test('Home fits the screen when names are very long', async ({ page }, testInfo) => {
+  const today = e2eToday();
+  const project = await seedProject({
+    name: `${LONG_NAME} website`,
+    clientId: await seedClient(LONG_NAME),
+    dueDate: addDays(today, 3),
+  });
+  await seedTask(
+    { title: `Write the handover notes for ${LONG_NAME}`, dueDate: today, projectId: project },
+    'admin',
+  );
+  await seedLead({ contactName: 'Bartholomew Featherstonehaugh-Cholmondeley', company: LONG_NAME });
+  await signIn(page, 'member');
+  await expect(section(page, 'My day').getByText(/Write the handover notes/)).toBeVisible();
+  await expect(section(page, 'Leads').getByText(LONG_NAME)).toBeVisible();
+  await expect(section(page, 'Projects').getByText(`${LONG_NAME} website`)).toBeVisible();
+
+  const widths = WIDTHS[testInfo.project.name === 'phone' ? 'phone' : 'desktop'];
+  const found: string[] = [];
+  for (const width of widths) found.push(...(await misfits(page, width, false)));
+  expect(found).toEqual([]);
 });
