@@ -55,11 +55,16 @@ const WEEKS: [string, number][] = [
   ['10 Dec', 3],
   ['17 Dec', 4],
 ];
+/** Too many to draw one bubble for each. */
+const LEADS: [string, number][] = [
+  ['Oct', 12],
+  ['Nov', 29],
+  ['Dec', 18],
+];
 const amount = (value: number): string =>
   value.toLocaleString('en-GB', { minimumFractionDigits: 2 });
 const short = (value: number): string =>
-  new Intl.NumberFormat('en-GB', { notation: 'compact' }).format(value);
-const whole = (value: number): string => (Number.isInteger(value) ? String(value) : '');
+  new Intl.NumberFormat('en', { notation: 'compact' }).format(value);
 
 function Section({ name, children }: { name: string; children: ReactNode }) {
   return (
@@ -297,8 +302,8 @@ export default function UiKitPage() {
               title="Invoiced and received"
               note="Last 6 months"
               series={[
-                { name: 'Invoiced', tone: 'chart-soft' },
-                { name: 'Received', tone: 'chart' },
+                { name: 'Invoiced', look: 'outlined' },
+                { name: 'Received', look: 'solid' },
               ]}
               groups={MONTHS.map(([label, invoiced, received]) => ({
                 label,
@@ -313,22 +318,36 @@ export default function UiKitPage() {
             <ColumnChart
               title="Tasks finished"
               note="Last 12 weeks"
-              series={[{ name: 'Tasks finished', tone: 'chart' }]}
+              series={[{ name: 'Tasks finished', look: 'solid' }]}
               groups={WEEKS.map(([label, count]) => ({
                 label,
                 values: [count],
                 texts: [String(count)],
               }))}
-              axis={whole}
+              axis={String}
+              empty="Nothing in this period yet."
+            />
+          </Card>
+          <Card>
+            <ColumnChart
+              title="Leads added"
+              note="Last 3 months"
+              series={[{ name: 'Leads added', look: 'solid' }]}
+              groups={LEADS.map(([label, count]) => ({
+                label,
+                values: [count],
+                texts: [String(count)],
+              }))}
+              axis={String}
               empty="Nothing in this period yet."
             />
           </Card>
           <Card>
             <ColumnChart
               title="A chart with nothing in it"
-              series={[{ name: 'Tasks finished', tone: 'chart' }]}
+              series={[{ name: 'Tasks finished', look: 'solid' }]}
               groups={WEEKS.map(([label]) => ({ label, values: [0], texts: ['0'] }))}
-              axis={whole}
+              axis={String}
               empty="Nothing in this period yet."
             />
           </Card>

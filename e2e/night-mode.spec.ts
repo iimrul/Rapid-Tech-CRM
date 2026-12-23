@@ -347,7 +347,7 @@ for (const look of ['light', 'dark'] as const) {
       expect(await unreadableText(page)).toEqual([]);
     });
 
-    test('the shared pieces are readable, with a dialog open and with a menu open', async ({ page }) => {
+    test('the shared pieces are readable, with a dialog, a menu or a chart in use', async ({ page }) => {
       await page.goto('/ui-kit');
       await page.waitForLoadState('networkidle');
       await expect(html(page)).toHaveAttribute('data-theme', look);
@@ -365,6 +365,13 @@ for (const look of ['light', 'dark'] as const) {
       // and letting go of the button picks an entry and shuts it.)
       await page.getByRole('button', { name: 'Open menu sample' }).press('Enter');
       await expect(page.getByRole('menu')).toBeVisible();
+      expect(await unreadableText(page)).toEqual([]);
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('menu')).toBeHidden();
+
+      // The column a chart is at: its figures, its label and its place on the scale.
+      await page.getByRole('slider', { name: 'Invoiced and received' }).press('End');
+      await expect(page.locator('[data-reading]')).toBeVisible();
       expect(await unreadableText(page)).toEqual([]);
     });
   });

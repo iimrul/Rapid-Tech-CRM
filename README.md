@@ -12,7 +12,7 @@ A private CRM for Rapid Tech: one place for the team to keep leads, clients, pro
 - Invoices and payments, for admins only: drafts, a number when sent, part payments, Paid and Overdue, a PDF to send, and what each client and project was billed and has paid.
 - Settings, for admins only: the business's details and logo for invoices, the currency, invoice numbering and the time zone.
 - Home: what is due today, the open leads, the projects due soon, the tasks finished this month, what happened lately, and for admins the money owed.
-- Analytics, third in the menu: how the business is doing, in plain bar charts. **Work** (tasks finished each week, open and overdue tasks, active projects by kind of work and by stage) and **Team** (each person's open, overdue and finished tasks) are for everyone; **Money** (invoiced and received by month, what is outstanding and overdue, the clients invoiced most) is for admins only. "This month" is set against the same days of last month.
+- Analytics, third in the menu: how the business is doing, in bubble and bar charts. Pointing at a column of bubbles, or tapping it, shows its exact figures. **Work** (tasks finished each week, open and overdue tasks, active projects by kind of work and by stage) and **Team** (each person's open, overdue and finished tasks) are for everyone; **Money** (invoiced and received by month, what is outstanding and overdue, the clients invoiced most) is for admins only. "This month" is set against the same days of last month.
 - Search, in the bar at the top: leads, clients, contacts, projects and tasks by name, and for admins invoices by number.
 - A timeline of what happened, on every lead, client and project.
 

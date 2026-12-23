@@ -68,11 +68,19 @@ Good to know:
 - **The small arrow beside "this month"** compares it with the same days of last month: on the
   10th, the 1st to the 10th of this month against the 1st to the 10th of the last. Up is more,
   down is less. When last month had nothing, it shows the plain difference instead of a percent.
-- **Weeks are counted back from today:** the last bar is the seven days ending today, the one
+- **Reading the bubble charts:** each column is a month or a week, and the taller it is, the more
+  there was. Where one bubble stands for more than one, the chart says how much ("1 bubble =
+  500"); a smaller bubble on top is the part left over. In the money chart, outlined bubbles are
+  what was invoiced and full ones what was received.
+- **Point at a column, or tap it on a phone,** to see its exact figures. On a phone they stay until
+  you tap somewhere else, and you can slide a finger sideways along the chart to go from one
+  column to the next. With the keyboard, press Tab until the chart has a ring around it, then use
+  the left and right arrow keys.
+- **Weeks are counted back from today:** the last column is the seven days ending today, the one
   before it the seven days before that, for twelve weeks.
 - **The last column of the month chart is this month so far**, and the chart says so beside its
   title ("Dec so far"). Early in a month it is short because the month has only begun.
-- On a narrow screen a chart writes a date under every second or third bar, to keep them apart;
+- On a narrow screen a chart writes a date under every second or third column, to keep them apart;
   **Show the figures** has every one.
 - **Only sent invoices count** as invoiced: drafts and void invoices count for nothing, as on the
   Invoices screen. Received is by the date of each payment.

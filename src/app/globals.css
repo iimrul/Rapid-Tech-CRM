@@ -41,9 +41,8 @@
   --color-attention: #834f00;
   /* The blue end of the wash behind an open record. */
   --color-wash: #e4edff;
-  /* A chart's bars: the main ones, and the second ones beside them. */
+  /* A chart's bubbles and bars. */
   --color-chart: #0063fd;
-  --color-chart-soft: #8db8ff;
   /* The word "CRM" under the logo. */
   --color-brand-panel-ink: #9cc2ff;
 
@@ -88,7 +87,6 @@ html {
     --color-attention: #f0b45a;
     --color-wash: #14254a;
     --color-chart: #6fa8ff;
-    --color-chart-soft: #1f4fa8;
     --color-brand-panel-ink: #9cc2ff;
   }
 }

@@ -8,8 +8,10 @@ export const WIDTHS = { phone: [360, 412], desktop: [768, 1024, 1280, 1440] };
 
 /**
  * What does not fit at this width: the page or its scrolling area wider than
- * the screen, labels under a chart running into each other, and (when
- * `tables` is asked for) a table that has to be slid sideways inside its card.
+ * the screen, labels under a chart running into each other, a column's figures
+ * (when a chart shows them) reaching past the chart's card or over its title,
+ * and (when `tables` is asked for) a table that has to be slid sideways inside
+ * its card.
  * From 768px up the scrolling area is its own box, so the page alone would
  * never show a fault there.
  */
@@ -39,6 +41,24 @@ export async function misfits(page: Page, width: number, tables: boolean): Promi
             found.push(`at ${width}px the labels "${before.text}" and "${text}" run together`);
           }
         });
+      });
+      document.querySelectorAll('[data-reading]').forEach((figures) => {
+        const chart = figures.closest('figure');
+        const card = chart?.parentElement?.getBoundingClientRect();
+        const title = chart?.querySelector('figcaption')?.getBoundingClientRect();
+        if (!card || !title) {
+          found.push(`at ${width}px the figures "${figures.textContent}" belong to no chart`);
+          return;
+        }
+        const { left, right, top } = figures.getBoundingClientRect();
+        const past = Math.round(Math.max(card.left - left, right - card.right));
+        if (past > 0) {
+          found.push(`at ${width}px the figures "${figures.textContent}" reach ${past}px past the card`);
+        }
+        const covered = Math.round(title.bottom - top);
+        if (covered > 0) {
+          found.push(`at ${width}px the figures "${figures.textContent}" cover ${covered}px of the title`);
+        }
       });
       return found;
     },

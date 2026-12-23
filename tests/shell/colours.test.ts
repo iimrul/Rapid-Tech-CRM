@@ -154,7 +154,7 @@ it('the choice the keyboard is on, in a menu or a list of clients, is pale blue'
   }
 });
 
-const BRAND_ROLES = ['brand', 'brand-deep', 'brand-soft', 'good', 'attention', 'wash', 'chart', 'chart-soft', 'brand-panel-ink'];
+const BRAND_ROLES = ['brand', 'brand-deep', 'brand-soft', 'good', 'attention', 'wash', 'chart', 'brand-panel-ink'];
 
 /** `top` at that strength over `under`, as the browser mixes a tint such as bg-good/12. */
 function over(top: string, strength: number, under: string): string {
@@ -211,7 +211,7 @@ describe.each([
     expect(tooFaint).toEqual([]);
   });
 
-  it('give a chart bars that stand out from the card, at least 3 to 1', () => {
+  it('give a chart bubbles and bars that stand out from the card, at least 3 to 1', () => {
     expect(contrast(look.chart ?? '#000000', look.card ?? '#000000')).toBeGreaterThanOrEqual(3);
   });
 });

@@ -29,9 +29,6 @@ export const metadata = { title: 'Analytics' };
 const first = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
 
-/** A count on a chart's scale: whole numbers only. */
-const whole = (value: number): string => (Number.isInteger(value) ? String(value) : '');
-
 const SHORT = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 /** An amount on a chart's scale, in few letters: 1.5K, 20M. */
 const shortAmount = (minor: number): string => SHORT.format(minor / 100);
@@ -140,8 +137,8 @@ function Money({ figures, currency, period }: MoneyProps) {
             title="Invoiced and received"
             note={`Last ${period} months · ${thisMonth} so far`}
             series={[
-              { name: 'Invoiced', tone: 'chart-soft' },
-              { name: 'Received', tone: 'chart' },
+              { name: 'Invoiced', look: 'outlined' },
+              { name: 'Received', look: 'solid' },
             ]}
             groups={figures.byMonth.map(({ label, invoiced, received }) => ({
               label,
@@ -149,6 +146,7 @@ function Money({ figures, currency, period }: MoneyProps) {
               texts: [amount(invoiced), amount(received)],
             }))}
             axis={shortAmount}
+            whole={100}
             empty="Nothing invoiced or received in this period yet."
           />
         </Card>
@@ -247,13 +245,13 @@ function Work({ work }: { work: WorkFigures }) {
           <ColumnChart
             title="Tasks finished per week"
             note="Last 12 weeks"
-            series={[{ name: 'Tasks finished', tone: 'chart' }]}
+            series={[{ name: 'Tasks finished', look: 'solid' }]}
             groups={work.finishedByWeek.map(({ label, count }) => ({
               label,
               values: [count],
               texts: [String(count)],
             }))}
-            axis={whole}
+            axis={String}
             empty="No tasks finished in these weeks yet."
           />
         </Card>

@@ -1,11 +1,12 @@
-import { cn } from '@/lib/cn';
-import { barPercent, niceMax } from './scale';
+import { BubblePlot, type BubbleSeries } from './bubble-plot';
+import { Bubbles } from './bubbles';
+import { bubbleScale } from './scale';
 
-// A bar chart of upright columns, made of plain boxes on the server: no
-// drawing, no script. Hovering a column names it; the same figures are in a
-// table underneath, which is what a screen reader meets.
+// A chart of columns, each a stack of bubbles: as many as the figure has of
+// what one bubble stands for. The figures are worked out and written on the
+// server; the drawing follows the pointer in the browser. The same figures are
+// in a table underneath, for whoever cannot point or cannot see.
 
-export type ColumnSeries = { name: string; tone: 'chart' | 'chart-soft' };
 /** One place along the bottom: a value and its written form for each series. */
 export type ColumnGroup = { label: string; values: number[]; texts: string[] };
 
@@ -13,128 +14,80 @@ type ColumnChartProps = {
   title: string;
   /** A few words beside the title, such as what is being counted. */
   note?: string;
-  series: ColumnSeries[];
+  /** What each value of a group is. The last one is the one read off the scale. */
+  series: BubbleSeries[];
   groups: ColumnGroup[];
-  /** Writes a figure on the scale; '' for one that is not to be written. */
+  /** Writes a figure on the scale. */
   axis: (value: number) => string;
+  /** The least one bubble stands for: 1, or 100 for amounts kept in hundredths. */
+  whole?: number;
   /** What to say when there is nothing to draw. */
   empty: string;
 };
 
-const FILL = { chart: 'bg-chart', 'chart-soft': 'bg-chart-soft' } as const;
-/** Past this many groups there is not always room for a label under each. */
-const CROWDED = 8;
-
-/**
- * Which labels a crowded chart keeps, counted back from the latest: every
- * third in a narrow chart, every second in a middling one, all in a wide one.
- * It goes by the room the chart itself has, not by the window: half a laptop
- * screen is narrower than a tablet.
- */
-function thinned(fromLatest: number): string {
-  return cn(
-    fromLatest % 3 !== 0 && '@max-xs:invisible',
-    fromLatest % 2 !== 0 && '@xs:@max-xl:invisible',
-  );
-}
-
-export function ColumnChart({ title, note, series, groups, axis, empty }: ColumnChartProps) {
+export function ColumnChart({
+  title,
+  note,
+  series,
+  groups,
+  axis,
+  whole = 1,
+  empty,
+}: ColumnChartProps) {
   const largest = Math.max(0, ...groups.flatMap(({ values }) => values));
-  const top = niceMax(largest);
+  const { unit, rows, lines } = bubbleScale(largest, whole);
+  // Whoever counts the bubbles has to know what one is, unless it is simply one.
+  const key = largest > 0 && unit > whole ? `1 bubble = ${axis(unit)}` : null;
   // With one kind of column there is room to write a figure on the latest and on the tallest.
   const alone = series.length === 1;
   const tallest = groups.findIndex(({ values }) => values[0] === largest);
 
   return (
-    // A container: the labels are thinned by its width, and what is inside
-    // can never push whatever holds the chart wider than the screen.
-    <figure className="@container flex flex-col gap-3">
+    // A container: the drawing goes by its width, and what is inside can never
+    // push whatever holds the chart wider than the screen.
+    <figure className="group/chart @container flex flex-col gap-3">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="text-sm font-medium">{title}</h3>
         {note ? <span className="text-xs text-ink-soft">{note}</span> : null}
       </figcaption>
 
-      {alone ? null : (
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
-          {series.map(({ name, tone }) => (
-            <li key={name} className="flex items-center gap-1.5">
-              <span aria-hidden="true" className={cn('size-2.5 rounded-[3px]', FILL[tone])} />
-              {name}
-            </li>
-          ))}
-        </ul>
+      {alone && !key ? null : (
+        // A narrow chart shows a column's figures in this place, each with its bubble.
+        <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-ink-soft group-has-[[data-reading]]/chart:@max-sm:invisible">
+          {alone ? null : (
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 [--bubble:0.75rem]">
+              {series.map(({ name, look }) => (
+                <li key={name} className="flex items-center gap-1.5">
+                  <Bubbles sizes={[1]} look={look} />
+                  {name}
+                </li>
+              ))}
+            </ul>
+          )}
+          {key ? <span>{key}</span> : null}
+        </div>
       )}
 
       {largest === 0 ? (
         <p className="py-10 text-center text-sm text-ink-soft">{empty}</p>
       ) : (
         <>
-          <div aria-hidden="true" className="flex gap-2 pt-5">
-            {/* The scale: nothing, half and the top. */}
-            <div className="relative h-40 w-9 shrink-0 text-[11px] text-ink-soft tabular-nums">
-              {[0, 0.5, 1].map((share) => (
-                <span
-                  key={share}
-                  className="absolute right-0 translate-y-1/2 leading-none"
-                  style={{ bottom: `${share * 100}%` }}
-                >
-                  {axis(top * share)}
-                </span>
-              ))}
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <div className="relative h-40">
-                {[0, 0.5, 1].map((share) => (
-                  <div
-                    key={share}
-                    className="absolute inset-x-0 border-t border-line"
-                    style={{ bottom: `${share * 100}%` }}
-                  />
-                ))}
-                <div className="absolute inset-0 flex items-end gap-1 sm:gap-2">
-                  {groups.map((group, index) => (
-                    <div
-                      key={`${index}:${group.label}`}
-                      className="relative flex h-full min-w-0 flex-1 items-end justify-center gap-0.5"
-                    >
-                      {series.map(({ name, tone }, at) => (
-                        <div
-                          key={name}
-                          title={`${group.label} · ${name} ${group.texts[at]}`}
-                          className={cn('w-full max-w-6 rounded-t-[4px]', FILL[tone])}
-                          style={{ height: `${barPercent(group.values[at] ?? 0, top)}%` }}
-                        />
-                      ))}
-                      {alone && (index === groups.length - 1 || index === tallest) ? (
-                        <span
-                          className="absolute left-1/2 -translate-x-1/2 text-[11px] leading-none font-medium whitespace-nowrap text-ink tabular-nums"
-                          style={{ bottom: `calc(${barPercent(group.values[0] ?? 0, top)}% + 3px)` }}
-                        >
-                          {group.texts[0]}
-                        </span>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div data-axis-labels className="mt-1.5 flex gap-1 text-[11px] text-ink-soft sm:gap-2">
-                {groups.map((group, index) => (
-                  // A label may be wider than its column: it stays centred under it.
-                  <span
-                    key={`${index}:${group.label}`}
-                    className={cn(
-                      'flex min-w-0 flex-1 justify-center',
-                      groups.length > CROWDED && thinned(groups.length - 1 - index),
-                    )}
-                  >
-                    <span className="whitespace-nowrap">{group.label}</span>
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
+          <BubblePlot
+            // Another set of columns starts with none of them being read.
+            key={groups.map(({ label }) => label).join()}
+            name={title}
+            series={series}
+            columns={groups.map(({ label, values, texts }, index) => ({
+              label,
+              values,
+              texts,
+              onScale: axis(values[series.length - 1]),
+              over: alone && (index === groups.length - 1 || index === tallest) ? texts[0] : '',
+            }))}
+            unit={unit}
+            rows={rows}
+            lines={lines.map((row) => ({ row, text: axis(row * unit) }))}
+          />
 
           <details className="text-xs text-ink-soft">
             <summary className="w-fit cursor-pointer rounded-full py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">

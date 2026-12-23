@@ -152,16 +152,16 @@ stylesheet, `src/app/globals.css`, is the one place they are kept):
 | attention | `#834F00` | `#F0B45A` | needs attention |
 | danger | `#AE2727` | `#F29494` | overdue, errors, less than last month |
 | wash | `#E4EDFF` | `#14254A` | the wash behind a record, fading to the panel colour |
-| chart | `#0063FD` | `#6FA8FF` | a chart’s main bars |
-| chart-soft | `#8DB8FF` | `#1F4FA8` | a chart’s second bars |
+| chart | `#0063FD` | `#6FA8FF` | a chart’s bubbles and bars |
 | focus | `#0E1726` | `#EEF2F8` | the ring that shows where the keyboard is |
 | scrim | `#0E1726` | `#000000` | the veil behind a dialog |
 | brand-panel | `#0B1730` | `#0B1730` | the panel behind the white logo on the sign-in screen |
 
 Green, amber and red are darker by day than first drawn, and the soft text is
 a darker slate, so that each reads at 4.5 to 1 or better on its own pale chip
-as well as on a card. The charts' two blues pass the palette check as one hue
-in two steps, on the white card by day and on the night card.
+as well as on a card. Everything a chart draws is one blue, 5 to 1 against the
+card by day and 6.5 to 1 at night; two kinds of column are told apart by their
+form, outlined and filled, not by a second shade.
 
 - **Selected things are quiet.** The selected menu entry, list card and tab
   are pale blue with blue text, where today they are a solid lime block.
@@ -227,6 +227,23 @@ in two steps, on the white card by day and on the night card.
   month still under way beside its title ("Dec so far"); and every screen
   with charts is measured at 360, 412, 768, 1024, 1280 and 1440 px for
   anything wider than the screen or running together.
+- **Changed after the first version, at the owner's request** (a picture of a
+  dashboard whose chart is made of round bubbles): the two upright charts are
+  columns of bubbles instead of bars. The sideways bars stay bars.
+  - One bubble is one round amount, chosen so that the tallest column has at
+    most 14 and never a part of a task. What is left over is a smaller bubble
+    with its share of the area. The chart says what a bubble stands for
+    ("1 bubble = 500") unless that is simply one.
+  - Invoiced is outlined and received is filled, in the one blue.
+  - The column pointed at, tapped, or reached with the arrow keys stays bright
+    while the others step back; a small card gives its exact figures and a
+    dashed line leads to its place on the scale. No figure is only there: the
+    table under the chart has every one.
+  - On a touch screen a finger still slides and zooms the page from a chart. A
+    tap picks a column, a sideways slide goes from one to the next, and a tap
+    somewhere else puts the card away.
+  - Not taken from the picture: projected figures (section 2), the drop-downs
+    (the period buttons do that) and the download button (section 4).
 
 ### 8.3 Night mode
 
@@ -252,6 +269,8 @@ not change.
 5. "This month" is compared with the same days of last month.
 6. The period is the last 3, 6 or 12 months. No free choice of dates.
 7. Charts are drawn by the CRM itself: plain bars, no hover effects.
+   *Changed since at the owner's request:* the two upright charts are now
+   columns of bubbles that show a column's exact figures (8.2).
 8. Invoice PDFs and emails keep their present look.
 9. Weeks are counted back from today (seven days ending today, then the
    seven before), not Monday to Sunday or Sunday to Saturday; the weekly

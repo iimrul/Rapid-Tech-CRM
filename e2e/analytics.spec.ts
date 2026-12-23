@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { monthsBack } from '@/lib/analytics';
 import { addDays } from '@/lib/dates';
 import { createInvoice, markInvoiceSent, recordPayment } from '@/server/invoices/service';
 import { completeTask } from '@/server/tasks/service';
@@ -20,14 +21,17 @@ import {
 
 test.beforeEach(reseed);
 
-/** A sent invoice of one line, issued today and due in 30 days. */
-async function sentInvoice(clientId: string, unitPrice: string): Promise<string> {
+/** A sent invoice of one line, issued today unless a day is given, and due 30 days later. */
+async function sentInvoice(
+  clientId: string,
+  unitPrice: string,
+  issueDate = e2eToday(),
+): Promise<string> {
   const admin = await viewerOf('admin');
-  const today = e2eToday();
   const { id } = await createInvoice(admin, {
     clientId,
-    issueDate: today,
-    dueDate: addDays(today, 30),
+    issueDate,
+    dueDate: addDays(issueDate, 30),
     lines: [{ description: 'Design', quantity: '1', unitPrice }],
   });
   await markInvoiceSent(admin, id);
@@ -60,12 +64,19 @@ const LONG_NAME = 'Northwind International Trading and Manufacturing Company (Ba
 /**
  * A client with a very long name, a sent invoice of 12,345,678.00 with
  * 11,222,333.00 of it paid, and a task finished today: every chart has
- * something to draw, and both columns of Top clients hold a long amount.
+ * something to draw, and both columns of Top clients hold a long amount. The
+ * same was invoiced and paid in the two months in the middle of the year, where
+ * the card with a month's figures has the least room beside its column.
  */
 async function bigBusiness(): Promise<void> {
   const admin = await viewerOf('admin');
-  const invoice = await sentInvoice(await seedClient(LONG_NAME), '12,345,678');
-  await recordPayment(admin, invoice, { date: e2eToday(), amount: '11,222,333', method: 'cash' });
+  const client = await seedClient(LONG_NAME);
+  const today = e2eToday();
+  const year = monthsBack(today, 12);
+  for (const date of [year[5].from, year[6].from, today]) {
+    const invoice = await sentInvoice(client, '12,345,678', date);
+    await recordPayment(admin, invoice, { date, amount: '11,222,333', method: 'cash' });
+  }
   await completeTask(
     admin,
     await seedTask({ title: 'Write the brief', assignee: 'admin' }, 'admin'),
@@ -92,6 +103,11 @@ test('an admin sees money, work and team', async ({ page }, testInfo) => {
   await expect(money.getByRole('figure', { name: /Invoiced and received/ })).toContainText(
     /Last 6 months · [A-Z][a-z]{2} so far/,
   );
+  // Its columns give their exact amounts, this month's to begin with.
+  await expect(money.getByRole('slider', { name: 'Invoiced and received' })).toHaveAttribute(
+    'aria-valuetext',
+    /^[A-Z][a-z]{2}: Invoiced 1,537\.25, Received 412\.75$/,
+  );
   const client = money.getByRole('link', { name: 'Acme Trading' });
   await expect(client).toHaveAttribute('href', /^\/clients\/[0-9a-f-]{36}$/);
 
@@ -99,6 +115,9 @@ test('an admin sees money, work and team', async ({ page }, testInfo) => {
   await expect(work.getByText('2 more than the same days of last month')).toBeAttached();
   await work.getByText('Show the figures').first().click();
   await expect(work.getByRole('table', { name: 'Tasks finished per week' })).toBeVisible();
+  // Two tasks finished this week are two bubbles.
+  const thisWeek = work.locator('[data-column]').last();
+  await expect(thisWeek.locator('circle')).toHaveCount(2);
   await expect(work.getByText('Websites & software').first()).toBeVisible();
 
   // The admin: one open task, which is overdue, and two finished.
@@ -178,13 +197,28 @@ test('fits the screen with twelve months, large amounts and a long name', async 
   await expect(page.getByText('11,222,333.00').first()).toBeVisible();
   await expect(page.getByRole('link', { name: LONG_NAME })).toBeVisible();
   // Both charts are drawn: a chart of nothing is only a sentence, and fits anywhere.
-  await expect(page.locator('[data-axis-labels]')).toHaveCount(2);
+  await expect(page.getByRole('slider')).toHaveCount(2);
 
   const widths = WIDTHS[testInfo.project.name === 'phone' ? 'phone' : 'desktop'];
   const found: string[] = [];
   for (const width of widths) {
     // At the two sizes people mostly use, no table needs sliding sideways either.
     found.push(...(await misfits(page, width, width === 412 || width === 1440)));
+
+    // Nor does anything stick out when a chart shows a column's figures, whichever column it is.
+    for (const plot of await page.getByRole('slider').all()) {
+      // Just after the page opens, the chart may not be listening yet.
+      await expect(async () => {
+        await plot.press('End');
+        await expect(page.locator('[data-reading]')).toBeVisible({ timeout: 1_000 });
+      }).toPass({ timeout: 30_000 });
+      for (let column = 12; column > 0; column -= 1) {
+        found.push(...(await misfits(page, width, false)));
+        await plot.press('ArrowLeft');
+      }
+      await plot.press('Escape');
+      await expect(page.locator('[data-reading]')).toHaveCount(0);
+    }
   }
   expect(found).toEqual([]);
 });
