@@ -22,7 +22,7 @@ type MenuProps = {
 };
 
 const itemClass =
-  'flex cursor-pointer items-center rounded-xl px-3 py-2 text-sm outline-none select-none data-[highlighted]:bg-panel';
+  'flex cursor-pointer items-center rounded-xl px-3 py-2 text-sm outline-none select-none data-[highlighted]:bg-brand-soft';
 
 export function Menu({ trigger, items, align = 'end' }: MenuProps) {
   const [open, setOpen] = useState(false);

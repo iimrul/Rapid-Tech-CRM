@@ -22,8 +22,8 @@ function PersonRow({ person, isSelf }: { person: TeamPerson; isSelf: boolean }) 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="truncate text-base font-medium">{person.name}</p>
-            {isSelf ? <Badge tone="teal">You</Badge> : null}
-            <Badge tone={isAdmin ? 'lime' : 'neutral'}>{isAdmin ? 'Admin' : 'Member'}</Badge>
+            {isSelf ? <Badge tone="neutral">You</Badge> : null}
+            <Badge tone={isAdmin ? 'brand' : 'neutral'}>{isAdmin ? 'Admin' : 'Member'}</Badge>
             {person.active ? null : <Badge tone="danger">Deactivated</Badge>}
           </div>
           <p className="truncate text-sm text-ink-soft">{person.email}</p>

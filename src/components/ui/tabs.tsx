@@ -24,7 +24,7 @@ export function Tabs({ tabs, activeId, className }: TabsProps) {
                 className={cn(
                   'inline-flex h-9 items-center rounded-full px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
                   active
-                    ? 'bg-ink text-on-solid'
+                    ? 'bg-brand-soft font-medium text-brand-deep'
                     : 'border border-line bg-card/40 text-ink-soft hover:bg-card',
                 )}
               >

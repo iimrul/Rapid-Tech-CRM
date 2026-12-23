@@ -43,7 +43,9 @@ export function SideMenu({ sections, pathname, collapsed = false, onNavigate }: 
                     className={cn(
                       'flex h-11 items-center gap-3 rounded-full text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
                       collapsed ? 'w-11 justify-center' : 'px-4',
-                      active ? 'on-light bg-lime font-medium text-ink' : 'text-ink hover:bg-card/70',
+                      active
+                        ? 'bg-brand-soft font-medium text-brand-deep'
+                        : 'text-ink hover:bg-card/70',
                     )}
                   >
                     <Icon aria-hidden="true" className="size-[18px] shrink-0" />

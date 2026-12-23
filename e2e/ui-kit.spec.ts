@@ -28,6 +28,11 @@ test('the showcase renders every shared component', async ({ page }, testInfo) =
   for (const name of COMPONENTS) {
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
   }
+  // The Rapid Tech look's own pieces: the pale-blue button and the badge tones.
+  await expect(page.getByRole('button', { name: 'Soft', exact: true })).toBeVisible();
+  for (const tone of ['Brand', 'Good', 'Attention']) {
+    await expect(page.getByText(tone, { exact: true })).toBeVisible();
+  }
 
   await page.screenshot({
     path: `test-results/ui-kit-${testInfo.project.name}.png`,

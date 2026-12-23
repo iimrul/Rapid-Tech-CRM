@@ -34,10 +34,10 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const STATUS_TONES: Record<TaskStatus, 'neutral' | 'lime' | 'teal'> = {
+const STATUS_TONES: Record<TaskStatus, 'neutral' | 'brand' | 'good'> = {
   todo: 'neutral',
-  in_progress: 'teal',
-  done: 'lime',
+  in_progress: 'brand',
+  done: 'good',
 };
 
 type TaskDetailViewProps = {
@@ -144,7 +144,7 @@ export function TaskDetailView({
           </PillButton>
         ) : (
           <PillButton
-            variant="lime"
+            variant="soft"
             icon={CircleCheckBig}
             disabled={working}
             onClick={() => ask(() => completeTaskAction(task.id))}

@@ -55,7 +55,7 @@ export function Bell() {
       {unread > 0 ? (
         <span
           aria-hidden="true"
-          className="absolute -top-1 -right-1 min-w-5 rounded-full bg-ink px-1 text-center text-[11px] leading-5 font-medium text-on-solid"
+          className="absolute -top-1 -right-1 min-w-5 rounded-full bg-brand px-1 text-center text-[11px] leading-5 font-medium text-on-solid"
         >
           {unread > 99 ? '99+' : unread}
         </span>

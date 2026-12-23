@@ -2,9 +2,9 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 const tones = {
-  white: 'bg-card',
-  glass: 'bg-card/60 backdrop-blur-sm',
-  lime: 'on-light bg-lime',
+  white: 'border border-line bg-card',
+  glass: 'border border-line/60 bg-card/60 backdrop-blur-sm',
+  soft: 'bg-brand-soft',
 } as const;
 
 type CardProps = {

@@ -1,6 +1,8 @@
 // What an invoice is said to be. Only Draft, Sent and Void are kept; Partly
 // paid and Paid are worked out from its payments, never set by hand.
 
+import type { BadgeTone } from '@/components/ui/badge';
+
 export type StoredInvoiceStatus = 'draft' | 'sent' | 'void';
 
 export const INVOICE_STATUSES_SHOWN = ['draft', 'sent', 'partly_paid', 'paid', 'void'] as const;
@@ -14,14 +16,12 @@ export const INVOICE_STATUS_LABELS: Record<InvoiceStatusShown, string> = {
   void: 'Void',
 };
 
-export const INVOICE_STATUS_TONES: Record<
-  InvoiceStatusShown,
-  'neutral' | 'lime' | 'teal' | 'danger'
-> = {
+/** The colour a status is shown in (one of the Badge's tones): blue while money is awaited, green once paid. */
+export const INVOICE_STATUS_TONES: Record<InvoiceStatusShown, BadgeTone> = {
   draft: 'neutral',
-  sent: 'lime',
-  partly_paid: 'lime',
-  paid: 'teal',
+  sent: 'brand',
+  partly_paid: 'brand',
+  paid: 'good',
   void: 'neutral',
 };
 

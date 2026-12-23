@@ -114,10 +114,8 @@ it('no screen names a fixed white or black, which night mode could not change', 
   expect(lines.filter(({ path, text }) => path !== paper && fixed.test(text)).map(({ at }) => at)).toEqual([]);
 });
 
-it('what sits on lime or on an avatar keeps the day colours', () => {
-  const lime = lines.filter(({ path, text }) => path.endsWith('.tsx') && /\bbg-lime\b/.test(text));
-  expect(lime.length).toBeGreaterThan(5);
-  expect(lime.filter(({ text }) => !text.includes('on-light')).map(({ at }) => at)).toEqual([]);
+it('an avatar keeps the day colours at night', () => {
+  // Its soft background colours are bright in both looks.
   expect(readFileSync('src/components/ui/avatar.tsx', 'utf8')).toContain('on-light');
 });
 
@@ -167,13 +165,13 @@ describe('the ring that shows where the keyboard is', () => {
   });
 });
 
-it('the choice the keyboard is on in a list of clients is shaded as in the menus', () => {
-  // On the wash colour it could not be told from the list behind it at night.
+it('the choice the keyboard is on, in a menu or a list of clients, is pale blue', () => {
+  // It has to be told from the card behind it, by day and by night.
   const picker = readFileSync('src/components/ui/client-picker.tsx', 'utf8');
-  expect(picker).toContain("index === active && 'bg-panel'");
-  expect(readFileSync('src/components/ui/menu.tsx', 'utf8')).toContain('data-[highlighted]:bg-panel');
+  expect(picker).toContain("index === active && 'bg-brand-soft'");
+  expect(readFileSync('src/components/ui/menu.tsx', 'utf8')).toContain('data-[highlighted]:bg-brand-soft');
   for (const look of [day, night]) {
-    expect(contrast(look.panel ?? '#000000', look.card ?? '#000000')).toBeGreaterThanOrEqual(1.1);
+    expect(contrast(look['brand-soft'] ?? '#000000', look.card ?? '#000000')).toBeGreaterThanOrEqual(1.1);
   }
 });
 
@@ -237,4 +235,56 @@ describe.each([
 it('the brand colour is the logo’s blue: the vivid one by day, the lighter one by night', () => {
   expect(day.brand).toBe('#0063fd');
   expect(night.brand).toBe('#3a86ff');
+});
+
+const SHARED_PIECES = [
+  ...['badge', 'card', 'pill-button', 'tabs', 'stage-bar', 'list-card', 'icon-button', 'empty-state'].map(
+    (name) => `src/components/ui/${name}.tsx`,
+  ),
+  'src/components/shell/side-menu.tsx',
+  'src/components/shell/bell.tsx',
+  'src/app/error.tsx',
+  'src/app/ui-kit/page.tsx',
+];
+// The old look's two colours, as a class name, a tone or a word in a note.
+const OLD_COLOUR = /\b(?:lime|teal)\b/i;
+
+it('the shared pieces name no lime and no teal', () => {
+  const left = lines.filter(({ path, text }) => SHARED_PIECES.includes(path) && OLD_COLOUR.test(text));
+  expect(left.map(({ at }) => at)).toEqual([]);
+});
+
+it('the main button is the brand blue, and what is selected is the pale blue', () => {
+  const read = (path: string): string => readFileSync(path, 'utf8');
+  // Hovering deepens the blue: fading it would leave its lettering too faint.
+  expect(read('src/components/ui/pill-button.tsx')).toContain("primary: 'bg-brand text-on-solid hover:bg-brand-deep'");
+  for (const path of ['src/components/ui/tabs.tsx', 'src/components/ui/list-card.tsx', 'src/components/shell/side-menu.tsx']) {
+    expect(read(path), path).toContain('bg-brand-soft');
+    expect(read(path), path).toContain('text-brand-deep');
+  }
+  expect(read('src/components/ui/card.tsx')).toContain("white: 'border border-line bg-card'");
+  for (const look of [day, night]) {
+    expect(contrast(look['on-solid'] ?? '#000000', look['brand-deep'] ?? '#000000')).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+it('a status tone is one of the five the badge knows', async () => {
+  const { PROJECT_STATUS_TONES } = await import('@/lib/project-stages');
+  const { LEAD_STAGE_TONES } = await import('@/lib/lead-stages');
+  const { INVOICE_STATUS_TONES } = await import('@/lib/invoice-status');
+  // Blue is under way, green is finished well.
+  expect(PROJECT_STATUS_TONES.active).toBe('brand');
+  expect(PROJECT_STATUS_TONES.completed).toBe('good');
+  expect(LEAD_STAGE_TONES.won).toBe('good');
+  expect(INVOICE_STATUS_TONES.sent).toBe('brand');
+  expect(INVOICE_STATUS_TONES.partly_paid).toBe('brand');
+  expect(INVOICE_STATUS_TONES.paid).toBe('good');
+  const known = ['neutral', 'brand', 'good', 'attention', 'danger'];
+  for (const tone of [
+    ...Object.values(PROJECT_STATUS_TONES),
+    ...Object.values(LEAD_STAGE_TONES),
+    ...Object.values(INVOICE_STATUS_TONES),
+  ]) {
+    expect(known).toContain(tone);
+  }
 });

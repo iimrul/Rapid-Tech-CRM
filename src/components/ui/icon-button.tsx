@@ -25,7 +25,7 @@ export function IconButton({
       className={cn(
         'inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-50',
         variant === 'solid'
-          ? 'bg-ink text-on-solid hover:bg-ink/85'
+          ? 'bg-brand text-on-solid hover:bg-brand-deep'
           : 'border border-line bg-card/50 text-ink hover:bg-card',
         className,
       )}

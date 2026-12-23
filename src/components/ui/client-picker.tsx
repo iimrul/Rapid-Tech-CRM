@@ -124,7 +124,7 @@ export function ClientPicker({ label, name, clients, required, error }: ClientPi
               onMouseEnter={() => setActive(index)}
               className={cn(
                 'cursor-pointer rounded-xl px-3 py-2 text-sm',
-                index === active && 'bg-panel',
+                index === active && 'bg-brand-soft',
               )}
             >
               {client.label}

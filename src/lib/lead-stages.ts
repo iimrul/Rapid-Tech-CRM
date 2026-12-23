@@ -1,6 +1,8 @@
 // A lead's stages and sources, and what they are called on screen. (Safe to
 // use in the browser: nothing here reads the server.)
 
+import type { BadgeTone } from '@/components/ui/badge';
+
 export const LEAD_STAGES = ['new', 'contacted', 'proposal_sent', 'won', 'lost'] as const;
 export type LeadStage = (typeof LEAD_STAGES)[number];
 
@@ -16,11 +18,11 @@ export const LEAD_STAGE_LABELS: Record<LeadStage, string> = {
   lost: 'Lost',
 };
 
-export const LEAD_STAGE_TONES: Record<LeadStage, 'neutral' | 'lime' | 'teal' | 'danger'> = {
+export const LEAD_STAGE_TONES: Record<LeadStage, BadgeTone> = {
   new: 'neutral',
   contacted: 'neutral',
   proposal_sent: 'neutral',
-  won: 'teal',
+  won: 'good',
   lost: 'danger',
 };
 

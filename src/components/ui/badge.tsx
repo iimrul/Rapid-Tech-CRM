@@ -1,15 +1,19 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
+// Blue: under way. Green: finished well. Amber: needs attention. Red: bad.
 const tones = {
   neutral: 'bg-ink/8 text-ink-soft',
-  lime: 'on-light bg-lime text-ink',
-  teal: 'bg-teal/15 text-teal-deep',
+  brand: 'bg-brand/12 text-brand-deep',
+  good: 'bg-good/12 text-good',
+  attention: 'bg-attention/12 text-attention',
   danger: 'bg-danger/10 text-danger',
 } as const;
 
+export type BadgeTone = keyof typeof tones;
+
 type BadgeProps = {
-  tone?: keyof typeof tones;
+  tone?: BadgeTone;
   className?: string;
   children: ReactNode;
 };

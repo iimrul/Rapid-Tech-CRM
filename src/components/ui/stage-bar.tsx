@@ -20,14 +20,14 @@ const segment =
 
 const looks = {
   // Stages already passed: told apart by colour alone.
-  passed: 'bg-teal/15 text-teal-deep',
-  current: 'bg-teal-deep text-on-solid',
+  passed: 'bg-brand-soft text-brand-deep',
+  current: 'bg-brand text-on-solid',
   later: 'border border-line text-ink-soft',
 } as const;
 
 /**
  * The stages a record moves through, in order, as one rounded bar with the
- * current stage in teal. On a narrow screen the bar scrolls sideways, so the
+ * current stage in the brand blue. On a narrow screen the bar scrolls sideways, so the
  * stages never wrap out of order.
  */
 export function StageBar({
@@ -61,7 +61,7 @@ export function StageBar({
                     segment,
                     looks[look],
                     'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-default disabled:opacity-60',
-                    look === 'current' ? 'hover:bg-teal-deep/90' : 'hover:bg-teal/25',
+                    look === 'current' ? 'hover:bg-brand-deep' : 'hover:bg-brand-soft/70',
                   )}
                 >
                   {name}

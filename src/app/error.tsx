@@ -15,7 +15,7 @@ export default function ErrorPage({ retry }: { error: unknown; retry: () => void
         tone="wash"
         className="flex w-full max-w-lg flex-col items-center gap-3 p-10 text-center"
       >
-        <span className="inline-flex size-14 items-center justify-center rounded-full on-light bg-lime">
+        <span className="inline-flex size-14 items-center justify-center rounded-full bg-brand-soft text-brand-deep">
           <CircleAlert aria-hidden="true" className="size-6" />
         </span>
         <h1 className="text-lg font-medium">Something went wrong</h1>

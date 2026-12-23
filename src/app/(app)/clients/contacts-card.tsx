@@ -97,7 +97,7 @@ export function ContactsCard({ clientId, contacts, onResult }: ContactsCardProps
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-medium">{contact.name}</p>
-                    {contact.isPrimary ? <Badge tone="lime">Main contact</Badge> : null}
+                    {contact.isPrimary ? <Badge tone="brand">Main contact</Badge> : null}
                   </div>
                   {contact.jobTitle ? (
                     <p className="text-sm text-ink-soft">{contact.jobTitle}</p>

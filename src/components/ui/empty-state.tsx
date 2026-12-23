@@ -19,7 +19,7 @@ export function EmptyState({ icon: Icon, title, hint, action, className }: Empty
         className,
       )}
     >
-      <span className="inline-flex size-14 items-center justify-center rounded-full on-light bg-lime">
+      <span className="inline-flex size-14 items-center justify-center rounded-full bg-brand-soft text-brand-deep">
         <Icon aria-hidden="true" className="size-6" />
       </span>
       <p className="text-lg font-medium">{title}</p>

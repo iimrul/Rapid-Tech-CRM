@@ -3,15 +3,16 @@ import Link from 'next/link';
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
 
-export type PillVariant = 'primary' | 'outline' | 'lime' | 'danger';
+export type PillVariant = 'primary' | 'outline' | 'soft' | 'danger';
 
 const base =
   'inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-50';
 
 const variants: Record<PillVariant, string> = {
-  primary: 'bg-ink text-on-solid hover:bg-ink/85',
+  // Hovering deepens the blue: fading it would leave its lettering too faint.
+  primary: 'bg-brand text-on-solid hover:bg-brand-deep',
   outline: 'border border-line bg-card/50 text-ink hover:bg-card',
-  lime: 'on-light bg-lime text-ink hover:bg-lime/80',
+  soft: 'bg-brand-soft text-brand-deep hover:bg-brand-soft/70',
   danger: 'bg-danger text-on-solid hover:bg-danger/90',
 };
 

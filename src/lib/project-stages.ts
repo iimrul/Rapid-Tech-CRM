@@ -1,6 +1,8 @@
 // The kinds of work the business does, and the stages a project of each kind
 // moves through. A project stores its stage as a position, 0 to 4.
 
+import type { BadgeTone } from '@/components/ui/badge';
+
 export const SERVICE_TYPES = ['web_software', 'marketing_design', 'it_support'] as const;
 export type ServiceType = (typeof SERVICE_TYPES)[number];
 
@@ -34,10 +36,10 @@ export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
 };
 
 /** The colour a status is shown in (one of the Badge's tones). */
-export const PROJECT_STATUS_TONES: Record<ProjectStatus, 'neutral' | 'lime' | 'teal' | 'danger'> = {
-  active: 'teal',
+export const PROJECT_STATUS_TONES: Record<ProjectStatus, BadgeTone> = {
+  active: 'brand',
   on_hold: 'neutral',
-  completed: 'lime',
+  completed: 'good',
   cancelled: 'danger',
 };
 

@@ -16,7 +16,7 @@ type ListCardProps = {
   className?: string;
 };
 
-/** One record in the middle panel's list. The selected card is lime. */
+/** One record in the middle panel's list. The selected card is pale blue. */
 export function ListCard({
   href,
   selected,
@@ -33,7 +33,9 @@ export function ListCard({
       aria-current={selected ? 'true' : undefined}
       className={cn(
         'block rounded-card p-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
-        selected ? 'on-light bg-lime' : 'bg-card hover:bg-card/60',
+        selected
+          ? 'border border-brand/30 bg-brand-soft text-brand-deep'
+          : 'border border-line bg-card hover:bg-card/60',
         className,
       )}
     >

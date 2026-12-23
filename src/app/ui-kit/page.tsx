@@ -100,7 +100,7 @@ export default function UiKitPage() {
                   <TextField label="Website" name="demo-website" defaultValue="northwind.example" />
                 </div>
               </Card>
-              <Card tone="lime" title="Notes">
+              <Card tone="soft" title="Notes">
                 <TextAreaField
                   label="About this client"
                   name="demo-notes"
@@ -121,7 +121,7 @@ export default function UiKitPage() {
             <Card tone="glass" title="Glass" className="ring-1 ring-line">
               <p className="text-sm text-ink-soft">Sits on the wash.</p>
             </Card>
-            <Card tone="lime" title="Lime" actions={<Badge>3</Badge>}>
+            <Card tone="soft" title="Soft" actions={<Badge>3</Badge>}>
               <p className="text-sm">Highlight card.</p>
             </Card>
           </div>
@@ -133,7 +133,7 @@ export default function UiKitPage() {
               Primary
             </PillButton>
             <PillButton>Outline</PillButton>
-            <PillButton variant="lime">Lime</PillButton>
+            <PillButton variant="soft">Soft</PillButton>
             <PillButton variant="danger">Danger</PillButton>
             <PillButton disabled>Disabled</PillButton>
             <PillLink href="/ui-kit" icon={Users}>
@@ -163,8 +163,9 @@ export default function UiKitPage() {
         <Section name="Badge">
           <div className="flex flex-wrap gap-2">
             <Badge>Neutral</Badge>
-            <Badge tone="lime">Lime</Badge>
-            <Badge tone="teal">Teal</Badge>
+            <Badge tone="brand">Brand</Badge>
+            <Badge tone="good">Good</Badge>
+            <Badge tone="attention">Attention</Badge>
             <Badge tone="danger">Danger</Badge>
           </div>
         </Section>
@@ -284,7 +285,7 @@ export default function UiKitPage() {
               hasSelection
               backHref="/ui-kit"
               backLabel="All samples"
-              list={<Card tone="lime">Sample list</Card>}
+              list={<Card tone="soft">Sample list</Card>}
               detail={<Card tone="glass">Sample detail</Card>}
             />
           </div>
