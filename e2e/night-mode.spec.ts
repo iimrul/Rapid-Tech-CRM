@@ -1,6 +1,19 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { createInvoice, markInvoiceSent } from '@/server/invoices/service';
+import { unreadableText } from './contrast';
 import { PEOPLE } from './fixtures';
-import { openAndChoose, reseed, signIn } from './helpers';
+import {
+  openAndChoose,
+  openMenuIfPhone,
+  reseed,
+  seedClient,
+  seedLead,
+  seedProject,
+  seedTask,
+  shown,
+  signIn,
+  viewerOf,
+} from './helpers';
 
 // Night mode. The CRM has two looks, and <html> says which one is on:
 // data-theme="light" or "dark". A device that has never used the switch gets
@@ -50,6 +63,18 @@ const entry = (page: Page, name: string): Locator => page.getByRole('menuitem', 
 const chooseFromAccountMenu = (page: Page, name: string): Promise<void> =>
   openAndChoose(account(page), entry(page, name));
 
+/**
+ * Opens a menu or dialog by its button. A click in the first instant after a
+ * load, or while another dialog is still closing, may not count: it is tried
+ * until what it opens is there.
+ */
+async function open(opener: Locator, opened: Locator): Promise<void> {
+  await expect(async () => {
+    if (!(await opened.isVisible())) await opener.click({ timeout: 2_000 });
+    await expect(opened).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
 /** One drawn frame later: time for anything that reacts to a change to have reacted. */
 const nextFrame = (page: Page): Promise<void> =>
   page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
@@ -68,13 +93,8 @@ test.describe('the switch in the account menu', () => {
     await page.reload();
     await expect(html(page)).toHaveAttribute('data-theme', 'dark');
 
-    // The menu now offers the way back, and only that. (A menu opened in the
-    // first instant after a load can be shut again in development: open it
-    // until its entry shows.)
-    await expect(async () => {
-      if (!(await entry(page, 'Day mode').isVisible())) await account(page).click({ timeout: 2_000 });
-      await expect(entry(page, 'Day mode')).toBeVisible({ timeout: 2_000 });
-    }).toPass({ timeout: 30_000 });
+    // The menu now offers the way back, and only that.
+    await open(account(page), entry(page, 'Day mode'));
     await expect(entry(page, 'Night mode')).toHaveCount(0);
     await entry(page, 'Day mode').click();
     await expect(html(page)).toHaveAttribute('data-theme', 'light');
@@ -160,5 +180,114 @@ test.describe('the switch in the account menu', () => {
       await expect(html(page)).toHaveAttribute('data-theme', 'light');
       expect(await pageColour(page)).toBe(DAY_PAGE);
     });
+  });
+});
+
+type Records = { client: string; project: string; task: string; lead: string; invoice: string };
+
+/** One of everything, some of it overdue, so each screen has its colours to show. */
+async function seedABusiness(): Promise<Records> {
+  const admin = await viewerOf('admin');
+  const client = await seedClient('Acme Trading', { contactName: 'Omar Faruk' });
+  const project = await seedProject(
+    { name: 'Website redesign', clientId: client, dueDate: '2026-01-15', budget: '5,000' },
+    'admin',
+  );
+  const task = await seedTask({
+    title: 'Send the launch report',
+    assignee: 'admin',
+    projectId: project,
+    dueDate: '2026-01-15',
+    priority: 'high',
+  });
+  const lead = await seedLead({ contactName: 'Lina Karim', company: 'Bright Foods', estimatedValue: '2,500' }, 'admin');
+  const { id: invoice } = await createInvoice(admin, {
+    clientId: client,
+    issueDate: '2026-12-01',
+    dueDate: '2026-12-15',
+    lines: [{ description: 'Design', quantity: '1', unitPrice: '1,000' }],
+  });
+  await markInvoiceSent(admin, invoice);
+  return { client, project, task, lead, invoice };
+}
+
+// Each screen, and something it shows once it has finished loading.
+const SCREENS: { name: string; path: (ids: Records) => string; shows?: string }[] = [
+  { name: 'Home', path: () => '/home' },
+  { name: 'My Work', path: () => '/my-work', shows: 'Send the launch report' },
+  { name: 'Leads', path: () => '/leads', shows: 'Bright Foods' },
+  { name: 'a lead', path: ({ lead }) => `/leads/${lead}`, shows: 'Lina Karim' },
+  { name: 'Clients', path: () => '/clients', shows: 'Acme Trading' },
+  { name: 'a client', path: ({ client }) => `/clients/${client}`, shows: 'Omar Faruk' },
+  { name: 'Projects', path: () => '/projects', shows: 'Website redesign' },
+  { name: 'a project', path: ({ project }) => `/projects/${project}`, shows: 'Website redesign' },
+  { name: 'Tasks', path: () => '/tasks', shows: 'Send the launch report' },
+  { name: 'a task', path: ({ task }) => `/tasks/${task}`, shows: 'Send the launch report' },
+  { name: 'Invoices', path: () => '/invoices', shows: 'Acme Trading' },
+  { name: 'an invoice', path: ({ invoice }) => `/invoices/${invoice}`, shows: 'Lines' },
+  { name: 'Team', path: () => '/team', shows: PEOPLE.member.name },
+  { name: 'Settings', path: () => '/settings' },
+  { name: 'Profile', path: () => '/profile' },
+  { name: 'Notifications', path: () => '/notifications' },
+  { name: 'Search', path: () => '/search?q=Acme', shows: 'Acme Trading' },
+];
+
+// Red on a bright lime card. The lime cards keep their day colours at night,
+// and these two pairs are a little under the limit in the day look as well
+// (4.4 and 3.9 to 1). They are the day look's to put right, which night mode
+// was not to change: see "What the readability check found" in
+// docs/superpowers/specs/2026-12-23-night-mode-design.md.
+const FAINT_BY_DAY_TOO = ['rgb(196, 60, 60) on rgb(230, 248, 108)', 'rgb(196, 60, 60) on rgb(227, 229, 103)'];
+
+test.describe('in night mode', () => {
+  test.use({ colorScheme: 'dark' });
+
+  for (const screen of SCREENS) {
+    test(`${screen.name} is readable`, async ({ page }, testInfo) => {
+      await reseed();
+      const ids = await seedABusiness();
+      await signIn(page, 'admin');
+
+      await page.goto(screen.path(ids));
+      await page.waitForLoadState('networkidle');
+      if (screen.shows) await expect(shown(page.getByText(screen.shows)).first()).toBeVisible();
+      await expect(html(page)).toHaveAttribute('data-theme', 'dark');
+      expect(await unreadableText(page, FAINT_BY_DAY_TOO)).toEqual([]);
+
+      // On a phone the menu is a drawer over the page: it has to read as well.
+      if (testInfo.project.name === 'phone') {
+        await openMenuIfPhone(page, testInfo.project.name);
+        await expect(page.getByRole('link', { name: 'My Work', exact: true })).toBeVisible();
+        expect(await unreadableText(page, FAINT_BY_DAY_TOO)).toEqual([]);
+      }
+    });
+  }
+
+  test('the sign-in screen is readable', async ({ page }) => {
+    await page.goto('/sign-in');
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+    await expect(html(page)).toHaveAttribute('data-theme', 'dark');
+    expect(await unreadableText(page, FAINT_BY_DAY_TOO)).toEqual([]);
+  });
+
+  test('the shared pieces are readable, with a dialog open and with a menu open', async ({ page }) => {
+    await page.goto('/ui-kit');
+    await page.waitForLoadState('networkidle');
+    await expect(html(page)).toHaveAttribute('data-theme', 'dark');
+    expect(await unreadableText(page, FAINT_BY_DAY_TOO)).toEqual([]);
+
+    // Dialogs and menus are drawn outside the page's own tree.
+    const dialog = page.getByRole('dialog', { name: 'Add a note' });
+    await open(page.getByRole('button', { name: 'Open dialog sample' }), dialog);
+    expect(await unreadableText(page, FAINT_BY_DAY_TOO)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+
+    // Opened from the keyboard, which also lights up its first entry. (A click
+    // will not do at phone size: this sample menu opens over the pointer there,
+    // and letting go of the button picks an entry and shuts it.)
+    await page.getByRole('button', { name: 'Open menu sample' }).press('Enter');
+    await expect(page.getByRole('menu')).toBeVisible();
+    expect(await unreadableText(page, FAINT_BY_DAY_TOO)).toEqual([]);
   });
 });

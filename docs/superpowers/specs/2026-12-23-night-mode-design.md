@@ -99,3 +99,30 @@ there. This replaces three lines of the first design
    the top bar (the phone's top bar is already full).
 2. The choice is per device, not per person.
 3. Lime stays the same bright lime at night.
+
+## 11. What the readability check found
+
+Added after the build. `e2e/night-mode.spec.ts` opens every screen in night
+mode at desktop and phone size and measures each piece of text against what
+is behind it (4.5 to 1, or 3 to 1 for large text; the measuring is in
+`e2e/contrast.ts`).
+
+**Night mode** passes on every screen. Getting there took three changes:
+four night colours were adjusted (the soft grey, teal and red a shade
+lighter, the lime end of the header wash a shade darker), and the grey hint
+in an empty field is a little stronger at night than by day.
+
+**The day look** was measured once with the same check, as a baseline, and
+not changed (section 4). It is under the limit in three places. None is new;
+all three were there before night mode:
+
+1. The grey hint in an empty field: 2.7 to 1 in forms, 3.3 to 1 in the
+   search boxes. Hints are faint on purpose in most designs.
+2. Small coloured labels where the wash behind a record is at its pink end:
+   red "High" and "Overdue" 3.5 to 4.5, green "Active" 4.0, grey "New" 4.2.
+3. Red on a bright lime card ("Overdue", "High"): 3.9 and 4.4 to 1. The lime
+   cards keep their day colours at night, so this one shows in night mode as
+   well, and the night check leaves these two colour pairs out by name.
+
+Putting these right means changing day colours a shade (a darker red and
+green for labels, a darker hint), which is the owner's call.

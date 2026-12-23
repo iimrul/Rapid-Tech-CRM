@@ -119,7 +119,7 @@ export async function InvoiceList({
             aria-label="Search invoices"
             placeholder="Number or client"
             maxLength={200}
-            className="h-10 w-full rounded-full border border-line bg-card pr-4 pl-10 text-sm outline-none placeholder:text-ink-soft/70 focus:border-ink"
+            className="h-10 w-full rounded-full border border-line bg-card pr-4 pl-10 text-sm outline-none placeholder:text-ink-soft/70 dark:placeholder:text-ink-soft/80 focus:border-ink"
           />
         </div>
         <div className="flex flex-wrap gap-2">

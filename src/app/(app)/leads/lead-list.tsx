@@ -99,7 +99,7 @@ export async function LeadList({
             aria-label="Search leads"
             placeholder="Search leads"
             maxLength={200}
-            className="h-10 w-full rounded-full border border-line bg-card pr-4 pl-10 text-sm outline-none placeholder:text-ink-soft/70 focus:border-ink"
+            className="h-10 w-full rounded-full border border-line bg-card pr-4 pl-10 text-sm outline-none placeholder:text-ink-soft/70 dark:placeholder:text-ink-soft/80 focus:border-ink"
           />
         </div>
         {filter.show === 'open' ? null : <input type="hidden" name="show" value={filter.show} />}
