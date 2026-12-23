@@ -33,10 +33,10 @@ it('the Work section is there for everyone', () => {
   ]);
 });
 
-it('Sales has Leads, right after My Work, for both roles; New offers a lead first', () => {
+it('Sales has Leads, right after the first section, for both roles; New offers a lead first', () => {
   for (const viewer of [admin, member]) {
     const [main, sales] = menuFor(viewer);
-    expect(main.items.at(-1)?.label).toBe('My Work');
+    expect(main.items.map((item) => item.label)).toEqual(['Home', 'My Work', 'Analytics']);
     expect({ ...sales, items: sales.items.map(({ id, label, href }) => ({ id, label, href })) }).toEqual({
       id: 'sales',
       label: 'Sales',
@@ -63,6 +63,7 @@ it('lists every section’s pages for an admin', () => {
   ).toEqual([
     ['Home', '/home'],
     ['My Work', '/my-work'],
+    ['Analytics', '/analytics'],
     ['Leads', '/leads'],
     ['Clients', '/clients'],
     ['Projects', '/projects'],
@@ -101,4 +102,13 @@ it('a menu item is active on its own page and on pages beneath it', () => {
   // My Work's own task pages light up My Work, not Tasks.
   expect(isActivePath('/my-work/t1', '/my-work')).toBe(true);
   expect(isActivePath('/my-work/t1', '/tasks')).toBe(false);
+});
+
+it('Analytics is third, for members as well as admins, and lights up on its own page', () => {
+  for (const viewer of [admin, member]) {
+    const [main] = menuFor(viewer);
+    const { id, label, href } = main.items[2];
+    expect({ id, label, href }).toEqual({ id: 'analytics', label: 'Analytics', href: '/analytics' });
+  }
+  expect(isActivePath('/analytics', '/analytics')).toBe(true);
 });

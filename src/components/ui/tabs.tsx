@@ -6,13 +6,15 @@ export type TabSpec = { id: string; label: string; href: string };
 type TabsProps = {
   tabs: TabSpec[];
   activeId: string;
+  /** What the tabs choose between, for screen readers. */
+  label?: string;
   className?: string;
 };
 
 /** Link-based tabs: each tab is an address, so the server decides what to show. */
-export function Tabs({ tabs, activeId, className }: TabsProps) {
+export function Tabs({ tabs, activeId, label = 'Sections', className }: TabsProps) {
   return (
-    <nav aria-label="Sections" className={className}>
+    <nav aria-label={label} className={className}>
       <ul className="flex flex-wrap gap-2">
         {tabs.map((tab) => {
           const active = tab.id === activeId;

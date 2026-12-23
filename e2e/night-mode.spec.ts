@@ -238,6 +238,7 @@ async function seedABusiness(): Promise<Records> {
 const SCREENS: { name: string; path: (ids: Records) => string; shows: string }[] = [
   { name: 'Home', path: () => '/home', shows: 'My day' },
   { name: 'My Work', path: () => '/my-work', shows: 'Send the launch report' },
+  { name: 'Analytics', path: () => '/analytics', shows: 'Tasks finished per week' },
   { name: 'Leads', path: () => '/leads', shows: 'Bright Foods' },
   { name: 'a lead', path: ({ lead }) => `/leads/${lead}`, shows: 'Lina Karim' },
   { name: 'Clients', path: () => '/clients', shows: 'Acme Trading' },

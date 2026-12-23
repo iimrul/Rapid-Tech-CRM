@@ -1,4 +1,5 @@
 import {
+  ChartColumn,
   FolderKanban,
   Handshake,
   House,
@@ -27,6 +28,7 @@ const SECTIONS: (MenuSection & { adminOnly?: boolean })[] = [
     items: [
       { id: 'home', label: 'Home', href: '/home', icon: House },
       { id: 'my-work', label: 'My Work', href: '/my-work', icon: SquareCheckBig },
+      { id: 'analytics', label: 'Analytics', href: '/analytics', icon: ChartColumn },
     ],
   },
   {
