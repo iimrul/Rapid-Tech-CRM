@@ -32,7 +32,7 @@ export function ListCard({
       href={href}
       aria-current={selected ? 'true' : undefined}
       className={cn(
-        'block rounded-card p-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+        'block rounded-card p-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
         selected ? 'on-light bg-lime' : 'bg-card hover:bg-card/60',
         className,
       )}

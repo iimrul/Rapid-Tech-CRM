@@ -23,7 +23,7 @@ export function CountLink({ href, label, count, className }: CountLinkProps) {
       href={href}
       className={cn(
         TILE,
-        'transition-colors hover:bg-panel/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+        'transition-colors hover:bg-panel/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
         className,
       )}
     >

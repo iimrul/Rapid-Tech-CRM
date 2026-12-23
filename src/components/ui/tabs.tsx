@@ -22,7 +22,7 @@ export function Tabs({ tabs, activeId, className }: TabsProps) {
                 href={tab.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'inline-flex h-9 items-center rounded-full px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+                  'inline-flex h-9 items-center rounded-full px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
                   active
                     ? 'bg-ink text-on-solid'
                     : 'border border-line bg-card/40 text-ink-soft hover:bg-card',

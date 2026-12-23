@@ -133,3 +133,46 @@ it('the dim layer behind a dialog is the scrim, not the text colour', () => {
     [],
   );
 });
+
+it('no class name has run into the one after it', () => {
+  // "hover:bg-cardfocus-visible:outline-2" is two names with the space lost:
+  // neither does anything, and nothing else says so.
+  const joined = /-[a-z0-9]+(?:hover|focus-visible|focus-within|focus|active|disabled|dark|placeholder):[a-z[]/;
+  expect(lines.filter(({ text }) => joined.test(text)).map(({ at }) => at)).toEqual([]);
+});
+
+describe('the ring that shows where the keyboard is', () => {
+  it('is drawn in the focus colour, never in the text colour', () => {
+    // A lime element puts the day text colour back for itself, so a ring in
+    // the text colour would be dark on the dark page around it.
+    expect(lines.filter(({ text }) => /\boutline-ink\b/.test(text)).map(({ at }) => at)).toEqual([]);
+    expect(lines.filter(({ text }) => /\bfocus-visible:outline-focus\b/.test(text)).length).toBeGreaterThan(10);
+  });
+
+  it.each([
+    ['by day', day],
+    ['by night', night],
+  ])('stands out from every background %s, at least 3 to 1', (_when, look) => {
+    expect(look).toHaveProperty('focus');
+    for (const background of ['page', 'panel', 'card']) {
+      expect(contrast(look.focus ?? '#000000', look[background] ?? '#000000'), background).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('inside a lime element it is the day colour again, to show on the lime', () => {
+    const start = css.indexOf('@utility on-light {');
+    const inside = /& > \* \{\s*--color-focus:\s*(#[0-9a-fA-F]{6});/.exec(css.slice(start));
+    expect(inside?.[1]?.toLowerCase()).toBe(day.focus);
+    expect(contrast(day.focus ?? '#ffffff', day.lime ?? '#000000')).toBeGreaterThanOrEqual(3);
+  });
+});
+
+it('the choice the keyboard is on in a list of clients is shaded as in the menus', () => {
+  // On the wash colour it could not be told from the list behind it at night.
+  const picker = readFileSync('src/components/ui/client-picker.tsx', 'utf8');
+  expect(picker).toContain("index === active && 'bg-panel'");
+  expect(readFileSync('src/components/ui/menu.tsx', 'utf8')).toContain('data-[highlighted]:bg-panel');
+  for (const look of [day, night]) {
+    expect(contrast(look.panel ?? '#000000', look.card ?? '#000000')).toBeGreaterThanOrEqual(1.1);
+  }
+});

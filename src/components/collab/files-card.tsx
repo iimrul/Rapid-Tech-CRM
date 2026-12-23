@@ -30,7 +30,7 @@ export async function FilesCard({ viewer, target, timeZone }: FilesCardProps) {
                 <a
                   href={`/files/${file.id}`}
                   download={file.name}
-                  className="min-w-0 text-sm font-medium break-all underline decoration-line underline-offset-2 hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="min-w-0 text-sm font-medium break-all underline decoration-line underline-offset-2 hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   {file.name}
                 </a>

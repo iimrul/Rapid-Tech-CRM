@@ -60,7 +60,7 @@ export function NotificationList({ notifications }: { notifications: Notificatio
                 type="button"
                 disabled={working}
                 onClick={() => ask(() => openNotificationAction(notification.id))}
-                className="flex w-full items-start gap-3 rounded-2xl border border-line bg-card/60 px-4 py-3 text-left transition-colors hover:bg-cardfocus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-60"
+                className="flex w-full items-start gap-3 rounded-2xl border border-line bg-card/60 px-4 py-3 text-left transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
               >
                 <span
                   aria-hidden="true"

@@ -153,6 +153,26 @@ test.describe('the switch in the account menu', () => {
     expect(errors).toEqual([]);
   });
 
+  test('the switch works in a browser with its storage switched off altogether', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get(): Storage {
+          throw new DOMException('The operation is insecure.', 'SecurityError');
+        },
+      });
+    });
+    await signIn(page, 'admin');
+    await expect(html(page)).toHaveAttribute('data-theme', 'light');
+
+    await chooseFromAccountMenu(page, 'Night mode');
+    await expect(html(page)).toHaveAttribute('data-theme', 'dark');
+    await chooseFromAccountMenu(page, 'Day mode');
+    await expect(html(page)).toHaveAttribute('data-theme', 'light');
+    expect(errors).toEqual([]);
+  });
+
   test('the sign-in screen is dark too, and the logo keeps its dark panel', async ({ page }) => {
     await signIn(page, 'admin');
     await chooseFromAccountMenu(page, 'Night mode');
@@ -212,8 +232,8 @@ async function seedABusiness(): Promise<Records> {
 }
 
 // Each screen, and something it shows once it has finished loading.
-const SCREENS: { name: string; path: (ids: Records) => string; shows?: string }[] = [
-  { name: 'Home', path: () => '/home' },
+const SCREENS: { name: string; path: (ids: Records) => string; shows: string }[] = [
+  { name: 'Home', path: () => '/home', shows: 'My day' },
   { name: 'My Work', path: () => '/my-work', shows: 'Send the launch report' },
   { name: 'Leads', path: () => '/leads', shows: 'Bright Foods' },
   { name: 'a lead', path: ({ lead }) => `/leads/${lead}`, shows: 'Lina Karim' },
@@ -226,9 +246,9 @@ const SCREENS: { name: string; path: (ids: Records) => string; shows?: string }[
   { name: 'Invoices', path: () => '/invoices', shows: 'Acme Trading' },
   { name: 'an invoice', path: ({ invoice }) => `/invoices/${invoice}`, shows: 'Lines' },
   { name: 'Team', path: () => '/team', shows: PEOPLE.member.name },
-  { name: 'Settings', path: () => '/settings' },
-  { name: 'Profile', path: () => '/profile' },
-  { name: 'Notifications', path: () => '/notifications' },
+  { name: 'Settings', path: () => '/settings', shows: 'Time zone' },
+  { name: 'Profile', path: () => '/profile', shows: 'Your details' },
+  { name: 'Notifications', path: () => '/notifications', shows: 'Notifications' },
   { name: 'Search', path: () => '/search?q=Acme', shows: 'Acme Trading' },
 ];
 
@@ -250,7 +270,7 @@ test.describe('in night mode', () => {
 
       await page.goto(screen.path(ids));
       await page.waitForLoadState('networkidle');
-      if (screen.shows) await expect(shown(page.getByText(screen.shows)).first()).toBeVisible();
+      await expect(shown(page.getByText(screen.shows)).first()).toBeVisible();
       await expect(html(page)).toHaveAttribute('data-theme', 'dark');
       expect(await unreadableText(page, FAINT_BY_DAY_TOO)).toEqual([]);
 
@@ -262,6 +282,64 @@ test.describe('in night mode', () => {
       }
     });
   }
+
+  test('the ring that shows where the keyboard is stands out around the current menu entry', async ({
+    page,
+  }, testInfo) => {
+    await signIn(page, 'admin');
+    await page.goto('/home');
+    await expect(html(page)).toHaveAttribute('data-theme', 'dark');
+    await openMenuIfPhone(page, testInfo.project.name);
+    const current = page.getByRole('link', { name: 'Home', exact: true });
+    await expect(current).toHaveAttribute('aria-current', 'page');
+
+    // Arrived at with the keyboard, which is when the ring is drawn.
+    await current.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(current).toBeFocused();
+
+    const ring = await current.evaluate((link) => {
+      const channels = (colour: string): number[] => (colour.match(/[\d.]+/g) ?? []).map(Number);
+      const luminance = (colour: string): number => {
+        const [r = 0, g = 0, b = 0] = channels(colour).map((value) => {
+          const part = value / 255;
+          return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      // What the ring is drawn on: the nearest solid colour behind the link.
+      let behind = getComputedStyle(document.body).backgroundColor;
+      for (let around = link.parentElement; around; around = around.parentElement) {
+        const colour = getComputedStyle(around).backgroundColor;
+        const [, , , alpha = 1] = channels(colour);
+        if (alpha === 1) {
+          behind = colour;
+          break;
+        }
+      }
+      const style = getComputedStyle(link);
+      const [light, dark] = [luminance(style.outlineColor), luminance(behind)].sort((a, b) => b - a);
+      return { style: style.outlineStyle, contrast: (light! + 0.05) / (dark! + 0.05) };
+    });
+    expect(ring.style).toBe('solid');
+    expect(ring.contrast).toBeGreaterThanOrEqual(3);
+  });
+
+  test('the readability check itself notices faint text', async ({ page }) => {
+    await page.goto('/sign-in');
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+    expect(await unreadableText(page, FAINT_BY_DAY_TOO)).toEqual([]);
+
+    await page.evaluate(() => {
+      const faint = document.createElement('p');
+      faint.textContent = 'Too faint to read';
+      faint.style.cssText = 'color: rgb(96, 96, 96); background: rgb(64, 64, 64);';
+      document.body.append(faint);
+    });
+    const found = await unreadableText(page, FAINT_BY_DAY_TOO);
+    expect(found.map(({ text }) => text)).toEqual(['Too faint to read']);
+  });
 
   test('the sign-in screen is readable', async ({ page }) => {
     await page.goto('/sign-in');

@@ -67,7 +67,7 @@ export function MorningEmailSwitch({ on }: { on: boolean }) {
         aria-checked={on}
         disabled={working}
         onClick={toggle}
-        className="inline-flex items-center gap-2 self-start rounded-full py-1 pr-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-60"
+        className="inline-flex items-center gap-2 self-start rounded-full py-1 pr-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
       >
         <span
           aria-hidden="true"

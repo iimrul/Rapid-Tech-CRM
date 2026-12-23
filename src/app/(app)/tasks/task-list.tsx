@@ -197,7 +197,7 @@ async function AllTasks({
                   href={withFilter(basePath, { ...filter, status })}
                   aria-current={active ? 'true' : undefined}
                   className={cn(
-                    'inline-flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+                    'inline-flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
                     active
                       ? 'bg-ink text-on-solid'
                       : 'border border-line bg-card/40 text-ink-soft hover:bg-card',
@@ -256,7 +256,7 @@ async function MyWork({
         href={showDone ? basePath : `${basePath}?done=1`}
         role="switch"
         aria-checked={showDone}
-        className="inline-flex items-center gap-2 self-start rounded-full px-2 py-1 text-xs font-medium text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        className="inline-flex items-center gap-2 self-start rounded-full px-2 py-1 text-xs font-medium text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <span
           aria-hidden="true"

@@ -33,7 +33,7 @@ export function Timeline({ entries, timeZone, empty }: TimelineProps) {
                 {href ? (
                   <Link
                     href={href}
-                    className="underline decoration-line underline-offset-2 hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    className="underline decoration-line underline-offset-2 hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     {words}
                   </Link>

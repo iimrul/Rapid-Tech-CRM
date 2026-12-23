@@ -41,7 +41,7 @@ export function SideMenu({ sections, pathname, collapsed = false, onNavigate }: 
                     aria-label={collapsed ? item.label : undefined}
                     title={collapsed ? item.label : undefined}
                     className={cn(
-                      'flex h-11 items-center gap-3 rounded-full text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+                      'flex h-11 items-center gap-3 rounded-full text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
                       collapsed ? 'w-11 justify-center' : 'px-4',
                       active ? 'on-light bg-lime font-medium text-ink' : 'text-ink hover:bg-card/70',
                     )}

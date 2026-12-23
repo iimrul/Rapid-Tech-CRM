@@ -60,7 +60,7 @@ export function StageBar({
                   className={cn(
                     segment,
                     looks[look],
-                    'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-default disabled:opacity-60',
+                    'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-default disabled:opacity-60',
                     look === 'current' ? 'hover:bg-teal-deep/90' : 'hover:bg-teal/25',
                   )}
                 >

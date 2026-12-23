@@ -29,7 +29,7 @@ export type CommentItem = {
 const MAX_LENGTH = 5000;
 
 const linkButton =
-  'rounded-sm text-xs text-ink-soft underline decoration-line underline-offset-2 hover:text-ink hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
+  'rounded-sm text-xs text-ink-soft underline decoration-line underline-offset-2 hover:text-ink hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 /** A record's comments, oldest first, and a box to add one. */
 export function CommentThread({ target, comments }: { target: Target; comments: CommentItem[] }) {

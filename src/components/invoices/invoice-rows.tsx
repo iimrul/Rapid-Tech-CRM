@@ -25,7 +25,7 @@ export function InvoiceRows({ invoices, currency, label, showProject = false }: 
         >
           <Link
             href={`/invoices/${invoice.id}`}
-            className="min-w-0 flex-1 basis-32 truncate text-base font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="min-w-0 flex-1 basis-32 truncate text-base font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {invoice.number ?? 'Draft'}
           </Link>

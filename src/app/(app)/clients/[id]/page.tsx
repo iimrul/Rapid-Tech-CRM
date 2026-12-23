@@ -161,7 +161,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<'/c
                       >
                         <Link
                           href={`/projects/${project.id}`}
-                          className="min-w-0 flex-1 basis-40 truncate text-base font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                          className="min-w-0 flex-1 basis-40 truncate text-base font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                         >
                           {project.name}
                         </Link>

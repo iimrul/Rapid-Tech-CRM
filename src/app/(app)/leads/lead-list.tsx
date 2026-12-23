@@ -129,7 +129,7 @@ export async function LeadList({
                   href={withFilter(basePath, { ...filter, show })}
                   aria-current={active ? 'true' : undefined}
                   className={cn(
-                    'inline-flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+                    'inline-flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
                     active
                       ? 'bg-ink text-on-solid'
                       : 'border border-line bg-card/40 text-ink-soft hover:bg-card',

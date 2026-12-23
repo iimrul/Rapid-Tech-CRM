@@ -58,7 +58,7 @@ export function TaskRow({ task, href, today, selected = false, on = 'panel' }: T
           aria-label={`${done ? 'Reopen' : 'Mark done'}: ${task.title}`}
           aria-disabled={working ? 'true' : undefined}
           className={cn(
-            'flex size-8 shrink-0 items-center justify-center rounded-full border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+            'flex size-8 shrink-0 items-center justify-center rounded-full border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
             done
               ? 'border-teal-deep bg-teal-deep text-on-solid hover:bg-teal'
               : 'border-ink-soft/60 bg-card text-transparent hover:border-teal-deep hover:text-teal-deep',
@@ -72,7 +72,7 @@ export function TaskRow({ task, href, today, selected = false, on = 'panel' }: T
           href={href}
           aria-current={selected ? 'true' : undefined}
           className={cn(
-            'block min-w-0 flex-1 rounded-card px-4 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
+            'block min-w-0 flex-1 rounded-card px-4 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
             selected
               ? 'on-light bg-lime'
               : on === 'card'

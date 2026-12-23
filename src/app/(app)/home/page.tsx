@@ -145,7 +145,7 @@ export default async function HomePage() {
                   <li key={project.id}>
                     <Link
                       href={`/projects/${project.id}`}
-                      className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-card bg-panel px-4 py-3 transition-colors hover:bg-panel/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                      className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-card bg-panel px-4 py-3 transition-colors hover:bg-panel/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       <span className="min-w-0 flex-1 basis-40">
                         <span className="block truncate text-base font-medium">

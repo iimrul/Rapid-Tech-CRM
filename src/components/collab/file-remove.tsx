@@ -21,7 +21,7 @@ export function FileRemove({ id, name }: { id: string; name: string }) {
           <button
             type="button"
             aria-label={`Remove ${name}`}
-            className="rounded-sm text-xs text-ink-soft underline decoration-line underline-offset-2 hover:text-ink hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="rounded-sm text-xs text-ink-soft underline decoration-line underline-offset-2 hover:text-ink hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Remove
           </button>

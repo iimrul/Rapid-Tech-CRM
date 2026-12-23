@@ -33,7 +33,7 @@ export function TopBar({ viewer, onOpenMenu }: TopBarProps) {
           it ends in "…" rather than taking a second line. */}
       <Link
         href="/home"
-        className="flex min-w-0 items-center gap-2 rounded-full px-2 py-1 text-base font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:text-lg"
+        className="flex min-w-0 items-center gap-2 rounded-full px-2 py-1 text-base font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:text-lg"
       >
         <BrandMark className="h-5 shrink-0 md:h-6" />
         <span className="truncate">Rapid Tech CRM</span>
@@ -48,7 +48,7 @@ export function TopBar({ viewer, onOpenMenu }: TopBarProps) {
           href="/search"
           aria-label="Search"
           title="Search"
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-card/50 text-ink transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:hidden"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-card/50 text-ink transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:hidden"
         >
           <Search aria-hidden="true" className="size-4" />
         </Link>
@@ -69,7 +69,7 @@ export function TopBar({ viewer, onOpenMenu }: TopBarProps) {
               aria-label={viewer.name}
               title={viewer.name}
               disabled={signingOut}
-              className="rounded-full transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50"
+              className="rounded-full transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
             >
               <Avatar name={viewer.name} />
             </button>

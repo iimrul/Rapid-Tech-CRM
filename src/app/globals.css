@@ -29,6 +29,8 @@
   --color-on-solid: #ffffff;
   /* The dim layer behind a dialog or the phone's menu: dark in both looks. */
   --color-scrim: #141414;
+  /* The ring that shows where the keyboard is. */
+  --color-focus: #141414;
   /* Behind the white-lettered logo: dark in both looks. */
   --color-brand-panel: #141414;
 
@@ -73,6 +75,7 @@ html {
   --color-wash-pink: #33191e;
   --color-on-solid: #141414;
   --color-scrim: #000000;
+  --color-focus: #f2f2f3;
   --color-brand-panel: #141414;
 }
 
@@ -91,6 +94,12 @@ html {
   --color-teal-deep: #1d6f64;
   --color-danger: #c43c3c;
   --color-on-solid: #ffffff;
+
+  /* A ring around the element itself is drawn on the page around it, so it
+     keeps the look's own colour; a ring inside it is drawn on the lime. */
+  & > * {
+    --color-focus: #141414;
+  }
 }
 
 body {
