@@ -31,7 +31,7 @@ asks for your name, your email and a password (not shown while you type it). In 
 this PC:
 
 ```powershell
-ssh -t rapid-tech-crm "cd /srv/rapid-tech-crm/app/deploy && docker compose run --rm app pnpm exec tsx scripts/create-admin.ts"
+ssh -t rapid-tech-crm "cd /srv/rapid-tech-crm/app/deploy && docker compose run --rm app node_modules/.bin/tsx scripts/create-admin.ts"
 ```
 
 Everyone else is added from inside the CRM (see Your team).
@@ -173,16 +173,22 @@ example), the CRM stays switched off: run the same command again.
 
 ## Putting a new version online
 
-When a change has been made and committed on this PC:
+When a change has been made and committed on this PC, open **Docker Desktop**, wait until it says
+it is running, and then:
 
 ```powershell
 pwsh scripts/deploy.ps1
 ```
 
-It sends the code to the server, builds it there, updates the database and starts the new
-version, then checks the site answers. It takes a few minutes; the CRM is unavailable for a few
-seconds while the new version starts. Only committed work goes online. Its last line is
-`Live: https://…` when all went well; anything else means the new version is not online.
+It builds the new version on this PC (the free server has too little memory for that), sends the
+server what has changed, updates the database, starts the new version and checks that the site
+answers. That takes about 5 minutes, or about 12 when the programs the CRM is made with have
+changed too, because much more then goes over your internet line. The CRM is unavailable for
+about 10 seconds of that, while the new version starts. Only committed work goes online.
+
+Its last line is `Live: https://…` when all went well; anything else means the new version is not
+online. A new version that starts but does not answer is taken off again after about 3 minutes,
+and the server puts the one before it back by itself.
 
 Each time, it also fetches the latest security fixes for the database and the web server
 programs the CRM runs on, so put the CRM online again every month or two even with no changes.
