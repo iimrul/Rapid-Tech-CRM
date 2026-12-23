@@ -7,7 +7,7 @@ import {
   recordPayment,
   voidInvoice,
 } from '@/server/invoices/service';
-import { moneyTotals, receivedThisMonth } from '@/server/invoices/totals';
+import { moneyTotals, receivedIn, receivedThisMonth } from '@/server/invoices/totals';
 import { ForbiddenError } from '@/server/result';
 import { moneyWorld, newDraft } from './setup';
 
@@ -76,9 +76,33 @@ it('with nothing sent, every total is nothing', async () => {
   expect(await receivedThisMonth(admin, TODAY)).toBe(0);
 });
 
+it('what was received in a stretch of days counts both of its ends', async () => {
+  const invoice = await sent(acme, { dueDate: '2026-12-31' });
+  for (const [date, amount] of [
+    ['2026-10-31', '50'],
+    ['2026-11-01', '100'],
+    ['2026-11-21', '200'],
+    ['2026-11-22', '300'],
+  ]) {
+    await recordPayment(admin, invoice, { date, amount, method: 'cash' });
+  }
+  expect(await receivedIn(admin, { from: '2026-11-01', to: '2026-11-21' })).toBe(30000);
+  expect(await receivedIn(admin, { from: '2026-11-22', to: '2026-11-22' })).toBe(30000);
+  expect(await receivedIn(admin, { from: '2026-09-01', to: '2026-09-30' })).toBe(0);
+  // This month so far is one such stretch.
+  expect(await receivedThisMonth(admin, '2026-11-21')).toBe(30000);
+});
+
 it('a member gets no totals', async () => {
   await expect(moneyTotals(member, {}, TODAY)).rejects.toThrow(ForbiddenError);
   await expect(receivedThisMonth(member, TODAY)).rejects.toThrow(ForbiddenError);
+  await expect(receivedIn(member, { from: '2026-11-01', to: '2026-11-21' })).rejects.toThrow(
+    ForbiddenError,
+  );
+  const nobody = null as unknown as Viewer;
+  await expect(receivedIn(nobody, { from: '2026-11-01', to: '2026-11-21' })).rejects.toThrow(
+    ForbiddenError,
+  );
 });
 
 it('the Unpaid filter lists what is still owed, overdue or not, adding up to the outstanding', async () => {

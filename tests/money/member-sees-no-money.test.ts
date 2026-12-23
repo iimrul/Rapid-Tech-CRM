@@ -1,6 +1,7 @@
 import { beforeEach, expect, it } from 'vitest';
 import { addDays } from '@/lib/dates';
 import * as activityService from '@/server/activity/service';
+import * as analyticsService from '@/server/analytics/service';
 import type { Viewer } from '@/server/auth/viewer';
 import * as clientsService from '@/server/clients/service';
 import * as commentsService from '@/server/comments/service';
@@ -28,6 +29,7 @@ import { asViewer } from '../helpers/people';
 // (That a member cannot set a budget is in tests/projects/money.test.ts.)
 
 const { listActivity } = activityService;
+const { countFinishedTasks, moneyFigures, teamFigures, workFigures } = analyticsService;
 const { createClient, getClient, getClientCounts, listClients } = clientsService;
 const { addComment, listComments } = commentsService;
 const { addFile, listFiles, readFileForDownload } = filesService;
@@ -57,7 +59,7 @@ const { searchEverything } = searchService;
 const { completeTask, createTask, getTask, listTasks } = tasksService;
 const { createInvoice, getInvoice, listInvoices, markInvoiceSent, recordPayment } =
   invoicesService;
-const { moneyTotals, receivedThisMonth } = totalsService;
+const { moneyTotals, receivedIn, receivedThisMonth } = totalsService;
 const { getSettings, readLogo } = settingsService;
 const { renderInvoicePdf } = pdfService;
 
@@ -91,6 +93,9 @@ const SWEPT = [
   'listNotifications',
   'countUnread',
   'getMorningEmail',
+  'countFinishedTasks',
+  'workFigures',
+  'teamFigures',
 ];
 
 /** Every function that changes something. They answer with an id or with nothing. */
@@ -154,6 +159,8 @@ const REFUSED = [
   'getInvoice',
   'moneyTotals',
   'receivedThisMonth',
+  'receivedIn',
+  'moneyFigures',
   'getSettings',
   'readLogo',
   'renderInvoicePdf',
@@ -309,6 +316,14 @@ it('nothing a member can ask for carries the budget', async () => {
     listNotifications: await listNotifications(member),
     countUnread: await countUnread(member),
     getMorningEmail: await getMorningEmail(member),
+    // Analytics, as a member's page asks for it: work and the team, never money.
+    countFinishedTasks: await countFinishedTasks(
+      member,
+      { from: addDays(today, -31), to: today },
+      await businessTimeZone(),
+    ),
+    workFigures: await workFigures(member, today, await businessTimeZone()),
+    teamFigures: await teamFigures(member, today, await businessTimeZone(), 12),
   };
   expect(Object.keys(answers).sort()).toEqual([...SWEPT].sort());
 
@@ -322,6 +337,9 @@ it('nothing a member can ask for carries the budget', async () => {
   expect(answers.listComments.map((thread) => thread.length)).toEqual([1, 1, 1]);
   expect(answers.listFiles).toHaveLength(1);
   expect(answers.listNotifications).toHaveLength(2);
+  expect(answers.countFinishedTasks).toBe(1);
+  expect(answers.workFigures.activeProjects).toBe(1);
+  expect(answers.teamFigures.map(({ id }) => id).sort()).toEqual([admin.id, member.id].sort());
 
   for (const [name, answer] of Object.entries(answers)) {
     expect(JSON.stringify(answer), name).not.toMatch(TRACE);
@@ -343,6 +361,8 @@ it('a member is refused every read of invoices, payments, money totals and Setti
     getInvoice: () => getInvoice(member, invoice),
     moneyTotals: () => moneyTotals(member, { clientId: acme }, today),
     receivedThisMonth: () => receivedThisMonth(member, today),
+    receivedIn: () => receivedIn(member, { from: addDays(today, -31), to: today }),
+    moneyFigures: () => moneyFigures(member, today, 12),
     getSettings: () => getSettings(member),
     readLogo: () => readLogo(member),
     renderInvoicePdf: () => renderInvoicePdf(member, invoice),
@@ -404,6 +424,7 @@ it('every service function is either swept above or one that changes things', ()
     tasksService,
     leadsService,
     activityService,
+    analyticsService,
     searchService,
     invoicesService,
     totalsService,

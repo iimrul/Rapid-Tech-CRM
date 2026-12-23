@@ -1,6 +1,7 @@
 import { and, eq, gte, lte, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db';
 import { invoices, payments } from '@/db/schema';
+import { thisMonthSoFar, type Span } from '@/lib/analytics';
 import { assertAdmin } from '@/server/auth/permissions';
 import type { Viewer } from '@/server/auth/viewer';
 import { asId, assertSignedIn } from '@/server/shared';
@@ -52,13 +53,18 @@ export async function moneyTotals(
   return { ...row, outstanding: row.invoiced - row.paid };
 }
 
-/** The payments dated from the first of this month to today. */
-export async function receivedThisMonth(viewer: Viewer, today: string): Promise<number> {
+/** The payments dated within a stretch of days, both of its ends counted. */
+export async function receivedIn(viewer: Viewer, span: Span): Promise<number> {
   assertSignedIn(viewer);
   assertAdmin(viewer);
   const [row] = await db
     .select({ received: total(sql`${payments.amount}`) })
     .from(payments)
-    .where(and(gte(payments.date, `${today.slice(0, 7)}-01`), lte(payments.date, today)));
+    .where(and(gte(payments.date, span.from), lte(payments.date, span.to)));
   return row.received;
+}
+
+/** The payments dated from the first of this month to today. */
+export async function receivedThisMonth(viewer: Viewer, today: string): Promise<number> {
+  return receivedIn(viewer, thisMonthSoFar(today));
 }
