@@ -8,14 +8,16 @@ import { Card } from '@/components/ui/card';
 import { CountLink } from '@/components/ui/count-link';
 import { Panel } from '@/components/ui/panel';
 import { PillLink } from '@/components/ui/pill-button';
+import { changeOf, sameDaysLastMonth, thisMonthSoFar } from '@/lib/analytics';
 import { formatAmount } from '@/lib/currency';
 import { addDays, formatDate } from '@/lib/dates';
 import { LEAD_STAGE_LABELS, OPEN_LEAD_STAGES } from '@/lib/lead-stages';
 import { SERVICE_TYPE_LABELS, SERVICE_TYPES } from '@/lib/project-stages';
 import { listActivity } from '@/server/activity/service';
+import { countFinishedTasks } from '@/server/analytics/service';
 import { canSeeMoney } from '@/server/auth/permissions';
 import { requireViewer, type Viewer } from '@/server/auth/viewer';
-import { moneyTotals, receivedThisMonth } from '@/server/invoices/totals';
+import { moneyTotals, receivedIn, receivedThisMonth } from '@/server/invoices/totals';
 import { countOpenLeadsByStage, listLeadsAddedSince } from '@/server/leads/service';
 import { countActiveProjectsByType, listProjectsDueSoon } from '@/server/projects/service';
 import { getSettings } from '@/server/settings/service';
@@ -30,19 +32,21 @@ const RECENT_LINES = 15;
 /** How many of the leads added in the last 7 days Home lists; the rest are counted. */
 const NEW_LEAD_LINES = 8;
 
-// What needs doing today. Only an admin gets the Money card; nothing else here
-// reads or shows a budget, an estimated value or an amount.
+// What needs doing today, and how the month is going. Only an admin gets the
+// Money card; nothing else here reads or shows a budget, an estimated value or
+// an amount.
 export default async function HomePage() {
   const viewer = await requireViewer();
   const firstName = viewer.name.trim().split(/\s+/)[0];
-  const today = await businessToday();
+  const [today, timeZone] = await Promise.all([businessToday(), businessTimeZone()]);
 
-  const [myDay, leadCounts, newLeads, counts, dueSoon, recent, money] = await Promise.all([
+  const [myDay, month, leadCounts, newLeads, counts, dueSoon, recent, money] = await Promise.all([
     // My open tasks that are overdue or due today.
     listTasks(viewer, { assigneeId: viewer.id, dueOnOrBefore: today }),
+    homeMonth(viewer, today, timeZone),
     countOpenLeadsByStage(viewer),
     // Today and the six days before it.
-    listLeadsAddedSince(viewer, addDays(today, -6), await businessTimeZone()),
+    listLeadsAddedSince(viewer, addDays(today, -6), timeZone),
     countActiveProjectsByType(viewer),
     listProjectsDueSoon(viewer, today),
     listActivity(viewer, 'all', RECENT_LINES),
@@ -74,6 +78,24 @@ export default async function HomePage() {
                 on="card"
               />
             )}
+          </Card>
+        </section>
+
+        <section aria-label="This month">
+          <Card
+            title="This month"
+            actions={
+              <PillLink href="/analytics" icon={ArrowRight}>
+                Open Analytics
+              </PillLink>
+            }
+          >
+            <CountLink
+              href="/analytics"
+              label="Tasks finished this month"
+              count={month.finished}
+              change={{ change: month.change, write: String }}
+            />
           </Card>
         </section>
 
@@ -197,6 +219,7 @@ export default async function HomePage() {
                     href="/invoices"
                     label="Received this month"
                     count={money.received}
+                    change={money.receivedChange}
                     className="h-full"
                   />
                 </li>
@@ -209,7 +232,7 @@ export default async function HomePage() {
           <Card title="Recent activity">
             <Timeline
               entries={recent}
-              timeZone={await businessTimeZone()}
+              timeZone={timeZone}
               empty="Nothing has happened yet."
             />
           </Card>
@@ -219,17 +242,29 @@ export default async function HomePage() {
   );
 }
 
+/** The tasks finished so far this month, against the same days of the last one. */
+async function homeMonth(viewer: Viewer, today: string, timeZone: string) {
+  const [finished, before] = await Promise.all([
+    countFinishedTasks(viewer, thisMonthSoFar(today), timeZone),
+    countFinishedTasks(viewer, sameDaysLastMonth(today), timeZone),
+  ]);
+  return { finished, change: changeOf(finished, before) };
+}
+
 /** What the Money card shows, written out in the business's currency. Admins only. */
 async function homeMoney(viewer: Viewer, today: string) {
-  const [totals, received, settings] = await Promise.all([
+  const [totals, received, before, settings] = await Promise.all([
     moneyTotals(viewer, {}, today),
     receivedThisMonth(viewer, today),
+    receivedIn(viewer, sameDaysLastMonth(today)),
     getSettings(viewer),
   ]);
   const currency = { code: settings.currencyCode, symbol: settings.currencySymbol };
+  const amount = (minor: number): string => formatAmount(minor, currency);
   return {
-    outstanding: formatAmount(totals.outstanding, currency),
-    overdue: formatAmount(totals.overdue, currency),
-    received: formatAmount(received, currency),
+    outstanding: amount(totals.outstanding),
+    overdue: amount(totals.overdue),
+    received: amount(received),
+    receivedChange: { change: changeOf(received, before), write: amount },
   };
 }

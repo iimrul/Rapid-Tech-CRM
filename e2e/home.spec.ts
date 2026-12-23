@@ -3,6 +3,8 @@ import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { leads } from '@/db/schema';
 import { addDays } from '@/lib/dates';
+import { createInvoice, markInvoiceSent, recordPayment } from '@/server/invoices/service';
+import { completeTask } from '@/server/tasks/service';
 import {
   e2eToday,
   reseed,
@@ -11,6 +13,7 @@ import {
   seedProject,
   seedTask,
   signIn,
+  viewerOf,
 } from './helpers';
 
 test.beforeEach(reseed);
@@ -136,4 +139,65 @@ test('Recent activity links to what it is about', async ({ page }) => {
     .getByRole('link', { name: 'created project Website redesign' })
     .click();
   await expect(page.getByRole('heading', { name: 'Website redesign' })).toBeVisible();
+});
+
+/**
+ * Two tasks finished today, and 412.75 paid today on a sent invoice of
+ * 1,537.25: amounts nothing else on a page comes to.
+ */
+async function aMonthOfWork(): Promise<void> {
+  const admin = await viewerOf('admin');
+  const today = e2eToday();
+  for (const title of ['Write the brief', 'Send the quote']) {
+    await completeTask(admin, await seedTask({ title, assignee: 'admin' }, 'admin'));
+  }
+  const { id } = await createInvoice(admin, {
+    clientId: await seedClient('Acme Trading'),
+    issueDate: today,
+    dueDate: addDays(today, 30),
+    lines: [{ description: 'Design', quantity: '1', unitPrice: '1,537.25' }],
+  });
+  await markInvoiceSent(admin, id);
+  await recordPayment(admin, id, { date: today, amount: '412.75', method: 'cash' });
+}
+
+for (const who of ['admin', 'member'] as const) {
+  test(`Home shows the ${who} the tasks finished this month against the last one`, async ({
+    page,
+  }) => {
+    await aMonthOfWork();
+    await signIn(page, who);
+    const month = section(page, 'This month');
+    const finished = month.getByRole('link', { name: /^Tasks finished this month 2\b/ });
+    await expect(finished).toHaveAttribute('href', '/analytics');
+    // Nothing was finished last month, so the chip gives the plain difference.
+    await expect(finished.getByText('2 more than the same days of last month')).toBeAttached();
+    await month.getByRole('link', { name: 'Open Analytics' }).click();
+    await expect(page).toHaveURL(/\/analytics$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Analytics' })).toBeVisible();
+  });
+}
+
+test('an admin’s Money card compares what was received with last month', async ({ page }) => {
+  await aMonthOfWork();
+  await signIn(page, 'admin');
+  const received = section(page, 'Money').getByRole('link', {
+    name: /^Received this month 412\.75\b/,
+  });
+  await expect(received).toBeVisible();
+  await expect(
+    received.getByText('412.75 more than the same days of last month'),
+  ).toBeAttached();
+});
+
+test('a member’s Home says nothing about money', async ({ page }) => {
+  await aMonthOfWork();
+  await signIn(page, 'member');
+  await expect(section(page, 'This month')).toBeVisible();
+  await expect(section(page, 'Money')).toHaveCount(0);
+  // What the page drew, and everything it carried to draw from.
+  const sent = await page.content();
+  for (const trace of ['412.75', '1,537.25', '153725', 'Received', 'Outstanding']) {
+    expect(sent).not.toContain(trace);
+  }
 });
