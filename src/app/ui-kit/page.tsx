@@ -12,10 +12,13 @@ import {
 } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { BarList } from '@/components/charts/bar-list';
+import { ColumnChart } from '@/components/charts/column-chart';
 import { ListDetail } from '@/components/shell/list-detail';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { CountLink, CountTile } from '@/components/ui/count-link';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SelectField, TextAreaField, TextField } from '@/components/ui/fields';
 import { IconButton } from '@/components/ui/icon-button';
@@ -24,9 +27,39 @@ import { Panel } from '@/components/ui/panel';
 import { PillButton, PillLink } from '@/components/ui/pill-button';
 import { StageBar } from '@/components/ui/stage-bar';
 import { Tabs } from '@/components/ui/tabs';
+import { changeOf } from '@/lib/analytics';
 import { ConfirmDialogDemo, DialogDemo, MenuDemo, StageBarDemo } from './demos';
 
 export const metadata = { title: 'UI kit' };
+
+// Sample figures for the charts.
+const MONTHS: [string, number, number][] = [
+  ['Jul', 1200, 900],
+  ['Aug', 2400, 1800],
+  ['Sep', 800, 1500],
+  ['Oct', 0, 600],
+  ['Nov', 3000, 1500],
+  ['Dec', 1500, 1900],
+];
+const WEEKS: [string, number][] = [
+  ['1 Oct', 2],
+  ['8 Oct', 4],
+  ['15 Oct', 3],
+  ['22 Oct', 7],
+  ['29 Oct', 5],
+  ['5 Nov', 0],
+  ['12 Nov', 6],
+  ['19 Nov', 4],
+  ['26 Nov', 9],
+  ['3 Dec', 5],
+  ['10 Dec', 3],
+  ['17 Dec', 4],
+];
+const amount = (value: number): string =>
+  value.toLocaleString('en-GB', { minimumFractionDigits: 2 });
+const short = (value: number): string =>
+  new Intl.NumberFormat('en-GB', { notation: 'compact' }).format(value);
+const whole = (value: number): string => (Number.isInteger(value) ? String(value) : '');
 
 function Section({ name, children }: { name: string; children: ReactNode }) {
   return (
@@ -256,6 +289,80 @@ export default function UiKitPage() {
           </Panel>
         </Section>
       </div>
+
+      <Section name="Charts">
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card>
+            <ColumnChart
+              title="Invoiced and received"
+              note="Last 6 months"
+              series={[
+                { name: 'Invoiced', tone: 'chart-soft' },
+                { name: 'Received', tone: 'chart' },
+              ]}
+              groups={MONTHS.map(([label, invoiced, received]) => ({
+                label,
+                values: [invoiced, received],
+                texts: [amount(invoiced), amount(received)],
+              }))}
+              axis={short}
+              empty="Nothing in this period yet."
+            />
+          </Card>
+          <Card>
+            <ColumnChart
+              title="Tasks finished"
+              note="Last 12 weeks"
+              series={[{ name: 'Tasks finished', tone: 'chart' }]}
+              groups={WEEKS.map(([label, count]) => ({
+                label,
+                values: [count],
+                texts: [String(count)],
+              }))}
+              axis={whole}
+              empty="Nothing in this period yet."
+            />
+          </Card>
+          <Card>
+            <ColumnChart
+              title="A chart with nothing in it"
+              series={[{ name: 'Tasks finished', tone: 'chart' }]}
+              groups={WEEKS.map(([label]) => ({ label, values: [0], texts: ['0'] }))}
+              axis={whole}
+              empty="Nothing in this period yet."
+            />
+          </Card>
+          <Card>
+            <BarList
+              title="Active projects by kind of work"
+              rows={[
+                { label: 'Websites & software', value: 4, text: '4' },
+                { label: 'Marketing & design', value: 2, text: '2' },
+                { label: 'IT services', value: 0, text: '0' },
+              ]}
+              empty="No active projects."
+            />
+          </Card>
+        </div>
+        <Card className="grid gap-3 sm:grid-cols-3">
+          <CountLink
+            href="/ui-kit"
+            label="Tasks finished this month"
+            count={12}
+            change={{ change: changeOf(112, 100), write: String }}
+          />
+          <CountTile
+            label="Received this month"
+            count="1,840.00"
+            change={{ change: changeOf(92, 100), write: amount }}
+          />
+          <CountTile
+            label="Invoiced this month"
+            count="3,000.00"
+            change={{ change: changeOf(5, 5), write: amount }}
+          />
+        </Card>
+      </Section>
 
       <Section name="StageBar">
         <div className="flex flex-col gap-3">
