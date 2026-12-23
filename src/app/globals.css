@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
-/* The look: light grey page, large rounded panels, a lime accent, near-black
-   pills and a lime-to-cream-to-pink wash behind the detail panel.
+/* The look: the Rapid Tech colours. A pale page, large rounded panels, white
+   cards with a hairline edge, the logo's blue for what matters most, and a
+   pale-blue wash behind an open record.
 
    There are two looks, day and night. Each is one list of the named colours
    below: the day list here, the night list under [data-theme='dark'] further
@@ -18,14 +19,8 @@
   --color-ink: #141414;
   --color-ink-soft: #5e5e66;
   --color-line: #d9d9dd;
-  --color-lime: #e6f86c;
-  --color-teal: #2e9e8f;
-  --color-teal-deep: #1d6f64;
   --color-danger: #c43c3c;
-  --color-wash-lime: #eef9a6;
-  --color-wash-cream: #fbf6e6;
-  --color-wash-pink: #fadadb;
-  /* Text on a near-black, teal or red fill. */
+  /* Text on a blue, green or red fill. */
   --color-on-solid: #ffffff;
   /* The dim layer behind a dialog or the phone's menu: dark in both looks. */
   --color-scrim: #141414;
@@ -60,22 +55,17 @@
   --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* The detail panel's diagonal colour wash. */
+/* The wash behind an open record: pale blue, fading into the panel. */
 @utility bg-wash {
-  background-image: linear-gradient(
-    135deg,
-    var(--color-wash-lime) 0%,
-    var(--color-wash-cream) 42%,
-    var(--color-wash-pink) 100%
-  );
+  background-image: linear-gradient(135deg, var(--color-wash) 0%, var(--color-panel) 60%);
 }
 
 html {
   color-scheme: light;
 }
 
-/* Night mode: the same names, dark. The fills that are near-black, teal or
-   red by day turn light here, so the text on them (on-solid) turns dark. */
+/* Night mode: the same names, dark. The fills that are blue, green or red
+   turn light here, so the text on them (on-solid) turns dark. */
 [data-theme='dark'] {
   color-scheme: dark;
   --color-page: #0e0e10;
@@ -84,13 +74,7 @@ html {
   --color-ink: #f2f2f3;
   --color-ink-soft: #b0b0ba;
   --color-line: #37373d;
-  --color-lime: #e6f86c;
-  --color-teal: #45bfae;
-  --color-teal-deep: #63d6c6;
   --color-danger: #f29494;
-  --color-wash-lime: #232912;
-  --color-wash-cream: #1e1c18;
-  --color-wash-pink: #33191e;
   --color-on-solid: #141414;
   --color-scrim: #000000;
   --color-focus: #f2f2f3;
@@ -106,27 +90,11 @@ html {
   --color-brand-panel-ink: #9cc2ff;
 }
 
-/* Lime and the avatar colours are bright in both looks, so whatever sits on
-   them keeps the day colours: this puts the day list back for one element and
-   everything inside it. By day it changes nothing. */
+/* An avatar's soft colours are bright in both looks, so its initials keep the
+   day text colour. By day this changes nothing. */
 @utility on-light {
   color: var(--color-ink);
-  --color-page: #e3e3e5;
-  --color-panel: #f1f1f2;
-  --color-card: #ffffff;
   --color-ink: #141414;
-  --color-ink-soft: #5e5e66;
-  --color-line: #d9d9dd;
-  --color-teal: #2e9e8f;
-  --color-teal-deep: #1d6f64;
-  --color-danger: #c43c3c;
-  --color-on-solid: #ffffff;
-
-  /* A ring around the element itself is drawn on the page around it, so it
-     keeps the look's own colour; a ring inside it is drawn on the lime. */
-  & > * {
-    --color-focus: #141414;
-  }
 }
 
 body {

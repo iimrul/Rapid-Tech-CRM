@@ -38,7 +38,7 @@ export function ChangePasswordForm() {
         </p>
       ) : null}
       {state?.ok ? (
-        <p role="status" className="text-sm text-teal-deep">
+        <p role="status" className="text-sm text-good">
           Password changed.
         </p>
       ) : null}

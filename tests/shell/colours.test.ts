@@ -57,13 +57,9 @@ it('the night list names every colour the day list names', () => {
   expect(Object.keys(night).sort()).toEqual(Object.keys(day).sort());
 });
 
-it('the on-light class puts the day colours back', () => {
-  for (const name of ['ink', 'ink-soft', 'line', 'card', 'panel', 'danger', 'teal', 'teal-deep', 'on-solid']) {
-    expect(island, name).toHaveProperty(name);
-  }
-  for (const [name, value] of Object.entries(island)) {
-    expect(value, name).toBe(day[name]);
-  }
+it('the on-light class puts the day text colour back, and nothing else', () => {
+  // Only an avatar uses it now: initials on a soft colour that is bright in both looks.
+  expect(island).toEqual({ ink: day.ink });
 });
 
 // Text colour, then the background it is drawn on.
@@ -71,18 +67,12 @@ const PAIRS: [string, string][] = [
   ['ink', 'page'],
   ['ink', 'panel'],
   ['ink', 'card'],
-  ['ink', 'wash-lime'],
-  ['ink', 'wash-cream'],
-  ['ink', 'wash-pink'],
+  ['ink', 'wash'],
   ['ink-soft', 'panel'],
   ['ink-soft', 'card'],
-  ['ink-soft', 'wash-lime'],
-  ['ink-soft', 'wash-cream'],
-  ['ink-soft', 'wash-pink'],
+  ['ink-soft', 'wash'],
   ['danger', 'card'],
-  ['teal-deep', 'card'],
   ['on-solid', 'ink'],
-  ['on-solid', 'teal-deep'],
   ['on-solid', 'danger'],
 ];
 
@@ -99,11 +89,6 @@ describe.each([
       .map(({ pair, ratio }) => `${pair}: ${ratio.toFixed(2)}`);
     expect(tooFaint).toEqual([]);
   });
-
-  it('what sits on lime is drawn in the day colours, and reads on it', () => {
-    expect(contrast(day.ink, look.lime ?? '#000000')).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(day['ink-soft'], look.lime ?? '#000000')).toBeGreaterThanOrEqual(4.5);
-  });
 });
 
 it('no screen names a fixed white or black, which night mode could not change', () => {
@@ -114,9 +99,10 @@ it('no screen names a fixed white or black, which night mode could not change', 
   expect(lines.filter(({ path, text }) => path !== paper && fixed.test(text)).map(({ at }) => at)).toEqual([]);
 });
 
-it('an avatar keeps the day colours at night', () => {
+it('only an avatar keeps the day text colour at night', () => {
   // Its soft background colours are bright in both looks.
-  expect(readFileSync('src/components/ui/avatar.tsx', 'utf8')).toContain('on-light');
+  const users = lines.filter(({ path, text }) => path.endsWith('.tsx') && /\bon-light\b/.test(text)).map(({ path }) => path);
+  expect([...new Set(users)]).toEqual(['src/components/ui/avatar.tsx']);
 });
 
 it('the dim layer behind a dialog is the scrim, not the text colour', () => {
@@ -141,8 +127,8 @@ it('no class name has run into the one after it', () => {
 
 describe('the ring that shows where the keyboard is', () => {
   it('is drawn in the focus colour, never in the text colour', () => {
-    // A lime element puts the day text colour back for itself, so a ring in
-    // the text colour would be dark on the dark page around it.
+    // An element may change the text colour for itself (an avatar does), and
+    // a ring in the text colour would then be dark on the dark page around it.
     expect(lines.filter(({ text }) => /\boutline-ink\b/.test(text)).map(({ at }) => at)).toEqual([]);
     expect(lines.filter(({ text }) => /\bfocus-visible:outline-focus\b/.test(text)).length).toBeGreaterThan(10);
   });
@@ -155,13 +141,6 @@ describe('the ring that shows where the keyboard is', () => {
     for (const background of ['page', 'panel', 'card']) {
       expect(contrast(look.focus ?? '#000000', look[background] ?? '#000000'), background).toBeGreaterThanOrEqual(3);
     }
-  });
-
-  it('inside a lime element it is the day colour again, to show on the lime', () => {
-    const start = css.indexOf('@utility on-light {');
-    const inside = /& > \* \{\s*--color-focus:\s*(#[0-9a-fA-F]{6});/.exec(css.slice(start));
-    expect(inside?.[1]?.toLowerCase()).toBe(day.focus);
-    expect(contrast(day.focus ?? '#ffffff', day.lime ?? '#000000')).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -287,4 +266,22 @@ it('a status tone is one of the five the badge knows', async () => {
   ]) {
     expect(known).toContain(tone);
   }
+});
+
+// The invoice PDF is not a screen, and keeps its present look, lime label and all.
+const INVOICE_PDF = 'src/server/invoices/pdf.tsx';
+
+it('no screen names lime or teal any more', () => {
+  const named = lines.filter(({ path, text }) => path !== INVOICE_PDF && OLD_COLOUR.test(text));
+  expect(named.map(({ at }) => at)).toEqual([]);
+});
+
+it('the two lists name no lime, teal or three-colour wash', () => {
+  for (const look of [day, night]) {
+    for (const gone of ['lime', 'teal', 'teal-deep', 'wash-lime', 'wash-cream', 'wash-pink']) {
+      expect(look, gone).not.toHaveProperty(gone);
+    }
+  }
+  // The wash is one pale blue fading into the panel.
+  expect(css).toContain('var(--color-wash) 0%');
 });

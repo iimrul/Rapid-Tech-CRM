@@ -192,7 +192,7 @@ export function LeadDetailView({
           />
         ) : null}
         {saved && !problem ? (
-          <p role="status" className="ml-2 text-sm text-teal-deep">
+          <p role="status" className="ml-2 text-sm text-good">
             Saved.
           </p>
         ) : null}

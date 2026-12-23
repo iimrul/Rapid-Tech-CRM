@@ -9,7 +9,7 @@ export default function AuthLayout({ children }: LayoutProps<'/'>) {
           as "Rapid Tech CRM". */}
       <h1 className="flex flex-col items-center gap-2 rounded-card bg-brand-panel px-10 pt-6 pb-4 dark:ring-1 dark:ring-line">
         <BrandLogo className="h-16 md:h-20" />{' '}
-        <span className="text-sm font-medium tracking-[0.4em] text-lime">CRM</span>
+        <span className="text-sm font-medium tracking-[0.4em] text-brand-panel-ink">CRM</span>
       </h1>
       {children}
     </main>

@@ -43,7 +43,7 @@ export function SettingsForm({ settings, zones, defaultZone, today, children }: 
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-2xl font-medium">Settings</h1>
         {saved && !refusal ? (
-          <p role="status" className="text-sm text-teal-deep">
+          <p role="status" className="text-sm text-good">
             Saved.
           </p>
         ) : null}

@@ -24,7 +24,7 @@ type TaskRowProps = {
 
 /**
  * One task in a list: a round button that finishes it (or reopens it) in one
- * click, beside a card that opens it. The selected card is lime.
+ * click, beside a card that opens it. The selected card is pale blue.
  */
 export function TaskRow({ task, href, today, selected = false, on = 'panel' }: TaskRowProps) {
   const [problem, setProblem] = useState<string | null>(null);
@@ -60,8 +60,8 @@ export function TaskRow({ task, href, today, selected = false, on = 'panel' }: T
           className={cn(
             'flex size-8 shrink-0 items-center justify-center rounded-full border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
             done
-              ? 'border-teal-deep bg-teal-deep text-on-solid hover:bg-teal'
-              : 'border-ink-soft/60 bg-card text-transparent hover:border-teal-deep hover:text-teal-deep',
+              ? 'border-good bg-good text-on-solid hover:bg-good/80'
+              : 'border-ink-soft/60 bg-card text-transparent hover:border-good hover:text-good',
             working && 'opacity-50',
           )}
         >
@@ -74,7 +74,7 @@ export function TaskRow({ task, href, today, selected = false, on = 'panel' }: T
           className={cn(
             'block min-w-0 flex-1 rounded-card px-4 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
             selected
-              ? 'on-light bg-lime'
+              ? 'bg-brand-soft'
               : on === 'card'
                 ? 'bg-panel hover:bg-panel/60'
                 : 'bg-card hover:bg-card/60',

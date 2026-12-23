@@ -158,7 +158,7 @@ export function InvoiceDetailView({
           />
         ) : null}
         {saved && !problem ? (
-          <p role="status" className="text-sm text-teal-deep">
+          <p role="status" className="text-sm text-good">
             Saved.
           </p>
         ) : null}

@@ -46,7 +46,7 @@ function ServiceChoices({ checked, error }: { checked: ServiceType[]; error?: st
               name="services"
               value={type}
               defaultChecked={checked.includes(type)}
-              className="size-4 accent-teal-deep"
+              className="size-4 accent-brand"
             />
             {SERVICE_TYPE_LABELS[type]}
           </label>

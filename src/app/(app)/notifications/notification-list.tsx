@@ -64,7 +64,7 @@ export function NotificationList({ notifications }: { notifications: Notificatio
               >
                 <span
                   aria-hidden="true"
-                  className={`mt-1.5 size-2 shrink-0 rounded-full ${notification.read ? 'bg-transparent' : 'bg-teal'}`}
+                  className={`mt-1.5 size-2 shrink-0 rounded-full ${notification.read ? 'bg-transparent' : 'bg-brand'}`}
                 />
                 <span className="flex min-w-0 flex-col">
                   <span

@@ -30,7 +30,7 @@ export function NameForm({ name }: { name: string }) {
         </p>
       ) : null}
       {state?.ok ? (
-        <p role="status" className="text-sm text-teal-deep">
+        <p role="status" className="text-sm text-good">
           Name saved.
         </p>
       ) : null}
@@ -73,10 +73,10 @@ export function MorningEmailSwitch({ on }: { on: boolean }) {
           aria-hidden="true"
           className={cn(
             'flex h-5 w-9 items-center rounded-full p-0.5 transition-colors',
-            on ? 'justify-end bg-teal-deep' : 'justify-start bg-ink/25',
+            on ? 'justify-end bg-brand' : 'justify-start bg-ink-soft',
           )}
         >
-          <span className="size-4 rounded-full bg-on-solid" />
+          <span className={cn('size-4 rounded-full', on ? 'bg-on-solid' : 'bg-card')} />
         </span>
         Morning email
       </button>

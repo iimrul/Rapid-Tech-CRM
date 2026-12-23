@@ -199,7 +199,7 @@ async function AllTasks({
                   className={cn(
                     'inline-flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
                     active
-                      ? 'bg-ink text-on-solid'
+                      ? 'bg-brand-soft text-brand-deep'
                       : 'border border-line bg-card/40 text-ink-soft hover:bg-card',
                   )}
                 >
@@ -262,10 +262,10 @@ async function MyWork({
           aria-hidden="true"
           className={cn(
             'flex h-5 w-9 items-center rounded-full p-0.5 transition-colors',
-            showDone ? 'justify-end bg-teal-deep' : 'justify-start bg-ink/25',
+            showDone ? 'justify-end bg-brand' : 'justify-start bg-ink-soft',
           )}
         >
-          <span className="size-4 rounded-full bg-on-solid" />
+          <span className={cn('size-4 rounded-full', showDone ? 'bg-on-solid' : 'bg-card')} />
         </span>
         Show completed
       </Link>

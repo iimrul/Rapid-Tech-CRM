@@ -77,7 +77,7 @@ export function ChangeClientDialog({ lead, clients, open, onOpenChange }: Change
   );
 }
 
-const radio = 'size-4 accent-teal-deep';
+const radio = 'size-4 accent-brand';
 
 function ClientForm({
   lead,
