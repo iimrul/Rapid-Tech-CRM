@@ -138,15 +138,17 @@ again (below). Without them everything else works the same.
   ```
 
   Windows does it every morning at 09:00: the task **CRM backup copy** in Task Scheduler, set up
-  on 22 December 2026. If the PC is off or asleep at 09:00, it runs when the PC is next on. (To
-  make it again, on another PC for example: **Task Scheduler → Create Basic Task**, **Daily** at
-  09:00, **Start a program**, program `pwsh`, arguments
-  `-NoProfile -File "E:\Rapid Tech CRM\scripts\backup-pull.ps1"`.)
+  on 22 December 2026. If the PC is off or asleep at 09:00, it runs when the PC is next on. It
+  runs with no window on the screen, and writes how each run went into `copy-log.txt`, beside
+  the copies. (To make it again, on another PC for example: **Task Scheduler → Create Basic
+  Task**, **Daily** at 09:00, **Start a program**, program `conhost.exe`, arguments
+  `--headless pwsh -NoProfile -File "E:\Rapid Tech CRM\scripts\backup-pull-daily.ps1"`.)
 
   Look in `storage\backups` now and then: the newest files should be from last night. If the
-  server stops making backups, or cannot be reached, the copy fails and says why, and Task
-  Scheduler shows the task's **Last Run Result** as something other than "The operation completed
-  successfully". Get help then, and show them this, from PowerShell:
+  server stops making backups, or cannot be reached, the copy fails and the last line of
+  `copy-log.txt` says why. (Task Scheduler's **Last Run Result** reads as a success every time
+  for this task, because it runs without a window; the log is the place to look.) Get help then,
+  and show them the log's last lines and this, from PowerShell:
 
   ```powershell
   ssh rapid-tech-crm "systemctl status rapid-tech-crm-backup.service --no-pager"
@@ -199,6 +201,11 @@ account").
   permanent free server before then. If it has not moved by that day, the CRM is offline until
   it has. Your data stays safe in the backups on this PC, which is why the daily copy (see
   Backups) matters most in these weeks.
+
+**Oracle said yes on 23 December 2026, to the small kind.** The free server is at Oracle as
+`rapid-tech-crm-permanent`: type VM.Standard.E2.1.Micro, an eighth of a processor core, 1 GB of
+memory, a 100 GB disk. It costs nothing, now and after the trial. The CRM has **not** moved to
+it and still runs on the temporary server. The asking described next stopped at that yes.
 
 **This PC asks Oracle for the permanent free server every 5 minutes**, while it is on, awake and
 you are signed in to Windows (not while it sleeps), and stops at the first yes. It asks for the

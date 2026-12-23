@@ -3,8 +3,8 @@ Copies the newest backup of the CRM from its server to this PC, into
 storage\backups in this folder, and keeps the newest 30 there. A second copy,
 away from the server, in case the server itself is lost.
 
-Task Scheduler can run it every morning, with this as the program to start:
-  pwsh -NoProfile -File "<this folder>\scripts\backup-pull.ps1"
+Windows runs it every morning through backup-pull-daily.ps1, which starts it with
+no window on the screen and keeps a log of how each run went.
 #>
 [CmdletBinding()]
 param(
@@ -19,7 +19,11 @@ Set-Location $folder
 
 # The newest backup's name and when it was made, then the time now, all as the
 # server's clock has them.
-$answer = ssh $Server ('cd /srv/rapid-tech-crm/backups && ls -1t crm-*.dump 2>/dev/null | ' +
+# -n: ssh must not listen to this window's keyboard. Left to listen, it never
+# ended in 18 calls out of 80 (measured 23 December 2026; none in 80 with -n).
+# BatchMode: a question nobody is there to answer is a failure, not a wait.
+$answer = ssh -n -o BatchMode=yes $Server (
+  'cd /srv/rapid-tech-crm/backups && ls -1t crm-*.dump 2>/dev/null | ' +
   "head -n 1 | xargs -r stat -c '%n %Y' && date +%s")
 if ($LASTEXITCODE -ne 0) { throw 'The server could not be reached, so no backup was copied.' }
 $lines = @($answer | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
@@ -31,7 +35,7 @@ $stamp = ([IO.Path]::GetFileNameWithoutExtension($newest)) -replace '^crm-', ''
 foreach ($name in "crm-$stamp.dump", "files-$stamp.tar.gz") {
   if (Test-Path $name) { continue }
   # Copied under another name first, so a copy cut short never looks finished.
-  scp -q "${Server}:/srv/rapid-tech-crm/backups/$name" "./$name.part"
+  scp -q -o BatchMode=yes "${Server}:/srv/rapid-tech-crm/backups/$name" "./$name.part"
   if ($LASTEXITCODE -ne 0) { throw "Copying $name did not work." }
   Move-Item -Force "$name.part" $name
 }
