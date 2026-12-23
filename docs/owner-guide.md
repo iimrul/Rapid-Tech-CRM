@@ -44,6 +44,38 @@ dark while the office PC stays light. A device on which nobody has used the swit
 own setting: if that phone or PC is set to dark, so is the CRM. Invoice PDFs and emails always
 look the same.
 
+The choice is kept by each browser, not by your account. If someone clears the saved data their
+browser keeps for the CRM's address, that browser goes back to following the device.
+
+## Analytics
+
+**Analytics** is third in the menu, under My Work. It shows how the business is doing, in three
+parts:
+
+- **Money** (admins only): what was invoiced and received this month, what is outstanding and
+  overdue, a chart of invoiced and received by month, and the clients invoiced most. A member
+  never sees this part, and nothing about money is sent to their screen.
+- **Work** (everyone): tasks finished this month, open and overdue tasks, active projects, a
+  chart of tasks finished each week, and the active projects by kind of work and by stage.
+- **Team** (everyone): for each active person, their open tasks, how many of those are overdue,
+  and how many they finished.
+
+Good to know:
+
+- **3 months, 6 months, 12 months** at the top changes how far back the month chart, the top
+  clients and the team's "finished" count look. The address changes with it, so a view can be
+  bookmarked or sent to a colleague.
+- **The small arrow beside "this month"** compares it with the same days of last month: on the
+  10th, the 1st to the 10th of this month against the 1st to the 10th of the last. Up is more,
+  down is less. When last month had nothing, it shows the plain difference instead of a percent.
+- **Weeks are counted back from today:** the last bar is the seven days ending today, the one
+  before it the seven days before that, for twelve weeks.
+- **Only sent invoices count** as invoiced: drafts and void invoices count for nothing, as on the
+  Invoices screen. Received is by the date of each payment.
+- Under each chart, **Show the figures** opens the same numbers as a table.
+- Home has the same "tasks finished this month" figure in its **This month** card, with a link
+  to Analytics.
+
 ## First steps: Settings
 
 Open **Settings** (admins only):

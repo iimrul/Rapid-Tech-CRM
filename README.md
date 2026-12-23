@@ -11,7 +11,8 @@ A private CRM for Rapid Tech: one place for the team to keep leads, clients, pro
 - Leads: the people and companies who might become clients, from New to Won or Lost. A won lead becomes a client.
 - Invoices and payments, for admins only: drafts, a number when sent, part payments, Paid and Overdue, a PDF to send, and what each client and project was billed and has paid.
 - Settings, for admins only: the business's details and logo for invoices, the currency, invoice numbering and the time zone.
-- Home: what is due today, the open leads, the projects due soon, what happened lately, and for admins the money owed.
+- Home: what is due today, the open leads, the projects due soon, the tasks finished this month, what happened lately, and for admins the money owed.
+- Analytics, third in the menu: how the business is doing, in plain bar charts. **Work** (tasks finished each week, open and overdue tasks, active projects by kind of work and by stage) and **Team** (each person's open, overdue and finished tasks) are for everyone; **Money** (invoiced and received by month, what is outstanding and overdue, the clients invoiced most) is for admins only. "This month" is set against the same days of last month.
 - Search, in the bar at the top: leads, clients, contacts, projects and tasks by name, and for admins invoices by number.
 - A timeline of what happened, on every lead, client and project.
 
@@ -98,7 +99,8 @@ To start again later: open Docker Desktop, then `pnpm db:up` and `pnpm start`.
 - **Money** is for admins only. Members never see it: not a project's budget, a lead's estimated value, an invoice, a payment or Settings. Amounts are shown with the currency chosen in Settings; in forms you type plain numbers, like `1,500.50`.
 - **A client that has projects cannot be deleted.** Set it to Inactive instead: it leaves the everyday lists and everything about it is kept.
 - **An inactive client gets no new projects** until it is set to Active again. Its existing projects stay and can still be worked on.
-- **Night mode:** the menu under your initials (top right) has **Night mode**, which turns every screen dark; the same entry then reads **Day mode**. Each phone or PC remembers its own choice. A device where nobody has used the switch follows its own setting: dark if the device is set to dark. Invoice PDFs and emails stay as they are. The two looks are two short lists of colours in `src/app/globals.css`; the design is in `docs/superpowers/specs/2026-12-23-night-mode-design.md`.
+- **The look** is Rapid Tech's own colours: navy text on a pale page, white cards, and one strong blue for the main button of a screen, links and charts. Whatever is selected (the menu entry, a list card, a tab) is pale blue. Green, amber and red are kept for done, needs attention and overdue. The design is in `docs/superpowers/specs/2026-12-23-brand-look-and-analytics-design.md`.
+- **Night mode:** the menu under your initials (top right) has **Night mode**, which turns every screen dark; the same entry then reads **Day mode**. Each browser remembers its own choice (clearing the saved data it keeps for the CRM returns it to following the device). A device where nobody has used the switch follows its own setting: dark if the device is set to dark. Invoice PDFs and emails stay as they are. The two looks are two short lists of colours in `src/app/globals.css`; the design is in `docs/superpowers/specs/2026-12-23-night-mode-design.md`.
 - **A project's last stage finishes it:** reaching the last stage marks the project Completed, and moving it back a stage makes it Active again. On hold and Cancelled are chosen by hand from the project's Status menu.
 
 ## Phase 3: Sales

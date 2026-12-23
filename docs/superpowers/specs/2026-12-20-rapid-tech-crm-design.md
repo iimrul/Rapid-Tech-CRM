@@ -178,6 +178,10 @@ shipped with the app.
 - The app is called "Rapid Tech CRM". No Microsoft or "Dynamics" naming.
 - A light theme. (Night mode was added on 23 December 2026: see
   `2026-12-23-night-mode-design.md`.)
+- (The colours were changed to Rapid Tech's own, and an Analytics screen was
+  added, on 23 December 2026: see
+  `2026-12-23-brand-look-and-analytics-design.md`. Where this document names
+  lime, teal or a black main button, that one is the newer word.)
 
 ### 7.3 Home
 
